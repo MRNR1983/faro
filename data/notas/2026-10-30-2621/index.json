@@ -1,0 +1,41 @@
+{
+  "id": "2026-10-30-2621",
+  "url": "https://ejemplo.com/nota-de-prueba",
+  "fecha": "2026-10-30",
+  "resumen": {
+    "es": "El consejero electoral Arturo Castillo afirmó que Guadalupe Taddei, consejera presidenta del INE, podría enfrentar prisión preventiva por presunto enriquecimiento ilícito; sin embargo, la Fiscalía General de la República aún no ha iniciado una investigación formal sobre el caso.",
+    "en": "Electoral counselor Arturo Castillo stated that Guadalupe Taddei, president counselor of the INE, could face pretrial detention for alleged illicit enrichment; however, the Attorney General's Office has not yet opened a formal investigation into the case."
+  },
+  "ideas": [
+    {
+      "idea_es": "Arturo Castillo dijo que Guadalupe Taddei podría enfrentar prisión preventiva por enriquecimiento ilícito.",
+      "idea_en": "Arturo Castillo said that Guadalupe Taddei could face pretrial detention for illicit enrichment.",
+      "figura": "arturo-castillo",
+      "tema": "enriquecimiento-ilicito-taddei",
+      "tipo_enunciado": "HECHO",
+      "estado_evidencia": "CON EVIDENCIA A FAVOR",
+      "cotejo_resumen": "Declaración atribuida directamente a Arturo Castillo en el contexto proporcionado.",
+      "fuentes_links": []
+    },
+    {
+      "idea_es": "La FGR aún no ha iniciado una investigación formal contra Guadalupe Taddei por enriquecimiento ilícito.",
+      "idea_en": "The FGR has not yet opened a formal investigation against Guadalupe Taddei for illicit enrichment.",
+      "figura": "fgr",
+      "tema": "enriquecimiento-ilicito-taddei",
+      "tipo_enunciado": "HECHO",
+      "estado_evidencia": "CON EVIDENCIA A FAVOR",
+      "cotejo_resumen": "Confirmado por el contexto proporcionado: la FGR aún no ha iniciado una investigación formal.",
+      "fuentes_links": []
+    },
+    {
+      "idea_es": "Guadalupe Taddei se desempeña como consejera presidenta del INE.",
+      "idea_en": "Guadalupe Taddei serves as president counselor of the INE.",
+      "figura": "guadalupe-taddei",
+      "tema": "enriquecimiento-ilicito-taddei",
+      "tipo_enunciado": "HECHO",
+      "estado_evidencia": "SIN EVIDENCIA SUFICIENTE",
+      "cotejo_resumen": "El contexto no detalla explícitamente su cargo; se infiere por su mención junto a un consejero electoral, pero no se confirma en el texto.",
+      "fuentes_links": []
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+---
+import Base from '../../layouts/Base.astro';
+import { loadTodasLasNotas, loadNota } from '../../lib/data';
+
+export function getStaticPaths() { return loadTodasLasNotas().map(n => ({ params: { id: n.id } })); }
+const { id } = Astro.params;
+const nota = loadNota(id || '');
+if (!nota) return Astro.redirect('/404');
+
+const ideas = nota.ideas || [];
+const resumenTexto = typeof nota.resumen === 'string' ? nota.resumen : (nota.resumen?.es || 'Sin resumen generado.');
+
+// Clasificación a prueba de fallos
+const aFavor = ideas.filter((i: any) => i.estado_evidencia && i.estado_evidencia.includes('A FAVOR'));
+const enContra = ideas.filter((i: any) => i.estado_evidencia && i.estado_evidencia.includes('EN CONTRA'));
+const sinEvidencia = ideas.filter((i: any) => !i.estado_evidencia || i.estado_evidencia.includes('SIN EVIDENCIA') || (i.estado_evidencia !== 'CON EVIDENCIA A FAVOR' && i.estado_evidencia !== 'CON EVIDENCIA EN CONTRA'));
+
+const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e) { return 'fuente-local'; } };
+---
+<Base title={`LOG // ${nota.id}`}>
+  <div style="border-bottom: 4px solid var(--black); background: var(--white);">
+    
+    <div style="padding: 3rem 1.5rem; position: relative; border-bottom: 4px solid var(--black);">
+      <div style="position: absolute; top: 0; left: 0; width: 15px; height: 100%; background: var(--yellow);"></div>
+      <p class="mono" style="font-size: 0.9rem; font-weight: bold; margin: 0 0 1rem 1.5rem;">LOG_ID: {nota.id} // FECHA: {nota.fecha}</p>
+      <h1 style="font-size: clamp(2.5rem, 5vw, 4rem); margin: 0 0 1.5rem 1.5rem; font-weight: 900; letter-spacing: -2px; line-height: 0.9; text-transform: uppercase;">Resumen Ejecutivo</h1>
+      <div style="background: var(--bg); border-left: 8px solid var(--black); padding: 1.5rem; max-width: 900px; margin-left: 1.5rem;">
+        <p style="font-size: 1.3rem; line-height: 1.4; font-weight: 700; margin: 0; color: var(--black);">{resumenTexto}</p>
+      </div>
+      <p class="mono" style="margin: 1.5rem 0 0 1.5rem; font-size: 0.9rem; font-weight: bold;">FUENTE: <a href={nota.url} target="_blank" style="color: var(--black); border-bottom: 2px solid var(--black);">{getHost(nota.url)}</a></p>
+    </div>
+
+    <details style="border-bottom: 4px solid var(--black); background: var(--white);">
+      <summary style="padding: 1.5rem; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center;">
+        <div style="display: flex; align-items: center; gap: 1rem;">
+          <div style="background: var(--blue); color: var(--white); padding: 0.5rem 1rem; font-family: monospace; font-weight: bold; font-size: 1.1rem;">CON EVIDENCIA A FAVOR</div>
+          <span class="mono" style="font-size: 1.1rem; font-weight: bold;">[{aFavor.length}]</span>
+        </div>
+        <span class="mono" style="font-size: 1.5rem; font-weight: bold;">[ ABRIR ▼ ]</span>
+      </summary>
+      <div style="padding: 0 2rem 2rem 2rem; border-top: 2px solid var(--black);">
+        {aFavor.length === 0 ? <p class="mono" style="margin-top: 1rem;">> CERO REGISTROS.</p> : aFavor.map((idea: any) => (
+          <div style="margin-top: 2rem; border-bottom: 1px solid #ddd; padding-bottom: 1.5rem;">
+            <blockquote style="font-size: 1.5rem; margin: 0 0 1rem 0; font-weight: 700; line-height: 1.2; color: var(--black);">“{idea.idea_es || idea.idea}”</blockquote>
+            <div class="mono" style="font-size: 0.8rem; margin-bottom: 1rem;">FUENTE: <strong>{(idea.figura || 'desconocido').toUpperCase()}</strong> · TEMA: {idea.tema || 'general'}</div>
+            {idea.cotejo_resumen && (
+              <div style="background: var(--bg); padding: 1rem; border: 2px solid var(--blue); font-size: 0.9rem;">
+                <strong>> COTEJO WEB:</strong> {idea.cotejo_resumen}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </details>
+
+    <details style="border-bottom: 4px solid var(--black); background: var(--bg);">
+      <summary style="padding: 1.5rem; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center;">
+        <div style="display: flex; align-items: center; gap: 1rem;">
+          <div style="background: var(--red); color: var(--white); padding: 0.5rem 1rem; font-family: monospace; font-weight: bold; font-size: 1.1rem;">CON EVIDENCIA EN CONTRA</div>
+          <span class="mono" style="font-size: 1.1rem; font-weight: bold;">[{enContra.length}]</span>
+        </div>
+        <span class="mono" style="font-size: 1.5rem; font-weight: bold;">[ ABRIR ▼ ]</span>
+      </summary>
+      <div style="padding: 0 2rem 2rem 2rem; border-top: 2px dashed var(--black);">
+        {enContra.length === 0 ? <p class="mono" style="margin-top: 1rem;">> CERO REGISTROS.</p> : enContra.map((idea: any) => (
+          <div style="margin-top: 2rem; border-bottom: 1px dashed #ccc; padding-bottom: 1.5rem;">
+            <blockquote style="font-size: 1.5rem; margin: 0 0 1rem 0; font-weight: 500; line-height: 1.2; color: #444;">“{idea.idea_es || idea.idea}”</blockquote>
+            <div class="mono" style="font-size: 0.8rem; margin-bottom: 1rem;">FUENTE: <strong>{(idea.figura || 'desconocido').toUpperCase()}</strong> · TEMA: {idea.tema || 'general'}</div>
+            {idea.cotejo_resumen && (
+              <div style="background: var(--white); padding: 1rem; border: 2px dashed var(--red); font-size: 0.9rem;">
+                <strong>> COTEJO WEB:</strong> {idea.cotejo_resumen}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </details>
+
+    <details style="border-bottom: 4px solid var(--black); background: var(--white);">
+      <summary style="padding: 1.5rem; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center;">
+        <div style="display: flex; align-items: center; gap: 1rem;">
+          <div style="background: #999; color: var(--white); padding: 0.5rem 1rem; font-family: monospace; font-weight: bold; font-size: 1.1rem;">SIN EVIDENCIA HASTA {nota.fecha}</div>
+          <span class="mono" style="font-size: 1.1rem; font-weight: bold;">[{sinEvidencia.length}]</span>
+        </div>
+        <span class="mono" style="font-size: 1.5rem; font-weight: bold;">[ ABRIR ▼ ]</span>
+      </summary>
+      <div style="padding: 0 2rem 2rem 2rem; border-top: 2px solid var(--black);">
+        {sinEvidencia.length === 0 ? <p class="mono" style="margin-top: 1rem;">> CERO REGISTROS.</p> : sinEvidencia.map((idea: any) => (
+          <div style="margin-top: 2rem; border-bottom: 1px solid #ddd; padding-bottom: 1.5rem;">
+            <blockquote style="font-size: 1.5rem; margin: 0 0 1rem 0; font-weight: 500; line-height: 1.2; color: #444;">“{idea.idea_es || idea.idea}”</blockquote>
+            <div class="mono" style="font-size: 0.8rem; margin-bottom: 1rem;">FUENTE: <strong>{(idea.figura || 'desconocido').toUpperCase()}</strong> · TEMA: {idea.tema || 'general'}</div>
+            {idea.cotejo_resumen && (
+              <div style="background: var(--bg); padding: 1rem; border: 2px solid #999; font-size: 0.9rem;">
+                <strong>> COTEJO WEB:</strong> {idea.cotejo_resumen}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </details>
+
+  </div>
+  <style>
+    details summary::-webkit-details-marker { display: none; }
+    details[open] summary span:last-child { transform: rotate(180deg); display: inline-block; }
+  </style>
+</Base>

@@ -1,0 +1,18 @@
+# Dependencias
+node_modules/
+
+# Compilación de Astro
+dist/
+.astro/
+
+# Variables de entorno (TU API KEY DE TAVILY)
+.env
+.env.*
+!.env.example
+
+# ⚠️ CRÍTICO: La sesión de Playwright (cookies de DeepSeek)
+data/browser-profile/
+
+# Archivos basura del sistema
+.DS_Store
+*.log

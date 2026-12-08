@@ -1,0 +1,17 @@
+{
+  "id": "harfuch-seguridad-2026-10-08",
+  "figura": "garcia-harfuch",
+  "tema": "seguridad",
+  "fecha": "2026-10-08T12:00:00-06:00",
+  "cita": "el promedio diario de homicidios dolosos disminuyó 53 por ciento, al pasar de 86 a 40 casos diarios en agosto de 2026",
+  "rol": "Secretario de Seguridad y Protección Ciudadana",
+  "fuente": "https://gabinetedeseguridad.gob.mx/contenido/9889/con-inteligencia-investigacion-y-coordinacion-avanza-la-estrategia-nacional-de-seguridad-omar-garcia-harfuch",
+  "tipo_fuente": "documento",
+  "items": [
+    { "signo": "+", "texto": "Comparecencia ante la Junta de Coordinación Política de la Cámara de Diputados", "tipo_fuente": "documento", "fuente": "https://gabinetedeseguridad.gob.mx/contenido/9889/con-inteligencia-investigacion-y-coordinacion-avanza-la-estrategia-nacional-de-seguridad-omar-garcia-harfuch", "fecha": "2026-10-08" },
+    { "signo": "+", "texto": "Datos oficiales de la SSPC sobre reducción de homicidios", "tipo_fuente": "documento", "fuente": "https://gabinetedeseguridad.gob.mx/contenido/9889/con-inteligencia-investigacion-y-coordinacion-avanza-la-estrategia-nacional-de-seguridad-omar-garcia-harfuch", "fecha": "2026-10-08" },
+    { "signo": "-", "texto": "La percepción de inseguridad seguía en 58.1% en septiembre de 2026, según la ENSU", "tipo_fuente": "nota", "fuente": "https://www.excelsior.com.mx/nacional/frentes-politicos-24-de-octubre-de-2026/1745678", "fecha": "2026-09-30" }
+  ],
+  "condicion_refutacion": "Informe del INEGI o del SESNSP que muestre que el promedio diario de homicidios no disminuyó o que la cifra de 40 casos diarios es incorrecta.",
+  "etiqueta_cambio": "Postura inicial en el archivo."
+}

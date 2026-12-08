@@ -1,0 +1,21 @@
+{
+  "figura": "arturo-castillo",
+  "tema": "ine-reforma",
+  "fecha": "2026-10-30T04:09:31.679Z",
+  "cita": "Los ciudadanos merecen saber exactamente a dónde se fueron los recursos",
+  "rol": "Consejero electoral",
+  "fuente": "https://evidencia.example/nota",
+  "tipo_fuente": "declaracion",
+  "items": [
+    {
+      "signo": "+",
+      "texto": "En entrevista con medios, el consejero electoral Arturo Castillo Loza insistió este viernes en que las auditorías al INE deben ser transparentes.",
+      "tipo_fuente": "nota",
+      "fuente": "https://evidencia.example/nota",
+      "fecha": "2026-10-30"
+    }
+  ],
+  "condicion_refutacion": "Un documento que demuestre que las auditorías no deben ser transparentes.",
+  "id": "arturo-castillo-ine-reforma-2026-10-30-7686.json",
+  "etiqueta_cambio": "Postura extraída automáticamente."
+}

@@ -1,0 +1,14 @@
+---
+const { url, text } = Astro.props;
+const encodedUrl = encodeURIComponent(url);
+const encodedText = encodeURIComponent(text);
+---
+<div class="mono" style="display: flex; gap: 1.5rem; margin-top: 1rem; flex-wrap: wrap; font-size: 0.75rem; font-weight: bold;">
+  <a href={`https://twitter.com/intent/tweet?text=${encodedText}&url=${encodedUrl}`} target="_blank" style="border-bottom: 2px solid var(--black); padding-bottom: 2px;">COMPARTIR X</a>
+  <a href={`https://api.whatsapp.com/send?text=${encodedText}%20${encodedUrl}`} target="_blank" style="border-bottom: 2px solid var(--black); padding-bottom: 2px;">WHATSAPP</a>
+  <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`} target="_blank" style="border-bottom: 2px solid var(--black); padding-bottom: 2px;">FACEBOOK</a>
+  <button onclick={`navigator.clipboard.writeText('${url}'); alert('Copiado');`} style="background: none !important; color: var(--black) !important; border: none !important; border-bottom: 2px solid var(--black) !important; padding: 0 0 2px 0 !important; font-family: inherit !important; font-weight: bold !important; cursor: pointer;">COPIAR LINK</button>
+</div>
+<style>
+  a:hover, button:hover { color: var(--blue) !important; border-bottom-color: var(--blue) !important; }
+</style>

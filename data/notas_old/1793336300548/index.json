@@ -1,0 +1,36 @@
+{
+  "id": "1793336300548",
+  "url": "https://ejemplo.com/nota2",
+  "fecha": "2026-10-30T12:00:00-06:00",
+  "ideas": [
+    {
+      "idea": "Arturo Castillo opinó que Taddei podría ir a la cárcel por los delitos de enriquecimiento ilícito.",
+      "figura": "arturo-castillo",
+      "tema": "controversias",
+      "tipo_enunciado": "OPINION",
+      "estado_evidencia": "NA",
+      "contexto_medios": []
+    },
+    {
+      "idea": "El INEGI confirmó que la inflación subió un 4% en octubre.",
+      "figura": "",
+      "tema": "ine-reforma",
+      "tipo_enunciado": "HECHO",
+      "estado_evidencia": "SI",
+      "contexto_medios": [
+        {
+          "titulo": "#ThaniaInforma  La inflación anual llegó a 3.62% en ...",
+          "url": "https://www.facebook.com/CableNoticiasTepa/videos/thaniainforma-la-inflaci%C3%B3n-anual-lleg%C3%B3-a-362-en-la-primera-quincena-de-octubre-i/1674178514053836",
+          "extracto": "La inflación anual llegó a 3.62% en la primera quincena de octubre, informó el INEGI. os eléctricos de verano también influyó en el incremento....",
+          "dueno": "facebook.com"
+        },
+        {
+          "titulo": "Sala de prensa - Noticias. Instituto Nacional de Estadística y Geografía (INEGI)",
+          "url": "https://www.inegi.org.mx/app/saladeprensa/noticia/10828",
+          "extracto": "# Sala de prensa\n\n ## Publicaciones recientes\n ## Calendario\n ## Conferencias de prensa\n ## Suscribirse a notificaciones\n\nCargando......",
+          "dueno": "inegi.org.mx"
+        }
+      ]
+    }
+  ]
+}

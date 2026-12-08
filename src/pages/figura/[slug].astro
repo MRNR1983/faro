@@ -1,0 +1,38 @@
+---
+import Base from '../../layouts/Base.astro';
+import { loadFiguras, loadPosturas, loadTodasLasNotas, fechaHumana } from '../../lib/data';
+export function getStaticPaths() { return loadFiguras().map(f => ({ params: { slug: f.slug }, props: { figura: f } })); }
+const { figura } = Astro.props;
+const notas = loadTodasLasNotas().filter(n => n.ideas.some(i => i.figura === figura.slug)).sort((a,b) => b.fecha.localeCompare(a.fecha));
+---
+<Base title={figura.nombre}>
+  <div style="background: var(--white); padding: 3rem 1.5rem; border-bottom: 4px solid var(--black);">
+    <h1 style="font-size: clamp(2rem, 5vw, 3.5rem); margin: 0 0 1rem 0; font-weight: 900; text-transform: uppercase; letter-spacing: -1px;">{figura.nombre}</h1>
+    <p class="mono" style="font-size: 1.1rem; font-weight: bold;">NIVEL: {figura.nivel.toUpperCase()} // TEMAS: {figura.temas.join(', ')}</p>
+  </div>
+
+  <div style="padding: 3rem 1.5rem;">
+    <h2 class="mono" style="font-size: 1.2rem; border-bottom: 2px solid var(--black); padding-bottom: 1rem; margin-bottom: 2rem; text-transform: uppercase;">01 / APARICIONES [{notas.length}]</h2>
+    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+      {notas.length === 0 ? <p class="mono">> CERO REGISTROS.</p> : notas.map(n => {
+        const conEv = n.ideas.filter(i => i.figura === figura.slug && i.estado_evidencia === 'SI').length;
+        const sinEv = n.ideas.filter(i => i.figura === figura.slug && (i.estado_evidencia === 'NO' || i.estado_evidencia === 'NO_EXISTE_EVIDENCIA')).length;
+        const ops = n.ideas.filter(i => i.figura === figura.slug && i.tipo_enunciado === 'OPINION').length;
+        return (
+          <div style="border: 2px solid var(--black); border-left: 8px solid var(--yellow); padding: 1.5rem; background: var(--bg);">
+            <div class="mono" style="font-size: 0.8rem; margin-bottom: 1rem; color: var(--text-muted);">{fechaHumana(n.fecha)} · {new URL(n.url).hostname}</div>
+            <p style="font-size: 1.1rem; font-weight: 500; margin: 0 0 1.5rem 0;">{n.resumen?.es}</p>
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+              <div style="display: flex; gap: 1rem; font-family: monospace; font-weight: bold;">
+                <span style="color: var(--blue);">✓ {conEv} EVIDENCIAS</span>
+                <span style="color: var(--red);">✗ {sinEv} ALERTAS</span>
+                <span style="color: #b45309;">💬 {ops} OPINIONES</span>
+              </div>
+              <a href={`/nota/${n.id}`} style="background: var(--black); color: var(--white); padding: 0.5rem 1rem; text-decoration: none; font-family: monospace; font-weight: bold;">VER NOTA →</a>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  </div>
+</Base>

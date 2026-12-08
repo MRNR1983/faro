@@ -1,0 +1,17 @@
+{
+  "id": "sheinbaum-aranceles-2026-10-26",
+  "figura": "sheinbaum",
+  "tema": "aranceles-tmec",
+  "fecha": "2026-10-26T10:00:00-06:00",
+  "cita": "Estamos todavía trabajando. Aún no llegamos a un acuerdo, estamos muy cerca pero aún no llegamos al acuerdo",
+  "rol": "Presidenta de México",
+  "fuente": "https://zetatijuana.com/2026/10/csp-reconoce-que-mexico-y-eu-no-cierran-acuerdo-arancelario/",
+  "tipo_fuente": "declaracion",
+  "items": [
+    { "signo": "+", "texto": "Declaración pública en conferencia matutina del 26 de octubre", "tipo_fuente": "declaracion", "fuente": "https://zetatijuana.com/2026/10/csp-reconoce-que-mexico-y-eu-no-cierran-acuerdo-arancelario/", "fecha": "2026-10-26" },
+    { "signo": "+", "texto": "Ebrard informó desde Washington que continuaban las conversaciones", "tipo_fuente": "declaracion", "fuente": "https://www.ambito.com/mexico/economia/acuerdo-comercial-mexico-estados-unidos-marcelo-ebrard-aseguro-que-hay-avances-las-negociaciones-aranceles-autos-acero-y-aluminio-n6337444", "fecha": "2026-10-23" },
+    { "signo": "-", "texto": "Trump afirmó el 23 de octubre que estaba próximo a concretar un pacto, pero solo si beneficiaba a EE.UU.", "tipo_fuente": "declaracion", "fuente": "https://zetatijuana.com/2026/10/csp-reconoce-que-mexico-y-eu-no-cierran-acuerdo-arancelario/", "fecha": "2026-10-23" }
+  ],
+  "condicion_refutacion": "Comunicado oficial de la Oficina del Representante Comercial de EE.UU. o de la Secretaría de Economía que anuncie la firma de un acuerdo arancelario antes del 31 de diciembre de 2026.",
+  "etiqueta_cambio": "Postura inicial en el archivo."
+}

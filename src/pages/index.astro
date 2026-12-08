@@ -1,0 +1,95 @@
+---
+import Base from '../layouts/Base.astro';
+import { loadTemas, loadFiguras, loadTodasLasNotas, loadGlosarioFuentes, fechaHumana } from '../lib/data';
+const temas = loadTemas();
+const figuras = loadFiguras();
+const notas = loadTodasLasNotas().sort((a, b) => b.fecha.localeCompare(a.fecha));
+const glosario = loadGlosarioFuentes();
+const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e) { return 'fuente-local'; } };
+---
+<Base title="Ancla 2026">
+  <div style="background: var(--black); color: var(--white); padding: 3rem 1.5rem; border-bottom: 4px solid var(--black);">
+    <h1 style="font-size: clamp(2rem, 5vw, 3rem); margin: 0 0 1rem 0; font-weight: 900; text-transform: uppercase; letter-spacing: -2px;">SYS.FARO // INGESTA</h1>
+    <p class="mono" style="margin-bottom: 2rem;">Pega un link o texto para analizarlo con Inteligencia Artificial.</p>
+    <div style="display: flex; gap: 1rem; max-width: 800px; flex-wrap: wrap;">
+      <input type="text" id="url-input" placeholder="https://elfinanciero.com.mx/..." style="flex: 1; padding: 1rem; font-size: 1.1rem; border: 2px solid var(--white); background: transparent; color: var(--white); min-width: 250px;" />
+      <button onclick="window.location.href='/consulta?url=' + encodeURIComponent(document.getElementById('url-input').value)" style="padding: 1rem 2rem; background: var(--white); color: var(--black); font-weight: bold; border: 2px solid var(--white); cursor: pointer;">ANALIZAR →</button>
+    </div>
+  </div>
+
+  <div style="padding: 3rem 1.5rem; border-bottom: 4px solid var(--black);">
+    <h2 class="mono" style="font-size: 1.2rem; border-bottom: 2px solid var(--black); padding-bottom: 1rem; margin-bottom: 2rem; text-transform: uppercase;">
+      01 / ARCHIVO [{notas.length} NOTAS]
+    </h2>
+    {notas.length === 0 ? (
+      <p class="mono">> NO HAY NOTAS PROCESADAS CON EL FORMATO NUEVO.</p>
+    ) : (
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 2rem;">
+        {notas.map(n => {
+          const conEv = n.ideas.filter(i => i.estado_evidencia === 'SI').length;
+          const sinEv = n.ideas.filter(i => i.estado_evidencia === 'NO' || i.estado_evidencia === 'NO_EXISTE_EVIDENCIA').length;
+          const resumenTexto = typeof n.resumen === 'string' ? n.resumen : (n.resumen?.es || 'Sin resumen generado.');
+          return (
+            <div style="border: 2px solid var(--black); background: var(--white); display: flex; flex-direction: column;">
+              <div style="padding: 1.5rem; border-bottom: 2px solid var(--black); background: var(--bg);">
+                <div class="mono" style="font-size: 0.8rem; font-weight: bold; margin-bottom: 0.5rem;">{fechaHumana(n.fecha)}</div>
+                <div style="font-size: 0.9rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{getHost(n.url)}</div>
+              </div>
+              <div style="padding: 1.5rem; flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
+                <p style="font-size: 1rem; font-weight: 500; margin: 0 0 1.5rem 0; line-height: 1.4;">{resumenTexto.slice(0, 150)}...</p>
+                <div style="display: flex; gap: 1rem; font-family: monospace; font-size: 0.9rem; font-weight: bold; margin-bottom: 1.5rem;">
+                  <span style="color: var(--blue);">✓ {conEv} EVIDENCIAS</span>
+                  <span style="color: var(--red);">✗ {sinEv} ALERTAS</span>
+                </div>
+                <a href={`/nota/${n.id}`} style="display: block; text-align: center; background: var(--black); color: var(--white); padding: 0.8rem; text-decoration: none; font-weight: bold; font-family: monospace;">VER ANÁLISIS →</a>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    )}
+  </div>
+
+  <div style="display: grid; grid-template-columns: 1fr 1fr; border-bottom: 4px solid var(--black);">
+    <div style="background: var(--black); color: var(--white); padding: 2rem; border-right: 4px solid var(--black);">
+      <h2 class="mono" style="font-size: 1.2rem; border-bottom: 2px solid var(--white); padding-bottom: 1rem; margin-bottom: 2rem; text-transform: uppercase;">02 / TEMAS [{temas.length}]</h2>
+      <ul class="mono" style="list-style: none; padding: 0; margin: 0;">
+        {temas.map(t => (
+          <li style="border-bottom: 1px solid #333; padding: 1rem 0;">
+            <a href={`/tema/${t.slug}`} style="color: var(--white); text-decoration: none; font-weight: bold; text-transform: uppercase; display: flex; justify-content: space-between;">
+              <span>{t.titulo}</span><span style="color: var(--yellow);">VER →</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+    <div style="background: var(--white); padding: 2rem;">
+      <h2 class="mono" style="font-size: 1.2rem; border-bottom: 2px dashed var(--black); padding-bottom: 1rem; margin-bottom: 2rem; text-transform: uppercase;">03 / FUENTES [{figuras.length}]</h2>
+      <ul class="mono" style="list-style: none; padding: 0; margin: 0;">
+        {figuras.map(f => (
+          <li style="border-bottom: 2px dashed #ccc; padding: 1rem 0;">
+            <a href={`/figura/${f.slug}`} style="color: var(--black); text-decoration: none; font-weight: bold; text-transform: uppercase; display: flex; justify-content: space-between;">
+              <span>{f.nombre}</span><span style="color: var(--blue); font-size: 0.8rem;">[{f.nivel}] VER →</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+
+  <div style="padding: 2rem 1.5rem; background: var(--bg); text-align: center;">
+    <p class="mono" style="font-size: 0.9rem; margin-bottom: 1rem;">> GLOSARIO DE FUENTES CONSULTADAS</p>
+    <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem;">
+      {glosario.map(g => (
+        <a href={g.url} target="_blank" class="mono" style="font-size: 0.8rem; color: var(--text-muted); border-bottom: 1px solid var(--text-muted); padding-bottom: 2px;">{g.hostname}</a>
+      ))}
+    </div>
+  </div>
+  
+  <style>
+    @media (max-width: 768px) { 
+      div[style*="grid-template-columns: 1fr 1fr"] { grid-template-columns: 1fr; } 
+      div[style*="border-right: 4px solid var(--black)"] { border-right: none !important; border-bottom: 4px solid var(--black); }
+    }
+  </style>
+</Base>

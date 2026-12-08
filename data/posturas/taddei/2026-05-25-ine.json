@@ -1,0 +1,16 @@
+{
+  "id": "taddei-ine-2026-05-25",
+  "figura": "taddei",
+  "tema": "ine-reforma",
+  "fecha": "2026-05-25T12:00:00-06:00",
+  "cita": "advirtió la necesidad de delimitar con claridad las facultades institucionales ante la propuesta de crear una Comisión de Verificación de Integridad en el INE",
+  "rol": "Consejera Presidenta del INE",
+  "fuente": "https://centralelectoral.ine.mx/2026/05/25/adviert%C2%B8e-consejera-presidenta-del-ine-riesgos-institucionales-en-iniciativa-sobre-verificacion-de-integridad-en-candidaturas/",
+  "tipo_fuente": "declaracion",
+  "items": [
+    { "signo": "+", "texto": "Advertencia pública en el marco del debate legislativo sobre la reforma electoral", "tipo_fuente": "declaracion", "fuente": "https://centralelectoral.ine.mx/2026/05/25/adviert%C2%B8e-consejera-presidenta-del-ine-riesgos-institucionales-en-iniciativa-sobre-verificacion-de-integridad-en-candidaturas/", "fecha": "2026-05-25" },
+    { "signo": "-", "texto": "Morena en Diputados confirmó que buscaría retirar las atribuciones que le permitieron a Taddei designar altos funcionarios", "tipo_fuente": "nota", "fuente": "https://www.jornada.com.mx/noticia/2026/10/26/politica/diputados-de-morena-dispuestos-a-discutir-reforma-para-retirar-superpoderes-a-la-presidencia-del-ine", "fecha": "2026-10-26" }
+  ],
+  "condicion_refutacion": "Documento del INE o del Congreso que demuestre que las facultades de la presidencia del INE no fueron modificadas ni cuestionadas.",
+  "etiqueta_cambio": "Postura inicial en el archivo."
+}

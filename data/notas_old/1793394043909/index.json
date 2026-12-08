@@ -1,0 +1,38 @@
+{
+  "id": "1793394043909",
+  "url": "cd ~/Desktop/Faro/evidencia-2026\n\ncat > scripts/deepseek-web.ts << 'EOF'\nimport { chromium } from 'playwright-extra';\nimport StealthPlugin from 'puppeteer-extra-plugin-stealth';\n\nchromium.use(StealthPlugin());\n\nexport async function procesarConDeepSeekWeb(prompt: string): Promise<string> {\n  console.log('🤖 Procesando en segundo plano (Chrome Invisible)...');\n  \n  const userDataDir = './data/browser-profile';\n  \n  // headless: true hace que Chrome no se vea. \n  // Usamos el perfil persistente para mantener la sesión.\n  const context = await chromium.launchPersistentContext(userDataDir, {\n    headless: true, \n    channel: 'chrome',\n    viewport: { width: 1280, height: 800 },\n    args: [\n      '--disable-blink-features=AutomationControlled',\n      '--no-sandbox',\n      '--disable-setuid-sandbox',\n      '--disable-dev-shm-usage',\n      '--disable-accelerated-2d-canvas',\n      '--no-first-run',\n      '--no-zygote',\n      '--disable-gpu'\n    ]\n  });\n\n  const page = context.pages()[0] || await context.newPage();\n  \n  try {\n    if (!page.url().includes('deepseek.com')) {\n      await page.goto('https://chat.deepseek.com/', { waitUntil: 'domcontentloaded', timeout: 30000 });\n    }\n\n    await page.waitForTimeout(3000); \n\n    console.log('✍️ Escribiendo el prompt en DeepSeek (Invisible)...');\n\n    const inputSelector = 'textarea:not([name=\"g-recaptcha-response\"])';\n    \n    try {\n      await page.waitForSelector(inputSelector, { state: 'visible', timeout: 15000 });\n    } catch (e) {\n      console.log('⚠️ Caja de texto no visible. ¿Expiró la sesión?');\n      // Si expiró, el sistema fallará aquí y necesitarás correrlo en modo visible una vez más.\n      throw new Error('Sesión de DeepSeek expirada. Revisa el perfil.');\n    }\n\n    // Escribimos el prompt\n    await page.fill(inputSelector, prompt);\n    \n    // Un pequeño delay antes de dar Enter para simular escritura humana\n    await page.waitForTimeout(500);\n    await page.keyboard.press('Enter');\n\n    console.log('⏳ Esperando respuesta de DeepSeek (puede tardar hasta 60s)...');\n    \n    // Esperamos a que aparezca el botón de \"Detener generación\" o un tiempo fijo\n    await page.waitForTimeout(35000); \n\n    const respuesta = await page.evaluate(() => {\n      const mensajes = document.querySelectorAll('.ds-markdown, .markdown-body');\n      if (mensajes.length > 0) {\n        return mensajes[mensajes.length - 1].textContent || '';\n      }\n      return '';\n    });\n\n    console.log('✅ Respuesta obtenida.');\n    return respuesta;\n\n  } catch (error: any) {\n    console.error('❌ Error en DeepSeek Web:', error.message);\n    throw error;\n  } finally {\n    // CRUCIAL: Cerrar el navegador SIEMPRE, incluso si hay error, para no dejar procesos colgados\n    await context.close();\n  }\n}\nEOF",
+  "fecha": "2026-10-30T21:00:04.079Z",
+  "resumen": "La nota original consiste en un bloque de código TypeScript que implementa una función para automatizar el envío de prompts a la interfaz web de DeepSeek usando Playwright con sigilo, manteniendo una sesión persistente para procesar tareas en segundo plano sin interacción visible.",
+  "ideas": [
+    {
+      "idea_es": "El código utiliza Playwright con el plugin de stealth para automatizar la interacción con la interfaz web de DeepSeek, evitando ser detectado como bot.",
+      "idea_en": "The code uses Playwright with the stealth plugin to automate interaction with DeepSeek's web interface, avoiding bot detection.",
+      "figura": "sheinbaum",
+      "tema": "aranceles-tmec",
+      "tipo_enunciado": "HECHO",
+      "estado_evidencia": "NO_EXISTE_EVIDENCIA",
+      "contexto_web_resumen": "El contexto web consultado trata sobre política comercial, aranceles y figuras políticas mexicanas, sin relación con automatización de navegadores o DeepSeek.",
+      "fuentes_contraste": []
+    },
+    {
+      "idea_es": "La función mantiene un perfil de navegador persistente para conservar la sesión iniciada en DeepSeek y operar en modo headless (invisible).",
+      "idea_en": "The function maintains a persistent browser profile to keep the DeepSeek session logged in and operate in headless (invisible) mode.",
+      "figura": "ebrard",
+      "tema": "aranceles-tmec",
+      "tipo_enunciado": "HECHO",
+      "estado_evidencia": "NO_EXISTE_EVIDENCIA",
+      "contexto_web_resumen": "El contexto web no aborda temas de desarrollo de software, perfiles de navegador ni automatización de sesiones.",
+      "fuentes_contraste": []
+    },
+    {
+      "idea_es": "El script espera 35 segundos fijos tras enviar el prompt para dar tiempo a que DeepSeek genere y muestre la respuesta antes de extraerla del DOM.",
+      "idea_en": "The script waits a fixed 35 seconds after sending the prompt to allow DeepSeek to generate and display the response before extracting it from the DOM.",
+      "figura": "garcia-harfuch",
+      "tema": "seguridad",
+      "tipo_enunciado": "HECHO",
+      "estado_evidencia": "NO_EXISTE_EVIDENCIA",
+      "contexto_web_resumen": "El contexto web se centra en seguridad pública y estrategias de gobierno, no en tiempos de espera de scripts de automatización.",
+      "fuentes_contraste": []
+    }
+  ]
+}

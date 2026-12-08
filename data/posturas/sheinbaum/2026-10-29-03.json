@@ -1,0 +1,28 @@
+{
+  "figura": "sheinbaum",
+  "tema": "aranceles-tmec",
+  "fecha": "2026-10-29T18:00:00-06:00",
+  "cita": "Los aranceles al acero son insostenibles y no tienen justificación",
+  "rol": "Presidenta",
+  "fuente": "https://www.gob.mx/presidencia/",
+  "tipo_fuente": "declaracion",
+  "items": [
+    {
+      "signo": "+",
+      "texto": "Declaración oficial",
+      "tipo_fuente": "declaracion",
+      "fuente": "https://www.gob.mx/presidencia/",
+      "fecha": "2026-10-29"
+    },
+    {
+      "signo": "-",
+      "texto": "Dato del INEGI que contradice",
+      "tipo_fuente": "documento",
+      "fuente": "https://inegi.org.mx",
+      "fecha": "2026-10-29"
+    }
+  ],
+  "condicion_refutacion": "Un documento que demuestre que las exportaciones siderúrgicas no crecieron en el último trimestre o que las exportaciones no se vieron afectadas negativamente por los aranceles al acero.",
+  "id": "sheinbaum-aranceles-tmec-2026-10-29-03.json",
+  "etiqueta_cambio": "Postura extraída automáticamente."
+}

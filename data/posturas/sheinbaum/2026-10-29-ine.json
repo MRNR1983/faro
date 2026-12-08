@@ -1,0 +1,17 @@
+{
+  "id": "sheinbaum-ine-2026-10-29",
+  "figura": "sheinbaum",
+  "tema": "ine-reforma",
+  "fecha": "2026-10-29T08:00:00-06:00",
+  "cita": "no puede haber tapadera de una corrupción",
+  "rol": "Presidenta de México",
+  "fuente": "https://heraldodemexico.com.mx/nacional/2026/10/29/busca-sheinbaum-recuperar-reforma-electoral-no-se-puede-ser-tapadera-de-las-irregularidades-del-ine-asegura-918691.html",
+  "tipo_fuente": "declaracion",
+  "items": [
+    { "signo": "+", "texto": "Declaración en la Mañanera del 29 de octubre sobre las irregularidades en el INE", "tipo_fuente": "declaracion", "fuente": "https://heraldodemexico.com.mx/nacional/2026/10/29/busca-sheinbaum-recuperar-reforma-electoral-no-se-puede-ser-tapadera-de-las-irregularidades-del-ine-asegura-918691.html", "fecha": "2026-10-29" },
+    { "signo": "+", "texto": "Reconoció que Taddei llegó por insaculación, no por elección de Morena", "tipo_fuente": "declaracion", "fuente": "https://heraldodemexico.com.mx/nacional/2026/10/29/busca-sheinbaum-recuperar-reforma-electoral-no-se-puede-ser-tapadera-de-las-irregularidades-del-ine-asegura-918691.html", "fecha": "2026-10-29" },
+    { "signo": "-", "texto": "No se ha presentado una acusación formal contra Taddei; las irregularidades están en investigación", "tipo_fuente": "nota", "fuente": "https://www.jornada.com.mx/noticia/2026/10/26/politica/diputados-de-morena-dispuestos-a-discutir-reforma-para-retirar-superpoderes-a-la-presidencia-del-ine", "fecha": "2026-10-26" }
+  ],
+  "condicion_refutacion": "Resolución de la Fiscalía o del Tribunal Electoral que determine que no hubo irregularidades en la designación de funcionarios del INE.",
+  "etiqueta_cambio": "Postura inicial en el archivo."
+}

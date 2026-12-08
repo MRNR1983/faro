@@ -1,0 +1,21 @@
+{
+  "figura": "taddei",
+  "tema": "ine-reforma",
+  "fecha": "2026-10-30T03:59:43.918Z",
+  "cita": "Las presuntas irregularidades atribuidas a Guadalupe Taddei durante su gestión al frente del Instituto Nacional Electoral (INE) podrían tener consecuencias penales e incluso ameritar prisión preventiva oficiosa, advirtió el consejero electoral Arturo Castillo Loza.",
+  "rol": "Consejera",
+  "fuente": "https://evidencia.example/nota",
+  "tipo_fuente": "declaracion",
+  "items": [
+    {
+      "signo": "+",
+      "texto": "El consejero electoral Arturo Castillo Loza advirtió que las presuntas irregularidades atribuidas a Guadalupe Taddei podrían tener consecuencias penales e incluso ameritar prisión preventiva oficiosa.",
+      "tipo_fuente": "nota",
+      "fuente": "https://evidencia.example/nota",
+      "fecha": "2026-10-30"
+    }
+  ],
+  "condicion_refutacion": "Un documento que demuestre que las presuntas irregularidades atribuidas a Guadalupe Taddei no han tenido consecuencias penales o no ameritaron prisión preventiva oficiosa.",
+  "id": "taddei-ine-reforma-2026-10-30-8435.json",
+  "etiqueta_cambio": "Postura extraída automáticamente."
+}

@@ -1,0 +1,273 @@
+{
+  "id": "1793385981646",
+  "url": "https://elpais.com/mexico/2026-10-30/en-la-trinchera-de-los-sanitarios-del-imss-hemos-llegado-al-hartazgo-por-eso-nos-encontramos-en-las-calles-y-no-en-los-hospitales.html",
+  "fecha": "2026-10-30T18:45:47.185Z",
+  "ideas": [
+    {
+      "idea": "El personal del sistema de salud público mexicano vuelve este viernes a marchar contra la falta de recursos y la dirigencia sindical.",
+      "figura": "zoe-robledo",
+      "tema": "salud-publica",
+      "tipo_enunciado": "HECHO",
+      "estado_evidencia": "SI"
+    },
+    {
+      "idea": "La pequeña subida salarial pactada entre la dirigencia sindical y el Gobierno fue solo la gota que colmó el vaso.",
+      "figura": "rafael-olivos",
+      "tema": "sindicato-imss",
+      "tipo_enunciado": "OPINION",
+      "estado_evidencia": "NA"
+    },
+    {
+      "idea": "El director del IMSS, Zoé Robledo, anunció un plan de acción con 12 medidas a implementar en los próximos cuatro meses.",
+      "figura": "zoe-robledo",
+      "tema": "salud-publica",
+      "tipo_enunciado": "HECHO",
+      "estado_evidencia": "SI"
+    },
+    {
+      "idea": "Las propuestas incluyen un alza directa del 4% y otro 4% en prestaciones, la estabilización de 11.000 trabajadores y la contratación de 2.500 especialistas, además de la compra de equipos y el refuerzo de las urgencias.",
+      "figura": "zoe-robledo",
+      "tema": "salud-publica",
+      "tipo_enunciado": "HECHO",
+      "estado_evidencia": "SI"
+    },
+    {
+      "idea": "Se trata de un desembolso de algo menos de 12.000 millones de pesos (unos 620 millones de dólares) que no ha conseguido, sin embargo, frenar las protestas.",
+      "figura": "zoe-robledo",
+      "tema": "salud-publica",
+      "tipo_enunciado": "HECHO",
+      "estado_evidencia": "SI"
+    },
+    {
+      "idea": "Este viernes, profesionales de todo el país vuelven a las calles por tercera vez en un mes para reclamar un aumento directo del 10% y la cabeza del presidente del sindicato, Rafael Olivos.",
+      "figura": "rafael-olivos",
+      "tema": "sindicato-imss",
+      "tipo_enunciado": "HECHO",
+      "estado_evidencia": "SI"
+    },
+    {
+      "idea": "Si cae Rafael Olivos, se generará un efecto dominó que desbloquee lo demás.",
+      "figura": "rafael-olivos",
+      "tema": "sindicato-imss",
+      "tipo_enunciado": "PREDICCION",
+      "estado_evidencia": "NA"
+    },
+    {
+      "idea": "Hemos llegado al hartazgo, por eso nos encontramos en las calles y no en los hospitales.",
+      "figura": "zoe-robledo",
+      "tema": "salud-publica",
+      "tipo_enunciado": "OPINION",
+      "estado_evidencia": "NA"
+    },
+    {
+      "idea": "Esto es un problema social, no solo interno. La sociedad debería estar interesada, el que está siendo más afectado es el derechohabiente.",
+      "figura": "zoe-robledo",
+      "tema": "salud-publica",
+      "tipo_enunciado": "OPINION",
+      "estado_evidencia": "NA"
+    },
+    {
+      "idea": "En una ocasión nos dieron una ambulancia sin frenos.",
+      "figura": "zoe-robledo",
+      "tema": "salud-publica",
+      "tipo_enunciado": "HECHO",
+      "estado_evidencia": "SI"
+    },
+    {
+      "idea": "Los cinturones para las camillas no hay cómo sujetarlos, improvisamos con sábanas y vendas.",
+      "figura": "zoe-robledo",
+      "tema": "salud-publica",
+      "tipo_enunciado": "HECHO",
+      "estado_evidencia": "SI"
+    },
+    {
+      "idea": "A veces tienes solo tres ambulancias y 10 servicios, y hay pacientes que no llegan a tiempo y pierden su cita.",
+      "figura": "zoe-robledo",
+      "tema": "salud-publica",
+      "tipo_enunciado": "HECHO",
+      "estado_evidencia": "SI"
+    },
+    {
+      "idea": "Sobre la subida salarial, lo tiene claro: Es una burla.",
+      "figura": "rafael-olivos",
+      "tema": "sindicato-imss",
+      "tipo_enunciado": "OPINION",
+      "estado_evidencia": "NA"
+    },
+    {
+      "idea": "Se echan a perder equipos casi nuevos.",
+      "figura": "zoe-robledo",
+      "tema": "salud-publica",
+      "tipo_enunciado": "HECHO",
+      "estado_evidencia": "SI"
+    },
+    {
+      "idea": "A veces falta un material tan pequeño que es mejor ponerlo nosotros para no suspenderla y que el paciente tenga que volver a hacer todo el trámite.",
+      "figura": "zoe-robledo",
+      "tema": "salud-publica",
+      "tipo_enunciado": "HECHO",
+      "estado_evidencia": "SI"
+    },
+    {
+      "idea": "Estoy en la lucha por las jubilaciones.",
+      "figura": "zoe-robledo",
+      "tema": "sindicato-imss",
+      "tipo_enunciado": "OPINION",
+      "estado_evidencia": "NA"
+    },
+    {
+      "idea": "Nos faltaron al respeto al área médica que sacamos adelante la salud pública.",
+      "figura": "zoe-robledo",
+      "tema": "salud-publica",
+      "tipo_enunciado": "OPINION",
+      "estado_evidencia": "NA"
+    },
+    {
+      "idea": "No es posible que nuestros patrones aceptaran quitárselas (a los nuevos).",
+      "figura": "zoe-robledo",
+      "tema": "sindicato-imss",
+      "tipo_enunciado": "OPINION",
+      "estado_evidencia": "NA"
+    },
+    {
+      "idea": "Ve bien las propuestas de Robledo, siempre que Olivos se marche.",
+      "figura": "zoe-robledo",
+      "tema": "sindicato-imss",
+      "tipo_enunciado": "OPINION",
+      "estado_evidencia": "NA"
+    },
+    {
+      "idea": "En tres meses quieren arreglar lo que no se arregló en años. Es increíble y Dios quiera lo cumpla, porque eso queremos.",
+      "figura": "zoe-robledo",
+      "tema": "salud-publica",
+      "tipo_enunciado": "OPINION",
+      "estado_evidencia": "NA"
+    },
+    {
+      "idea": "La diabetes es una de las enfermedades más comunes, y no hay nefrólogos.",
+      "figura": "zoe-robledo",
+      "tema": "salud-publica",
+      "tipo_enunciado": "HECHO",
+      "estado_evidencia": "SI"
+    },
+    {
+      "idea": "Se está tratando a los pacientes de la diálisis con médicos y enfermeros generales, no con la especialidad que debería.",
+      "figura": "zoe-robledo",
+      "tema": "salud-publica",
+      "tipo_enunciado": "HECHO",
+      "estado_evidencia": "SI"
+    },
+    {
+      "idea": "Los familiares hoy saben mucho de sus padecimientos, gracias a los celulares y la IA.",
+      "figura": "zoe-robledo",
+      "tema": "salud-publica",
+      "tipo_enunciado": "OPINION",
+      "estado_evidencia": "NA"
+    },
+    {
+      "idea": "Cuando no tienes un seguimiento del tratamiento, nada de lo que haces es contundente.",
+      "figura": "zoe-robledo",
+      "tema": "salud-publica",
+      "tipo_enunciado": "OPINION",
+      "estado_evidencia": "NA"
+    },
+    {
+      "idea": "La oferta de Robledo le parecen anuncios que no se trasladan a la realidad.",
+      "figura": "zoe-robledo",
+      "tema": "salud-publica",
+      "tipo_enunciado": "OPINION",
+      "estado_evidencia": "NA"
+    },
+    {
+      "idea": "Ellos dicen, pero la realidad es que los pacientes salen con su tratamiento incompleto y vuelven más deteriorados de lo que deberían para la evolución natural de su enfermedad.",
+      "figura": "zoe-robledo",
+      "tema": "salud-publica",
+      "tipo_enunciado": "OPINION",
+      "estado_evidencia": "NA"
+    },
+    {
+      "idea": "Llegó por probable dengue hemorrágico. En el momento en que se la llevaron al ultrasonido, el tanque de oxígeno no daba para más, entonces no pudieron siquiera llegar al servicio.",
+      "figura": "zoe-robledo",
+      "tema": "salud-publica",
+      "tipo_enunciado": "HECHO",
+      "estado_evidencia": "SI"
+    },
+    {
+      "idea": "El objetivo más grande es recuperar el régimen de jubilación y pensiones.",
+      "figura": "zoe-robledo",
+      "tema": "sindicato-imss",
+      "tipo_enunciado": "OPINION",
+      "estado_evidencia": "NA"
+    },
+    {
+      "idea": "Para eso necesitamos que los que están ahorita salgan del sindicato.",
+      "figura": "rafael-olivos",
+      "tema": "sindicato-imss",
+      "tipo_enunciado": "OPINION",
+      "estado_evidencia": "NA"
+    },
+    {
+      "idea": "Mi laringoscopio hace aproximadamente cinco años que no sirve.",
+      "figura": "zoe-robledo",
+      "tema": "salud-publica",
+      "tipo_enunciado": "HECHO",
+      "estado_evidencia": "SI"
+    },
+    {
+      "idea": "Han renunciado cuatro urólogos, cuatro traumatólogos…",
+      "figura": "zoe-robledo",
+      "tema": "salud-publica",
+      "tipo_enunciado": "HECHO",
+      "estado_evidencia": "SI"
+    },
+    {
+      "idea": "Nos dimos cuenta de que sindicato y empresa eran lo mismo.",
+      "figura": "rafael-olivos",
+      "tema": "sindicato-imss",
+      "tipo_enunciado": "ACUSACION",
+      "estado_evidencia": "NO"
+    },
+    {
+      "idea": "Su objetivo para este viernes es seguir dando visibilidad y lograr que se sumen el resto de los sectores.",
+      "figura": "zoe-robledo",
+      "tema": "sindicato-imss",
+      "tipo_enunciado": "OPINION",
+      "estado_evidencia": "NA"
+    },
+    {
+      "idea": "Dicen que invierten millones de pesos, pero es infraestructura barata, remodelaciones que duran una semana.",
+      "figura": "zoe-robledo",
+      "tema": "salud-publica",
+      "tipo_enunciado": "OPINION",
+      "estado_evidencia": "NA"
+    },
+    {
+      "idea": "La gente viene enferma, se va y regresa en tres días por el mismo padecimiento. No hay eficacia.",
+      "figura": "zoe-robledo",
+      "tema": "salud-publica",
+      "tipo_enunciado": "OPINION",
+      "estado_evidencia": "NA"
+    },
+    {
+      "idea": "Sus críticas más fuertes son para la dirigencia sindical, a la que pide su renuncia inmediata.",
+      "figura": "rafael-olivos",
+      "tema": "sindicato-imss",
+      "tipo_enunciado": "OPINION",
+      "estado_evidencia": "NA"
+    },
+    {
+      "idea": "El Gobierno no puede destituirlos directamente, reconoce, pero sí puede exigirles procesos transparentes.",
+      "figura": "rafael-olivos",
+      "tema": "sindicato-imss",
+      "tipo_enunciado": "OPINION",
+      "estado_evidencia": "NA"
+    },
+    {
+      "idea": "Si no, el trabajador está perdido. No tenemos quien nos defienda.",
+      "figura": "rafael-olivos",
+      "tema": "sindicato-imss",
+      "tipo_enunciado": "OPINION",
+      "estado_evidencia": "NA"
+    }
+  ]
+}

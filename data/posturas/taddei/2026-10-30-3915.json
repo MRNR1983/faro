@@ -1,0 +1,21 @@
+{
+  "figura": "taddei",
+  "tema": "ine-reforma",
+  "fecha": "2026-10-30T03:59:17.982Z",
+  "cita": "Un documento que demuestre lo contrario.",
+  "rol": "Consejera",
+  "fuente": "https://evidencia.example/nota",
+  "tipo_fuente": "declaracion",
+  "items": [
+    {
+      "signo": "+",
+      "texto": "La Ciudad de México se prepara para una jornada de movilizaciones este viernes 30 de octubre, cuando trabajadores disidentes del Instituto Mexicano del Seguro Social (IMSS) realizarán una megamarcha nacional con dos contingentes que recorrerán el Centro y la zona de Paseo de la Reforma.",
+      "tipo_fuente": "nota",
+      "fuente": "https://evidencia.example/nota",
+      "fecha": "2026-10-30"
+    }
+  ],
+  "condicion_refutacion": "Un documento que demuestre que no hay movilizaciones programadas para el viernes 30 de octubre.",
+  "id": "taddei-ine-reforma-2026-10-30-3915.json",
+  "etiqueta_cambio": "Postura extraída automáticamente."
+}

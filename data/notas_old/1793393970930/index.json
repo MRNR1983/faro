@@ -1,0 +1,90 @@
+{
+  "id": "1793393970930",
+  "url": "https://www.eleconomista.com.mx/tecnologia/ceo-reddit-culpa-ai-overviews-busquedas-ia-google-caida-trafico-web-20261030-841381.html",
+  "fecha": "2026-10-30T20:58:56.376Z",
+  "resumen": {
+    "es": "Reddit atribuye una caída notable en su tráfico referido durante el tercer y cuarto trimestre de 2026 a los resúmenes con IA (AI Overviews) y al modo de búsqueda con IA (AI Mode) de Google, que ofrecen respuestas directas y reducen la necesidad de hacer clic en los enlaces. El CEO Steve Huffman afirma que el modo IA ya no genera tráfico para nadie y que en octubre las referencias desde búsquedas cayeron más de un millón por semana. La nota también menciona que un juez estadounidense desestimó demandas antimonopolio de Chegg y Penske Media contra Google por estos resúmenes, y que Google defiende que sus herramientas tienen un impacto positivo en el tráfico de calidad.",
+    "en": "Reddit attributes a notable decline in referral traffic during the third and fourth quarters of 2026 to Google's AI Overviews and AI Mode, which provide direct answers and reduce the need to click on links. CEO Steve Huffman states that AI Mode no longer drives traffic for anyone and that in October search referrals dropped by more than one million per week. The note also mentions that a US judge dismissed antitrust lawsuits from Chegg and Penske Media against Google over these summaries, and that Google defends its tools as having a positive impact on quality traffic."
+  },
+  "ideas": [
+    {
+      "idea_es": "Reddit ha experimentado una caída notable en el tráfico referido durante el tercer trimestre que atribuye directamente a los resúmenes (AI Overviews) o el modo de búsqueda con IA (AI Mode).",
+      "idea_en": "Reddit has experienced a notable decline in referral traffic during the third quarter that it directly attributes to AI Overviews or AI Mode.",
+      "figura": "arturo-castillo",
+      "tema": "controversias",
+      "tipo_enunciado": "HECHO",
+      "estado_evidencia": "SI",
+      "contexto_web_resumen": "Múltiples medios confirman que Reddit reportó una caída en referencias de búsqueda y su CEO culpó a AI Mode y AI Overviews de Google.",
+      "fuentes_contraste": [
+        "https://www.theverge.com/tech/1022848/reddit-ceo-google-ai-mode-traffic",
+        "https://live.euronext.com/el/node/12919739"
+      ]
+    },
+    {
+      "idea_es": "El cofundador y director ejecutivo de Reddit, Steve Huffman, ha constatado que 'la búsqueda en Internet -y la forma en que las personas descubren cosas en línea- sigue cambiando de manera rápida y significativa'.",
+      "idea_en": "Reddit co-founder and CEO Steve Huffman has stated that 'internet search—and the way people discover things online—continues to change rapidly and significantly.'",
+      "figura": "arturo-castillo",
+      "tema": "controversias",
+      "tipo_enunciado": "OPINION",
+      "estado_evidencia": "NA",
+      "contexto_web_resumen": "The Verge y Reuters recogen declaraciones de Huffman en la llamada de resultados señalando que el modo IA de Google no genera tráfico y que la búsqueda ha cambiado fundamentalmente.",
+      "fuentes_contraste": [
+        "https://www.theverge.com/tech/1022848/reddit-ceo-google-ai-mode-traffic",
+        "https://live.euronext.com/el/node/12919739"
+      ]
+    },
+    {
+      "idea_es": "En octubre, Reddit ha observado que el tráfico proveniente de búsquedas ha disminuido en más de 1 millón de referencias, en promedio, por semana.",
+      "idea_en": "In October, Reddit has observed that search traffic has dropped by more than 1 million referrals on average per week.",
+      "figura": "arturo-castillo",
+      "tema": "controversias",
+      "tipo_enunciado": "HECHO",
+      "estado_evidencia": "SI",
+      "contexto_web_resumen": "The Verge, Reuters y Yahoo confirman que Reddit reportó una caída de más de un millón de referencias semanales en octubre atribuida a cambios en la búsqueda de Google.",
+      "fuentes_contraste": [
+        "https://www.theverge.com/tech/1022848/reddit-ceo-google-ai-mode-traffic",
+        "https://live.euronext.com/el/node/12919739",
+        "https://tech.yahoo.com/social-media/articles/reddit-force-users-log-ai-203249630.html"
+      ]
+    },
+    {
+      "idea_es": "Huffman ha apuntado que 'la realidad es que el modo IA no genera tráfico. Ni para nosotros ni para nadie, hasta donde yo sé'.",
+      "idea_en": "Huffman has stated that 'the reality is, AI Mode does not drive traffic. Not for us, and not to anybody, as far as I know.'",
+      "figura": "arturo-castillo",
+      "tema": "controversias",
+      "tipo_enunciado": "OPINION",
+      "estado_evidencia": "NA",
+      "contexto_web_resumen": "The Verge y Reuters citan textualmente la declaración de Huffman en la que afirma que el modo IA de Google no genera tráfico para Reddit ni para nadie.",
+      "fuentes_contraste": [
+        "https://www.theverge.com/tech/1022848/reddit-ceo-google-ai-mode-traffic",
+        "https://live.euronext.com/el/node/12919739"
+      ]
+    },
+    {
+      "idea_es": "Google ha defendido que sus herramientas de IA han tenido un impacto positivo en el tráfico, alegando que han crecido los clics de calidad.",
+      "idea_en": "Google has defended that its AI tools have had a positive impact on traffic, claiming that quality clicks have grown.",
+      "figura": "arturo-castillo",
+      "tema": "controversias",
+      "tipo_enunciado": "HECHO",
+      "estado_evidencia": "SI",
+      "contexto_web_resumen": "El blog oficial de Google afirma que el volumen total de clics orgánicos se ha mantenido relativamente estable y que la calidad de los clics ha aumentado, en contraste con informes de terceros.",
+      "fuentes_contraste": [
+        "https://blog.google/products-and-platforms/products/search/ai-search-driving-more-queries-higher-quality-clicks/"
+      ]
+    },
+    {
+      "idea_es": "Un juez en Estados Unidos desestimó las demandas interpuestas contra Google por la empresa de tecnología educativa Chegg y la compañía matriz de Rolling Stone, Penske Media Corporation, que acusaban a la tecnológica de desviar tráfico web mediante su función de resumen AI Overviews, al no sostenerse ante la ley antimonopolio del país.",
+      "idea_en": "A US judge dismissed the lawsuits filed against Google by education technology company Chegg and Rolling Stone's parent company, Penske Media Corporation, which accused the tech company of diverting web traffic through its AI Overviews feature, as they did not hold up under the country's antitrust law.",
+      "figura": "arturo-castillo",
+      "tema": "controversias",
+      "tipo_enunciado": "HECHO",
+      "estado_evidencia": "SI",
+      "contexto_web_resumen": "The Verge, Times of India y Diario Constitucional confirman que el juez Amit Mehta desestimó las demandas antimonopolio de Chegg y Penske Media contra Google por AI Overviews.",
+      "fuentes_contraste": [
+        "https://on.theverge.com/tech/1003589/google-ai-overviews-chegg-penske-lawsuits-dismissed",
+        "https://timesofindia.indiatimes.com/technology/tech-news/federal-judge-dismisses-chegg-and-penske-lawsuits-over-google-ai-summaries/articleshow/134623520.cms",
+        "https://www.diarioconstitucional.cl/2026/10/04/tribunal-de-ee-uu-desestima-demandas-antimonopolio-contra-google-por-resumenes-online-con-inteligencia-artificial/"
+      ]
+    }
+  ]
+}

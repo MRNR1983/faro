@@ -1,0 +1,16 @@
+{
+  "id": "sheinbaum-aranceles-2026-10-29-01",
+  "figura": "sheinbaum",
+  "tema": "aranceles-tmec",
+  "fecha": "2026-10-29T18:00:00-06:00",
+  "cita": "Los aranceles al acero y al aluminio son insostenibles y no tienen justificación técnica; México defenderá la integración regional en la revisión del T-MEC.",
+  "tipo": "opinion_factual",
+  "rol": "Presidenta de México",
+  "items": [
+    { "id": "i1", "signo": "+", "texto": "Declaración pública en conferencia matutina", "tipo_fuente": "declaracion", "fuente": "https://www.gob.mx/presidencia/", "fecha": "2026-10-29" },
+    { "id": "i2", "signo": "+", "texto": "Comunicado de la Secretaría de Economía sobre aranceles", "tipo_fuente": "documento", "fuente": "https://www.gob.mx/se/", "fecha": "2026-10-28" },
+    { "id": "i3", "signo": "-", "texto": "Cifra oficial de exportación siderúrgica que contradice 'insostenible'", "tipo_fuente": "documento", "fuente": "https://www.inegi.org.mx/", "fecha": "2026-10-25" }
+  ],
+  "condicion_refutacion": "Documento del INEGI o de la SE que muestre que los aranceles vigentes no afectan la exportación siderúrgica mexicana, o que la cifra de exportación usada es incorrecta.",
+  "etiqueta_cambio": "Postura inicial en el archivo (no hay postura previa sobre este tema)."
+}

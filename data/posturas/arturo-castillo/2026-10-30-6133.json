@@ -1,0 +1,21 @@
+{
+  "figura": "arturo-castillo",
+  "tema": "ine-reforma",
+  "fecha": "2026-10-30T04:04:49.453Z",
+  "cita": "Los hechos que se han acusado en medios de comunicación podrían llegar a constituir delitos",
+  "rol": "Consejero electoral",
+  "fuente": "https://evidencia.example/nota",
+  "tipo_fuente": "declaracion",
+  "items": [
+    {
+      "signo": "-",
+      "texto": "La Ciudad de México se prepara para una jornada de movilizaciones este viernes 30 de octubre, cuando trabajadores disidentes del Instituto Mexicano del Seguro Social (IMSS) realizarán una megamarcha nacional con dos contingentes que recorrerán el Centro y la zona de Paseo de la Reforma.",
+      "tipo_fuente": "nota",
+      "fuente": "https://evidencia.example/nota",
+      "fecha": "2026-10-30"
+    }
+  ],
+  "condicion_refutacion": "Un documento que demuestre que los hechos acusados en medios de comunicación no constituyen delitos.",
+  "id": "arturo-castillo-ine-reforma-2026-10-30-6133.json",
+  "etiqueta_cambio": "Postura extraída automáticamente."
+}

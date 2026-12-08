@@ -1,0 +1,64 @@
+{
+  "id": "1793335156203",
+  "url": "https://ejemplo.com/nota",
+  "fecha": "2026-10-30T10:00:00-06:00",
+  "ideas": [
+    {
+      "idea": "la presidenta Claudia Sheinbaum afirmó que 'los aranceles son insostenibles'",
+      "figura": "sheinbaum",
+      "tema": "aranceles-tmec",
+      "estado_evidencia": "SI",
+      "contexto_medios": [
+        {
+          "titulo": "Evitamos el aumento de aranceles y logramos 90 días para ...",
+          "url": "https://www.gob.mx/presidencia/prensa/evitamos-el-aumento-de-aranceles-y-logramos-90-dias-para-construir-un-acuerdo-de-largo-plazo-presidenta-claudia-sheinbaum",
+          "extracto": "La Presidenta de México, Claudia Sheinbaum Pardo, resaltó que, en su conversación telefónica con el presidente de Estados Unidos, Donald Trump, se log..."
+        },
+        {
+          "titulo": "Sheinbaum confirma que acuerdo comercial con EU ... - La Jornada",
+          "url": "https://www.jornada.com.mx/noticia/2026/10/20/economia/sheinbaum-confirma-que-acuerdo-comercial-con-eu-esta-cerca-nuestro-objetivo-es-que-no-haya-aranceles-dice",
+          "extracto": "Oct 20, 2026 · Ciudad de México. La presidenta Claudia Sheinbaum Pardo confirmó que sí están muy cerca de llegar a un acuerdo comercial con Estados Un..."
+        }
+      ],
+      "tipo_enunciado": "HECHO"
+    },
+    {
+      "idea": "el consejero del INE, Arturo Castillo, dijo que Taddei podría ir a prisión",
+      "figura": "arturo-castillo",
+      "tema": "ine-reforma",
+      "estado_evidencia": "NA",
+      "contexto_medios": [
+        {
+          "titulo": "¿Taddei, a la cárcel? Consejero Arturo Castillo explica por ...",
+          "url": "https://www.elfinanciero.com.mx/nacional/2026/10/29/taddei-podria-ir-a-la-carcel-consejero-arturo-castillo-explica-por-que-enfrentaria-prision-preventiva",
+          "extracto": "Guadalupe Taddei podría ir a prisión? El consejero del INE, Arturo Castillo, señaló que la exconsejera podría enfrentar consecuencias penales...."
+        },
+        {
+          "titulo": "¿Guadalupe Taddei podría ir a prisión? Consejero del INE ...",
+          "url": "https://www.instagram.com/p/DfGlxL1IK3e",
+          "extracto": "El consejero Arturo Castillo advirtió que existen condiciones para que la elección sea cuestionada y señaló deficiencias en la vigilancia de los..."
+        }
+      ],
+      "tipo_enunciado": "OPINION"
+    },
+    {
+      "idea": "un experto de la UNAM, el Dr. Juan Pérez, señaló que la reforma electoral es un retroceso",
+      "figura": "juan-perez",
+      "tema": "controversias",
+      "estado_evidencia": "NA",
+      "contexto_medios": [
+        {
+          "titulo": "Reforma electoral ¿para qué? - Gaceta Políticas - UNAM",
+          "url": "https://gaceta.politicas.unam.mx/index.php/reforma-electoral-para-que",
+          "extracto": "Una iniciativa impulsada por la presidenta de México, es la Reforma Electoral que está en curso, lo que podría significar un retroceso para el..."
+        },
+        {
+          "titulo": "Cuando se habla de reformas electorales, la pregunta no es ...",
+          "url": "https://www.facebook.com/kasmexiko/posts/-cuando-se-habla-de-reformas-electorales-la-pregunta-no-es-solo-qu%C3%A9-cambia-sino-/1357843613142289",
+          "extracto": "Cambiar la asignación de diputaciones plurinominales los organismos electorales locales representa un retroceso en la representación política,..."
+        }
+      ],
+      "tipo_enunciado": "OPINION"
+    }
+  ]
+}

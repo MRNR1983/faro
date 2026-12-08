@@ -1,0 +1,16 @@
+{
+  "id": "ebrard-aranceles-2026-10-23",
+  "figura": "ebrard",
+  "tema": "aranceles-tmec",
+  "fecha": "2026-10-23T22:57:00-06:00",
+  "cita": "Estamos avanzando en las conversaciones con los Estados Unidos para tratar de llegar a acuerdos",
+  "rol": "Secretario de Economía",
+  "fuente": "https://www.ambito.com/mexico/economia/acuerdo-comercial-mexico-estados-unidos-marcelo-ebrard-aseguro-que-hay-avances-las-negociaciones-aranceles-autos-acero-y-aluminio-n6337444",
+  "tipo_fuente": "declaracion",
+  "items": [
+    { "signo": "+", "texto": "Declaración desde Washington D.C. sobre avances en la reducción de aranceles", "tipo_fuente": "declaracion", "fuente": "https://www.ambito.com/mexico/economia/acuerdo-comercial-mexico-estados-unidos-marcelo-ebrard-aseguro-que-hay-avances-las-negociaciones-aranceles-autos-acero-y-aluminio-n6337444", "fecha": "2026-10-23" },
+    { "signo": "-", "texto": "Los aranceles del 50% al acero y aluminio seguían vigentes al 26 de octubre", "tipo_fuente": "nota", "fuente": "https://zetatijuana.com/2026/10/csp-reconoce-que-mexico-y-eu-no-cierran-acuerdo-arancelario/", "fecha": "2026-10-26" }
+  ],
+  "condicion_refutacion": "Documento de la Secretaría de Economía o del gobierno de EE.UU. que demuestre que los aranceles fueron reducidos o eliminados antes del cierre de 2026.",
+  "etiqueta_cambio": "Postura inicial en el archivo."
+}

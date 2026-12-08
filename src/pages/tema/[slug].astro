@@ -1,0 +1,49 @@
+---
+import Base from '../../layouts/Base.astro';
+import { loadTemas, loadTodasLasNotas, fechaHumana } from '../../lib/data';
+export function getStaticPaths() { return loadTemas().map(t => ({ params: { slug: t.slug }, props: { tema: t } })); }
+const { tema } = Astro.props; 
+
+const notas = loadTodasLasNotas().filter(n => {
+  if (!n.ideas || !Array.isArray(n.ideas)) return false;
+  return n.ideas.some(i => i.tema === tema.slug);
+}).sort((a,b) => b.fecha.localeCompare(a.fecha));
+---
+<Base title={tema.titulo}>
+  <div style="background: var(--black); color: var(--white); padding: 3rem 1.5rem; border-bottom: 4px solid var(--black);">
+    <h1 style="font-size: clamp(2rem, 5vw, 3.5rem); margin: 0 0 1rem 0; font-weight: 900; text-transform: uppercase; letter-spacing: -1px;">{tema.titulo}</h1>
+    <p class="mono" style="font-size: 1.1rem; font-weight: bold;">ANÁLISIS DE TEMA // SNAPSHOT {tema.snapshot}</p>
+  </div>
+
+  <div style="padding: 3rem 1.5rem; border-bottom: 4px solid var(--black);">
+    <h2 class="mono" style="font-size: 1.2rem; border-bottom: 2px solid var(--black); padding-bottom: 1rem; margin-bottom: 2rem; text-transform: uppercase;">01 / NOTAS RELACIONADAS [{notas.length}]</h2>
+    
+    {notas.length === 0 ? (
+      <p class="mono">> NO HAY NOTAS PROCESADAS PARA ESTE TEMA AÚN.</p>
+    ) : (
+      <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+        {notas.map(n => {
+          const conEv = n.ideas.filter(i => i.tema === tema.slug && i.estado_evidencia === 'SI').length;
+          const sinEv = n.ideas.filter(i => i.tema === tema.slug && (i.estado_evidencia === 'NO' || i.estado_evidencia === 'NO_EXISTE_EVIDENCIA')).length;
+          const resumenTexto = typeof n.resumen === 'string' ? n.resumen : (n.resumen?.es || 'Sin resumen');
+          
+          return (
+            <div style="border: 2px solid var(--black); padding: 1.5rem; background: var(--white); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+              <div style="max-width: 600px;">
+                <div class="mono" style="font-size: 0.8rem; margin-bottom: 0.5rem; color: var(--text-muted);">{fechaHumana(n.fecha)} · {new URL(n.url).hostname}</div>
+                <p style="font-size: 1.1rem; font-weight: 500; margin: 0;">{resumenTexto.slice(0, 120)}...</p>
+              </div>
+              <div style="display: flex; gap: 1.5rem; align-items: center;">
+                <div class="mono" style="font-weight: bold;">
+                  <div style="color: var(--blue);">✓ {conEv}</div>
+                  <div style="color: var(--red);">✗ {sinEv}</div>
+                </div>
+                <a href={`/nota/${n.id}`} style="background: var(--black); color: var(--white); padding: 0.8rem 1.5rem; text-decoration: none; font-family: monospace; font-weight: bold;">VER →</a>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    )}
+  </div>
+</Base>

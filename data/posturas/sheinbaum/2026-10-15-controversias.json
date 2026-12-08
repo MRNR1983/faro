@@ -1,0 +1,17 @@
+{
+  "id": "sheinbaum-controversias-2026-10-15",
+  "figura": "sheinbaum",
+  "tema": "controversias",
+  "fecha": "2026-10-15T08:00:00-06:00",
+  "cita": "la derecha es muy hipócrita, muy hipócrita",
+  "rol": "Presidenta de México",
+  "fuente": "https://revoluciontrespuntocero.news/sheinbaum-condena-insultos-de-fox-contra-adultos-mayores-y-destaca-que-hasta-los-empresarios-estan-contentos-con-su-gobierno-salvo-quienes-se-la-pasan-despotricando-a-traves-de-su-televisora/",
+  "tipo_fuente": "declaracion",
+  "items": [
+    { "signo": "+", "texto": "Declaración en la Mañanera del 15 de octubre criticando a Fox y Salinas Pliego", "tipo_fuente": "declaracion", "fuente": "https://revoluciontrespuntocero.news/sheinbaum-condena-insultos-de-fox-contra-adultos-mayores-y-destaca-que-hasta-los-empresarios-estan-contentos-con-su-gobierno-salvo-quienes-se-la-pasan-despotricando-a-traves-de-su-televisora/", "fecha": "2026-10-15" },
+    { "signo": "+", "texto": "Señaló que Fox llamó 'huevones' a beneficiarios de pensiones", "tipo_fuente": "declaracion", "fuente": "https://vanguardia.com.mx/noticias/modelo-por-el-bien-de-todos-primero-los-pobres-no-gusta-a-algunos-empresarios-sheinbaum-PB24162490", "fecha": "2026-10-15" },
+    { "signo": "-", "texto": "Fox no ha respondido directamente a las acusaciones de Sheinbaum en el archivo consultado", "tipo_fuente": "nota", "fuente": "https://revoluciontrespuntocero.news/sheinbaum-condena-insultos-de-fox-contra-adultos-mayores-y-destaca-que-hasta-los-empresarios-estan-contentos-con-su-gobierno-salvo-quienes-se-la-pasan-despotricando-a-traves-de-su-televisora/", "fecha": "2026-10-15" }
+  ],
+  "condicion_refutacion": "Grabación o comunicado de Vicente Fox o Ricardo Salinas Pliego que demuestre que las citas atribuidas son falsas o que el contexto cambia el sentido.",
+  "etiqueta_cambio": "Postura inicial en el archivo."
+}
