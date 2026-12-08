@@ -1,127 +1,31 @@
 ---
-const { title = 'SYS.FARO', ogImage = '', ogUrl = Astro.url.href } = Astro.props;
+import '../styles/global.css';
+interface Props { title?: string; }
+const { title = "Faro // Inteligencia Ciudadana" } = Astro.props;
 ---
 <!doctype html>
 <html lang="es">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>{title}</title>
-  <style>
-    :root {
-      --bg: #f4f4f4;          /* Blanco roto (papel) */
-      --black: #111111;       /* Negro puro para estructura */
-      --white: #ffffff;
-      --red: #e63946;         /* Rojo Bauhaus */
-      --blue: #1d3557;        /* Azul Constructivista */
-      --yellow: #f4a261;      /* Amarillo/Ámbar geométrico */
-    }
-    * { box-sizing: border-box; border-radius: 0 !important; }
-    body {
-      background: var(--bg);
-      color: var(--black);
-      font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
-      margin: 0;
-      line-height: 1.5;
-      font-size: 16px;
-      -webkit-font-smoothing: antialiased;
-    }
-    .mono {
-      font-family: 'Courier New', Courier, monospace;
-    }
-    .top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      padding: 1.5rem;
-      border-bottom: 4px solid var(--black);
-      background: var(--white);
-    }
-    .brand-container {
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-    }
-    .brand-block {
-      width: 24px;
-      height: 24px;
-      background: var(--red);
-    }
-    .brand {
-      color: var(--black);
-      font-weight: 900;
-      font-size: 2rem;
-      letter-spacing: -1px;
-      text-decoration: none;
-      text-transform: uppercase;
-      line-height: 1;
-    }
-    .nav a {
-      color: var(--black);
-      text-decoration: none;
-      margin-left: 2rem;
-      font-size: 1rem;
-      font-weight: bold;
-      text-transform: uppercase;
-      border-bottom: 2px solid transparent;
-    }
-    .nav a:hover { border-bottom: 2px solid var(--red); }
-    .foot {
-      padding: 1.5rem;
-      border-top: 4px solid var(--black);
-      font-size: 0.8rem;
-      display: flex;
-      justify-content: space-between;
-      text-transform: uppercase;
-      font-weight: bold;
-      background: var(--white);
-    }
-    input, textarea {
-      background: var(--white) !important;
-      border: 2px solid var(--black) !important;
-      color: var(--black) !important;
-      font-family: inherit !important;
-      padding: 1rem;
-      font-size: 1.1rem;
-    }
-    input:focus, textarea:focus {
-      outline: 4px solid var(--yellow);
-    }
-    button {
-      background: var(--black) !important;
-      border: 2px solid var(--black) !important;
-      color: var(--white) !important;
-      font-family: inherit !important;
-      font-weight: bold;
-      text-transform: uppercase;
-      font-size: 1rem;
-      cursor: pointer;
-      padding: 1rem;
-    }
-    button:hover {
-      background: var(--blue) !important;
-      border-color: var(--blue) !important;
-    }
-    a { color: var(--black); text-decoration: none; border-bottom: 2px solid var(--black); font-weight: bold; }
-    a:hover { color: var(--blue); border-bottom-color: var(--blue); }
-    pre { background: var(--white) !important; padding: 1.5rem; border: 2px solid var(--black); overflow-x: auto; font-family: monospace; font-size: 0.9rem; }
-  </style>
-</head>
-<body>
-  <header class="top">
-    <div class="brand-container">
-      <div class="brand-block"></div>
-      <a href="/" class="brand">SYS.FARO</a>
-    </div>
-    <nav class="nav mono">
-      <a href="/consulta">01 / INGESTA</a>
-      <a href="/">02 / ARCHIVO</a>
-    </nav>
-  </header>
-  <main><slot /></main>
-  <footer class="foot mono">
-    <span>INFRAESTRUCTURA DE EVIDENCIA</span>
-    <span>NODE_STATUS: ONLINE // VER 0.1.0</span>
-  </footer>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <link rel="icon" href="/logo-disrupthings.png" />
+    <style>
+      :root {
+        --negro: #0a0a0a; --blanco: #ffffff; --bg: #f4f4f5; --borde: #d1d1d6;
+        --verde: #00a651; --rojo: #ff1a1a; --amarillo: #f0b429;
+        --fuente-mono: 'Courier New', Courier, monospace;
+        --fuente-sans: system-ui, -apple-system, sans-serif;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; font-family: var(--fuente-sans); background: var(--blanco); color: var(--negro); }
+      a { text-decoration: none; color: inherit; }
+    </style>
+  </head>
+  <body>
+    <!-- SOLO EL CONTENIDO, SIN MENÚS -->
+    <main>
+      <slot />
+    </main>
+  </body>
 </html>

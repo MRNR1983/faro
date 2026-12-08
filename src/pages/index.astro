@@ -1,95 +1,237 @@
 ---
 import Base from '../layouts/Base.astro';
 import { loadTemas, loadFiguras, loadTodasLasNotas, loadGlosarioFuentes, fechaHumana } from '../lib/data';
+
 const temas = loadTemas();
 const figuras = loadFiguras();
 const notas = loadTodasLasNotas().sort((a, b) => b.fecha.localeCompare(a.fecha));
 const glosario = loadGlosarioFuentes();
 const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e) { return 'fuente-local'; } };
 ---
-<Base title="Ancla 2026">
-  <div style="background: var(--black); color: var(--white); padding: 3rem 1.5rem; border-bottom: 4px solid var(--black);">
-    <h1 style="font-size: clamp(2rem, 5vw, 3rem); margin: 0 0 1rem 0; font-weight: 900; text-transform: uppercase; letter-spacing: -2px;">SYS.FARO // INGESTA</h1>
-    <p class="mono" style="margin-bottom: 2rem;">Pega un link o texto para analizarlo con Inteligencia Artificial.</p>
-    <div style="display: flex; gap: 1rem; max-width: 800px; flex-wrap: wrap;">
-      <input type="text" id="url-input" placeholder="https://elfinanciero.com.mx/..." style="flex: 1; padding: 1rem; font-size: 1.1rem; border: 2px solid var(--white); background: transparent; color: var(--white); min-width: 250px;" />
-      <button onclick="window.location.href='/consulta?url=' + encodeURIComponent(document.getElementById('url-input').value)" style="padding: 1rem 2rem; background: var(--white); color: var(--black); font-weight: bold; border: 2px solid var(--white); cursor: pointer;">ANALIZAR →</button>
-    </div>
-  </div>
 
-  <div style="padding: 3rem 1.5rem; border-bottom: 4px solid var(--black);">
-    <h2 class="mono" style="font-size: 1.2rem; border-bottom: 2px solid var(--black); padding-bottom: 1rem; margin-bottom: 2rem; text-transform: uppercase;">
-      01 / ARCHIVO [{notas.length} NOTAS]
-    </h2>
+<Base title="Faro // Centro de Inteligencia">
+  
+  <!-- HEADER CON BAJO RELIEVE -->
+  <header class="dashboard-header">
+    <!-- El punto rojo puro a la izquierda -->
+    <div class="brand-dot"></div>
+    
+    <!-- Logo DS. grabado (bajo relieve) a la derecha -->
+    <div class="brand-logo">
+      <span class="ds-letters">DS</span><span class="ds-dot">.</span>
+    </div>
+  </header>
+
+  <!-- ZONA DE INGESTA -->
+  <section class="ingesta-box">
+    <h2>ANALIZAR NUEVA NOTA</h2>
+    <p class="subtitle">Pega un link de noticia para extraer afirmaciones, buscar evidencia web y clasificar con IA.</p>
+    <div class="input-container">
+      <input type="text" id="url-input" placeholder="https://elfinanciero.com.mx/..." />
+      <button onclick="window.location.href='/consulta?url=' + encodeURIComponent(document.getElementById('url-input').value)">ANALIZAR →</button>
+    </div>
+  </section>
+
+  <!-- ARCHIVO DE NOTAS -->
+  <section class="archivo-box">
+    <div class="archivo-header">
+      <h2>01 / ARCHIVO DE VERIFICACIONES [{notas.length}]</h2>
+      <input type="text" id="buscador-notas" placeholder="🔍 Buscar por tema o figura..." class="buscador" />
+    </div>
+
     {notas.length === 0 ? (
-      <p class="mono">> NO HAY NOTAS PROCESADAS CON EL FORMATO NUEVO.</p>
+      <p class="vacio">> NO HAY NOTAS PROCESADAS.</p>
     ) : (
-      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 2rem;">
+      <div class="grid-notas" id="grid-notas">
         {notas.map(n => {
-          const conEv = n.ideas.filter(i => i.estado_evidencia === 'SI').length;
-          const sinEv = n.ideas.filter(i => i.estado_evidencia === 'NO' || i.estado_evidencia === 'NO_EXISTE_EVIDENCIA').length;
+          const conEv = n.ideas.filter(i => i.estado_evidencia && i.estado_evidencia.includes('A FAVOR')).length;
+          const sinEv = n.ideas.filter(i => i.estado_evidencia && (i.estado_evidencia.includes('EN CONTRA') || i.estado_evidencia.includes('SIN EVIDENCIA'))).length;
           const resumenTexto = typeof n.resumen === 'string' ? n.resumen : (n.resumen?.es || 'Sin resumen generado.');
+          
+          const total = (conEv + sinEv) || 1;
+          const pctVerde = (conEv / total) * 100;
+          const pctRojo = (sinEv / total) * 100;
+
           return (
-            <div style="border: 2px solid var(--black); background: var(--white); display: flex; flex-direction: column;">
-              <div style="padding: 1.5rem; border-bottom: 2px solid var(--black); background: var(--bg);">
-                <div class="mono" style="font-size: 0.8rem; font-weight: bold; margin-bottom: 0.5rem;">{fechaHumana(n.fecha)}</div>
-                <div style="font-size: 0.9rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{getHost(n.url)}</div>
+            <a href={`/nota/${n.id}`} class="tarjeta" data-search={`${resumenTexto} ${n.id} ${n.ideas.map((i:any)=>i.figura||'')}`.toLowerCase()}>
+              <div class="t-header">
+                <span class="fecha">{fechaHumana(n.fecha)}</span>
+                <span class="fuente">{getHost(n.url)} ↗</span>
               </div>
-              <div style="padding: 1.5rem; flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
-                <p style="font-size: 1rem; font-weight: 500; margin: 0 0 1.5rem 0; line-height: 1.4;">{resumenTexto.slice(0, 150)}...</p>
-                <div style="display: flex; gap: 1rem; font-family: monospace; font-size: 0.9rem; font-weight: bold; margin-bottom: 1.5rem;">
-                  <span style="color: var(--blue);">✓ {conEv} EVIDENCIAS</span>
-                  <span style="color: var(--red);">✗ {sinEv} ALERTAS</span>
+              
+              <div class="t-cuerpo">
+                <p class="resumen">{resumenTexto.slice(0, 140)}...</p>
+              </div>
+
+              <div class="t-barra">
+                {conEv > 0 && <div class="b-verde" style={`width: ${pctVerde}%`}></div>}
+                {sinEv > 0 && <div class="b-rojo" style={`width: ${pctRojo}%`}></div>}
+                {(conEv + sinEv) === 0 && <div class="b-gris" style="width: 100%"></div>}
+              </div>
+
+              <div class="t-footer">
+                <div class="stats">
+                  <span class="st-verde">✓ {conEv} FAVOR</span>
+                  <span class="st-rojo">✗ {sinEv} CONTRA</span>
                 </div>
-                <a href={`/nota/${n.id}`} style="display: block; text-align: center; background: var(--black); color: var(--white); padding: 0.8rem; text-decoration: none; font-weight: bold; font-family: monospace;">VER ANÁLISIS →</a>
+                <span class="btn-leer">VER →</span>
               </div>
-            </div>
+            </a>
           );
         })}
       </div>
     )}
-  </div>
+  </section>
 
-  <div style="display: grid; grid-template-columns: 1fr 1fr; border-bottom: 4px solid var(--black);">
-    <div style="background: var(--black); color: var(--white); padding: 2rem; border-right: 4px solid var(--black);">
-      <h2 class="mono" style="font-size: 1.2rem; border-bottom: 2px solid var(--white); padding-bottom: 1rem; margin-bottom: 2rem; text-transform: uppercase;">02 / TEMAS [{temas.length}]</h2>
-      <ul class="mono" style="list-style: none; padding: 0; margin: 0;">
+  <!-- TEMAS Y FIGURAS -->
+  <section class="grid-contexto">
+    <div class="panel-temas">
+      <h2>02 / TEMAS [{temas.length}]</h2>
+      <ul>
         {temas.map(t => (
-          <li style="border-bottom: 1px solid #333; padding: 1rem 0;">
-            <a href={`/tema/${t.slug}`} style="color: var(--white); text-decoration: none; font-weight: bold; text-transform: uppercase; display: flex; justify-content: space-between;">
-              <span>{t.titulo}</span><span style="color: var(--yellow);">VER →</span>
-            </a>
-          </li>
+          <li><a href={`/tema/${t.slug}`}>{t.titulo} <span class="arrow">→</span></a></li>
         ))}
       </ul>
     </div>
-    <div style="background: var(--white); padding: 2rem;">
-      <h2 class="mono" style="font-size: 1.2rem; border-bottom: 2px dashed var(--black); padding-bottom: 1rem; margin-bottom: 2rem; text-transform: uppercase;">03 / FUENTES [{figuras.length}]</h2>
-      <ul class="mono" style="list-style: none; padding: 0; margin: 0;">
-        {figuras.map(f => (
-          <li style="border-bottom: 2px dashed #ccc; padding: 1rem 0;">
-            <a href={`/figura/${f.slug}`} style="color: var(--black); text-decoration: none; font-weight: bold; text-transform: uppercase; display: flex; justify-content: space-between;">
-              <span>{f.nombre}</span><span style="color: var(--blue); font-size: 0.8rem;">[{f.nivel}] VER →</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </div>
-  </div>
 
-  <div style="padding: 2rem 1.5rem; background: var(--bg); text-align: center;">
-    <p class="mono" style="font-size: 0.9rem; margin-bottom: 1rem;">> GLOSARIO DE FUENTES CONSULTADAS</p>
-    <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem;">
+    <div class="panel-figuras">
+      <h2>03 / FIGURAS [{figuras.length}]</h2>
+      <ul>
+        {figuras.map(f => (
+          <li><a href={`/figura/${f.slug}`}>{f.nombre} <span class="badge">[{f.nivel}]</span></a></li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <!-- FOOTER GLOSARIO -->
+  <footer class="glosario">
+    <p>> GLOSARIO DE FUENTES ({glosario.length})</p>
+    <div class="tags">
       {glosario.map(g => (
-        <a href={g.url} target="_blank" class="mono" style="font-size: 0.8rem; color: var(--text-muted); border-bottom: 1px solid var(--text-muted); padding-bottom: 2px;">{g.hostname}</a>
+        <a href={g.url} target="_blank">{g.hostname}</a>
       ))}
     </div>
-  </div>
-  
+  </footer>
+
+  <script>
+    document.getElementById('buscador-notas')?.addEventListener('input', function(e) {
+      const term = (e.target as HTMLInputElement).value.toLowerCase();
+      document.querySelectorAll('.tarjeta').forEach((card: any) => {
+        const text = card.getAttribute('data-search') || '';
+        card.style.display = text.includes(term) ? 'flex' : 'none';
+      });
+    });
+  </script>
+
   <style>
-    @media (max-width: 768px) { 
-      div[style*="grid-template-columns: 1fr 1fr"] { grid-template-columns: 1fr; } 
-      div[style*="border-right: 4px solid var(--black)"] { border-right: none !important; border-bottom: 4px solid var(--black); }
+    /* HEADER CON BAJO RELIEVE (Grabado) */
+    .dashboard-header { 
+      display: flex; 
+      justify-content: space-between; 
+      align-items: center; 
+      padding: 2.5rem 3rem; 
+      background: #f0f2f5; /* Fondo gris muy suave para que resalten las sombras */
+      border-bottom: 1px solid #e1e4e8;
+    }
+    
+    /* El punto rojo puro (como el del logo original) */
+    .brand-dot {
+      width: 18px;
+      height: 18px;
+      background-color: #ff1a1a; /* Rojo puro vibrante */
+      border-radius: 50%;
+      /* Un pequeño degradado interno para que parezca una esfera de cristal */
+      box-shadow: inset -2px -2px 4px rgba(0,0,0,0.2), inset 2px 2px 4px rgba(255,255,255,0.8);
+    }
+
+    /* Logo DS. */
+    .brand-logo {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 2.5rem;
+      font-weight: 900;
+      display: flex;
+      align-items: baseline;
+      letter-spacing: -1px;
+    }
+
+    /* Letras en BAJO RELIEVE */
+    .ds-letters {
+      color: #f0f2f5; /* Mismo color que el fondo (parece que no hay tinta) */
+      /* 
+         EL TRUCO DEL BAJO RELIEVE:
+         - Sombra oscura arriba-izquierda (simula el hueco donde entra la luz).
+         - Sombra blanca abajo-derecha (simula el borde que sobresale).
+      */
+      text-shadow: 
+        -2px -2px 4px rgba(0, 0, 0, 0.15), 
+        2px 2px 4px rgba(255, 255, 255, 1);
+    }
+
+    /* El punto de la marca */
+    .ds-dot {
+      color: #ff1a1a; 
+      text-shadow: none;
+      margin-left: 1px;
+    }
+
+    /* RESTO DE ESTILOS (Intactos) */
+    .ingesta-box { padding: 4rem 1.5rem; text-align: center; border-bottom: 4px solid var(--negro); background: var(--blanco); }
+    .ingesta-box h2 { font-family: var(--fuente-mono); font-size: clamp(1.8rem, 4vw, 2.5rem); margin: 0 0 0.5rem 0; }
+    .subtitle { font-family: var(--fuente-mono); color: #666; margin-bottom: 2rem; }
+    .input-container { display: flex; max-width: 800px; margin: 0 auto; }
+    .input-container input { flex: 1; padding: 1.2rem; font-size: 1.1rem; border: 2px solid var(--negro); border-right: none; outline: none; font-family: var(--fuente-mono); }
+    .input-container button { padding: 1.2rem 2rem; background: var(--negro); color: var(--blanco); border: 2px solid var(--negro); font-family: var(--fuente-mono); font-weight: bold; font-size: 1.1rem; cursor: pointer; }
+
+    .archivo-box { padding: 3rem 1.5rem; background: var(--bg); border-bottom: 4px solid var(--negro); }
+    .archivo-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem; }
+    .archivo-header h2 { font-family: var(--fuente-mono); font-size: 1.2rem; margin: 0; border-bottom: 2px solid var(--negro); padding-bottom: 0.5rem; }
+    .buscador { padding: 0.8rem 1rem; border: 2px solid var(--negro); font-family: var(--fuente-mono); width: 300px; outline: none; background: var(--blanco); }
+
+    .grid-notas { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem; align-items: start; }
+    .tarjeta { display: flex; flex-direction: column; background: var(--blanco); border: 2px solid var(--negro); transition: transform 0.2s, box-shadow 0.2s; }
+    .tarjeta:hover { transform: translateY(-4px); box-shadow: 6px 6px 0px var(--negro); }
+    
+    .t-header { padding: 1rem; border-bottom: 2px solid var(--negro); display: flex; justify-content: space-between; font-family: var(--fuente-mono); font-size: 0.8rem; font-weight: bold; }
+    .t-header .fuente { color: #666; }
+    .t-cuerpo { padding: 1.5rem; flex-grow: 1; }
+    .resumen { font-size: 1rem; line-height: 1.5; margin: 0; }
+    
+    .t-barra { display: flex; height: 6px; background: #eee; }
+    .b-verde { background: var(--verde); }
+    .b-rojo { background: var(--rojo); }
+    .b-gris { background: #ccc; }
+
+    .t-footer { padding: 1rem; border-top: 2px solid var(--negro); display: flex; justify-content: space-between; align-items: center; font-family: var(--fuente-mono); font-size: 0.8rem; font-weight: bold; }
+    .st-verde { color: var(--verde); margin-right: 0.5rem; }
+    .st-rojo { color: var(--rojo); }
+    .btn-leer { background: var(--negro); color: var(--blanco); padding: 0.4rem 0.8rem; }
+
+    .grid-contexto { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 4px solid var(--negro); }
+    .panel-temas { background: var(--negro); color: var(--blanco); padding: 3rem 1.5rem; border-right: 4px solid var(--negro); }
+    .panel-figuras { padding: 3rem 1.5rem; background: var(--blanco); }
+    .panel-temas h2, .panel-figuras h2 { font-family: var(--fuente-mono); font-size: 1.2rem; margin: 0 0 1.5rem 0; border-bottom: 2px solid currentColor; padding-bottom: 0.5rem; }
+    
+    .grid-contexto ul { list-style: none; padding: 0; margin: 0; }
+    .grid-contexto li { border-bottom: 1px solid rgba(128,128,128,0.3); }
+    .grid-contexto a { display: flex; justify-content: space-between; padding: 1rem 0; font-family: var(--fuente-mono); font-weight: bold; text-transform: uppercase; }
+    .arrow { color: var(--amarillo); }
+    .badge { color: #888; }
+
+    .glosario { padding: 3rem 1.5rem; background: var(--bg); text-align: center; font-family: var(--fuente-mono); }
+    .glosario p { font-weight: bold; margin-bottom: 1.5rem; }
+    .tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8rem; }
+    .tags a { background: var(--blanco); border: 1px solid var(--borde); padding: 0.3rem 0.8rem; border-radius: 20px; color: #666; font-size: 0.8rem; }
+    .tags a:hover { background: var(--negro); color: var(--blanco); }
+
+    @media (max-width: 768px) {
+      .dashboard-header { padding: 1.5rem; }
+      .input-container { flex-direction: column; }
+      .input-container input { border-right: 2px solid var(--negro); border-bottom: none; }
+      .grid-contexto { grid-template-columns: 1fr; }
+      .panel-temas { border-right: none; border-bottom: 4px solid var(--negro); }
+      .archivo-header { flex-direction: column; align-items: flex-start; }
+      .buscador { width: 100%; }
     }
   </style>
 </Base>
