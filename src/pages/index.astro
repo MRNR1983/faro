@@ -9,19 +9,24 @@ const notasData = JSON.stringify(notas);
 <Base title="Faro // Centro de Inteligencia">
   <header style="padding: 1rem 0; border-bottom: 1px solid #eaeaea; background: #fff;">
     <div class="container" style="display: flex; justify-content: space-between; align-items: center;">
-      <a href="/" class="faro-logo">
-        <svg width="160" height="40" viewBox="0 0 160 40" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="15" cy="20" r="8" fill="#111" />
-          <polygon points="20,15 160,0 160,40 20,25" fill="rgba(17,17,17,0.06)" />
-          <text x="35" y="28" font-family="'Helvetica Neue', Arial, sans-serif" font-weight="900" font-size="24" fill="#111" letter-spacing="-1">DS</text>
-          <circle cx="78" cy="25" r="3.5" fill="#d32f2f" />
-        </svg>
+      
+      <!-- LOGO RECONSTRUIDO CON PUROS DIVS (Imposible que falle) -->
+      <a href="/" style="display: flex; align-items: center; gap: 8px; text-decoration: none;">
+        <!-- El Faro (Punto) -->
+        <div style="width: 16px; height: 16px; background-color: #111; border-radius: 50%; flex-shrink: 0;"></div>
+        <!-- El Haz de luz -->
+        <div style="width: 35px; height: 16px; background: linear-gradient(90deg, rgba(17,17,17,0.15) 0%, rgba(17,17,17,0) 100%); clip-path: polygon(0 35%, 100% 0, 100% 100%, 0 65%); margin-left: -4px; flex-shrink: 0;"></div>
+        <!-- El DS. -->
+        <div style="font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 2rem; font-weight: 900; letter-spacing: -1px; line-height: 1;">
+          <span style="color: #fff; text-shadow: -1px -1px 1px rgba(255,255,255,1), 1px 1px 1px rgba(0,0,0,0.25);">DS</span><span style="color: #d32f2f;">.</span>
+        </div>
       </a>
-      <a href="/manifiesto" style="font-family: var(--fuente-mono); font-size: 0.8rem; font-weight: bold; text-transform: uppercase; color: #111 !important;">El Manifiesto</a>
+      
+      <!-- ENLACE FORZADO A NEGRO -->
+      <a href="/manifiesto" style="color: #111 !important; font-family: var(--fuente-mono); font-size: 0.8rem; font-weight: bold; text-transform: uppercase;">EL MANIFIESTO</a>
     </div>
   </header>
 
-  <!-- Menos espacio arriba y abajo -->
   <section style="padding: 3rem 0 4rem 0; text-align: center;">
     <div class="container">
       <h2 style="font-family: var(--fuente-periodico); font-size: clamp(2rem, 4vw, 3rem); margin: 0 0 1rem 0; font-weight: 900; color: #111;">ANALIZAR NOTICIA</h2>
@@ -33,7 +38,6 @@ const notasData = JSON.stringify(notas);
     </div>
   </section>
 
-  <!-- Menos espacio en la sección de archivo -->
   <section style="padding: 3rem 0; background: #fafafa; border-top: 1px solid #eaeaea; border-bottom: 1px solid #eaeaea;">
     <div class="container">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">

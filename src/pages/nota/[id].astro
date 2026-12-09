@@ -22,18 +22,16 @@ const ideasSinEv = nota ? nota.ideas.filter((i: any) => !i.estado_evidencia?.inc
     <div class="container" style="display: flex; justify-content: space-between; align-items: center;">
       <a href="/" style="font-family: var(--fuente-sans); font-weight: 600; font-size: 0.9rem; color: #111 !important;">← PRIMERA PLANA</a>
       
-      <a href="/" class="faro-logo">
-        <svg width="160" height="40" viewBox="0 0 160 40" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="15" cy="20" r="8" fill="#111" />
-          <polygon points="20,15 160,0 160,40 20,25" fill="rgba(17,17,17,0.06)" />
-          <text x="35" y="28" font-family="'Helvetica Neue', Arial, sans-serif" font-weight="900" font-size="24" fill="#111" letter-spacing="-1">DS</text>
-          <circle cx="78" cy="25" r="3.5" fill="#d32f2f" />
-        </svg>
+      <a href="/" style="display: flex; align-items: center; gap: 8px; text-decoration: none;">
+        <div style="width: 16px; height: 16px; background-color: #111; border-radius: 50%; flex-shrink: 0;"></div>
+        <div style="width: 35px; height: 16px; background: linear-gradient(90deg, rgba(17,17,17,0.15) 0%, rgba(17,17,17,0) 100%); clip-path: polygon(0 35%, 100% 0, 100% 100%, 0 65%); margin-left: -4px; flex-shrink: 0;"></div>
+        <div style="font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 2rem; font-weight: 900; letter-spacing: -1px; line-height: 1;">
+          <span style="color: #fff; text-shadow: -1px -1px 1px rgba(255,255,255,1), 1px 1px 1px rgba(0,0,0,0.25);">DS</span><span style="color: #d32f2f;">.</span>
+        </div>
       </a>
     </div>
   </header>
 
-  <!-- Menos padding aquí -->
   <main class="container" style="padding: 2rem 0;">
     
     <div id="alerta-monopolio" style="display: none; background: #ffebee; border-left: 4px solid #d32f2f; padding: 1rem; margin-bottom: 1.5rem; border-radius: 4px;">
@@ -56,19 +54,15 @@ const ideasSinEv = nota ? nota.ideas.filter((i: any) => !i.estado_evidencia?.inc
       FUENTE ORIGINAL: <a href={nota?.url} target="_blank" rel="noopener" class="enlace-real">{nota ? getHost(nota.url) : ''} ↗</a>
     </div>
 
-    <!-- PREVIEW DE LA TARJETA OG + 2 BOTONES -->
     <div style="background: #f0f0f0; padding: 1rem; border-radius: 6px; margin-bottom: 2rem; border: 1px solid #eaeaea;">
       <h2 style="font-family: var(--fuente-mono); font-size: 0.9rem; margin: 0 0 1rem 0; color: #666; text-transform: uppercase;">Previsualización de Tarjeta para Redes</h2>
-      
       <img src={`/og/${id}`} alt="Tarjeta de compartir" style="width: 100%; height: auto; border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); margin-bottom: 1rem;" />
-      
       <div style="display: flex; gap: 1rem;">
         <button id="btn-compartir-tarjeta" style="padding: 0.8rem 1.5rem; background: #111; color: #fff; border: none; font-family: var(--fuente-mono); font-weight: bold; cursor: pointer; border-radius: 4px; flex: 1;">COMPARTIR TARJETA</button>
         <button id="btn-copiar-tarjeta" style="padding: 0.8rem 1.5rem; background: #fff; color: #111; border: 1px solid #111; font-family: var(--fuente-mono); font-weight: bold; cursor: pointer; border-radius: 4px; flex: 1;">COPIAR LINK DE TARJETA</button>
       </div>
     </div>
 
-    <!-- TRES COLUMNAS -->
     <div style="display: grid; grid-template-columns: 1fr; gap: 1.5rem;" id="columnas-evidencia">
       <div>
         <h2 style="font-family: var(--fuente-periodico); font-size: 1.2rem; margin: 0 0 1rem 0; font-weight: 700; border-bottom: 2px solid #2e7d32; padding-bottom: 0.5rem; color: #2e7d32;">A FAVOR</h2>
@@ -119,20 +113,15 @@ const ideasSinEv = nota ? nota.ideas.filter((i: any) => !i.estado_evidencia?.inc
   </main>
 
   <style>
-    @media (min-width: 768px) {
-      #columnas-evidencia { grid-template-columns: repeat(3, 1fr) !important; }
-    }
+    @media (min-width: 768px) { #columnas-evidencia { grid-template-columns: repeat(3, 1fr) !important; } }
   </style>
 
   <script define:vars={{ id, isLocal }}>
     const ogUrl = window.location.origin + `/og/${id}`;
-
     document.getElementById('btn-compartir-tarjeta')?.addEventListener('click', () => {
-        if (navigator.share) {
-            navigator.share({ title: 'Faro // Análisis', text: 'Mira el análisis de evidencia en Faro.', url: ogUrl }).catch(console.error);
-        } else { alert('Tu navegador no soporta compartir directo. Usa copiar.'); }
+        if (navigator.share) { navigator.share({ title: 'Faro // Análisis', text: 'Mira el análisis de evidencia en Faro.', url: ogUrl }).catch(console.error); }
+        else { alert('Tu navegador no soporta compartir directo. Usa copiar.'); }
     });
-
     document.getElementById('btn-copiar-tarjeta')?.addEventListener('click', () => {
         navigator.clipboard.writeText(ogUrl);
         const btn = document.getElementById('btn-copiar-tarjeta');
@@ -144,12 +133,10 @@ const ideasSinEv = nota ? nota.ideas.filter((i: any) => !i.estado_evidencia?.inc
       document.addEventListener('DOMContentLoaded', () => {
         const localNotes = JSON.parse(localStorage.getItem('faro_local_notes') || '[]');
         const nota = localNotes.find(n => n.id === id);
-        
         if (nota) {
           if (nota.monopolio) document.getElementById('alerta-monopolio').style.display = 'block';
           document.getElementById('resumen-nota').innerText = nota.resumen;
           document.getElementById('fecha-nota').innerText = new Date(nota.fecha).toLocaleDateString();
-          
           const fuente = document.getElementById('fuente-original');
           fuente.style.display = 'block';
           fuente.innerHTML = `FUENTE ORIGINAL: <a href="${nota.url}" target="_blank" class="enlace-real">${new URL(nota.url).hostname} ↗</a>`;
@@ -163,7 +150,6 @@ const ideasSinEv = nota ? nota.ideas.filter((i: any) => !i.estado_evidencia?.inc
               }).join('');
               fuentesHtml = `<div style="margin-top: 0.8rem; font-size: 0.75rem; font-family: var(--fuente-mono); color: #888;">FUENTES: ${links}</div>`;
             }
-
             return `
               <div style="background: #fff; border: 1px solid #eaeaea; padding: 1rem; border-radius: 6px;">
                 <p style="font-family: var(--fuente-sans); font-size: 1rem; font-weight: 700; line-height: 1.5; margin: 0 0 0.8rem 0; color: #111;">"${i.enunciado}"</p>

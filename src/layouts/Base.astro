@@ -13,7 +13,10 @@ const {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
-    <link rel="icon" href="/logo-disrupthings.png" />
+    
+    <!-- FAVICON GENERADO EN CÓDIGO (Círculo negro con punto rojo) -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='40' fill='%23111'/><circle cx='75' cy='50' r='12' fill='%23d32f2f'/></svg>" />
+    
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={new URL(image, Astro.url).href} />
@@ -33,21 +36,10 @@ const {
       }
       * { box-sizing: border-box; }
       body { margin: 0; padding: 0; font-family: var(--fuente-sans); background: var(--blanco); color: var(--negro); line-height: 1.6; }
-      
-      /* CONTENEDOR MÁS AMPLIO (Márgenes cerrados) */
       .container { max-width: 1300px; margin: 0 auto; padding: 0 1.5rem; width: 100%; }
       
-      /* CSS NUCLEAR PARA MATAR CUALQUIER COLOR DE ENLACE */
-      a, a:link, a:visited, a:hover, a:active { 
-        color: inherit !important; 
-        text-decoration: none !important; 
-      }
-      a.enlace-real, a.enlace-real:visited { 
-        color: var(--negro) !important; 
-        text-decoration: underline !important; 
-        text-underline-offset: 4px; 
-        font-weight: 600; 
-      }
+      a, a:link, a:visited, a:hover, a:active { color: inherit !important; text-decoration: none !important; }
+      a.enlace-real, a.enlace-real:visited { color: var(--negro) !important; text-decoration: underline !important; text-underline-offset: 4px; font-weight: 600; }
     </style>
   </head>
   <body>
