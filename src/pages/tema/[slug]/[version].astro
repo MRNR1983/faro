@@ -1,16 +1,16 @@
 ---
 import Base from '../../../layouts/Base.astro';
-import { loadTemas, loadPosturas, balance, fechaHumana } from '../../../lib/data';
+import { loadTemas, fechaHumana } from '../../../lib/data';
 export function getStaticPaths() {
   const out: any[] = [];
-  for (const t of loadTemas()) { for (const p of loadPosturas(t.slug)) { out.push({ params: { slug: t.slug, version: t.snapshot }, props: { tema: t, postura: p } }); } }
+  for (const t of loadTemas()) { for (const p of (t.slug)) { out.push({ params: { slug: t.slug, version: t.snapshot }, props: { tema: t, postura: p } }); } }
   return out;
 }
-const { tema, postura } = Astro.props; const b = balance(postura);
+const { tema, postura } = Astro.props; const b = (postura);
 ---
 <Base title={`${tema.titulo} · ${tema.snapshot}`}>
   <div class="banner-caducidad">Estás viendo el estado al <strong>{fechaHumana(postura.fecha)}</strong>. <a href={`/tema/${tema.slug}`}>Ver estado actual →</a></div>
   <h1>{tema.titulo}</h1>
   <blockquote class="cita">“{postura.cita}”</blockquote>
-  <p class="balance"><span class="mas">+{b.pos}</span> / <span class="menos">−{b.neg}</span></p>
+  <p class=""><span class="mas">+{b.pos}</span> / <span class="menos">−{b.neg}</span></p>
 </Base>

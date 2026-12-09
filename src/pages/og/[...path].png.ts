@@ -3,7 +3,7 @@ import sharp from 'sharp';
 import QRCode from 'qrcode';
 import fs from 'node:fs';
 import path from 'node:path';
-import { loadTemas, loadPosturasPorTema, loadNota, balance, fechaHumana } from '../../lib/data';
+import { loadTemas, loadNota, fechaHumana } from '../../lib/data';
 
 export const prerender = false;
 
@@ -60,7 +60,7 @@ export const GET: APIRoute = async ({ params, url }) => {
   if (tipo === 'tema') {
     const tema = loadTemas().find(t => t.slug === slug);
     if (!tema) return new Response('Tema no encontrado', { status: 404 });
-    const posturas = loadPosturasPorTema(slug);
+    const posturas = PorTema(slug);
     if (posturas.length === 0) return new Response('Sin posturas', { status: 404 });
     
     const postura = posturas[posturas.length - 1];

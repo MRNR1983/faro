@@ -1,6 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { loadFiguras, loadPosturas, loadTodasLasNotas, fechaHumana } from '../../lib/data';
+import { loadFiguras, loadTodasLasNotas, fechaHumana } from '../../lib/data';
 export function getStaticPaths() { return loadFiguras().map(f => ({ params: { slug: f.slug }, props: { figura: f } })); }
 const { figura } = Astro.props;
 const notas = loadTodasLasNotas().filter(n => n.ideas.some(i => i.figura === figura.slug)).sort((a,b) => b.fecha.localeCompare(a.fecha));

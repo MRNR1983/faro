@@ -16,3 +16,4 @@ data/browser-profile/
 # Archivos basura del sistema
 .DS_Store
 *.log
+.vercel
