@@ -33,8 +33,9 @@ export const GET: APIRoute = async ({ params, url }) => {
     subtitulo = "Analiza las afirmaciones y descubre la evidencia.";
   }
 
+  // Generar QR (sin modificarlo después)
   const targetUrl = `${url.origin}/nota/${id}`;
-  const qrSvg = await QRCode.toString(targetUrl, { type: 'svg', margin: 1, width: 120 });
+  const qrSvg = await QRCode.toString(targetUrl, { type: 'svg', margin: 0, width: 120 });
 
   const svg = `
     <svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg">
@@ -58,8 +59,8 @@ export const GET: APIRoute = async ({ params, url }) => {
         FUENTES: ${fuentesTxt}
       </text>
       
-      <g transform="translate(980, 380) scale(1.2)">
-        ${qrSvg.replace('<svg', '<svg width="120" height="120"')}
+      <g transform="translate(980, 380)">
+        ${qrSvg}
       </g>
       
       <text x="80" y="580" font-family="monospace" font-size="20" fill="#999">
