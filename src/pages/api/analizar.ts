@@ -27,7 +27,7 @@ export const POST: APIRoute = async ({ request }) => {
     }
     const contexto = tavilyData.results.map((r: any) => `${r.title}: ${r.content}`).join('\n\n');
 
-    // 2. Clasificar con DeepSeek API
+    // 2. Clasificar con DeepSeek API (PROMPT CONECTADO)
     const dsRes = await fetch('https://api.deepseek.com/chat/completions', {
       method: 'POST',
       headers: {
@@ -40,7 +40,17 @@ export const POST: APIRoute = async ({ request }) => {
         messages: [
           { 
             role: "system", 
-            content: "Eres un verificador de hechos. Analiza el texto y devuelve un JSON con: 'resumen' (string), 'ideas' (array de objetos con 'enunciado', 'estado_evidencia' ('CON EVIDENCIA A FAVOR', 'EN CONTRA' o 'SIN EVIDENCIA'), 'explicacion' y 'fuentes' (array de urls))." 
+            content: `Eres un editor de verificación de hechos de élite.
+            
+            REGLAS ESTRICTAS:
+            1. Extrae entre 1 y 5 afirmaciones factuales verificables de la noticia.
+            2. IGNORA definiciones, contexto histórico o relleno.
+            3. Asigna 'estado_evidencia': 'CON EVIDENCIA A FAVOR', 'EN CONTRA' o 'SIN EVIDENCIA'.
+            4. Devuelve un JSON estricto con:
+               - 'resumen': (máximo 3 líneas).
+               - 'tema_principal': (1 o 2 palabras, ej. "Sismos", "Política", "Economía").
+               - 'figuras': (array de 1 a 3 nombres propios o instituciones clave mencionadas, ej. ["SSN", "Claudia Sheinbaum"]).
+               - 'ideas': (array de objetos con 'enunciado', 'estado_evidencia', 'explicacion', 'fuentes').` 
           },
           { 
             role: "user", 
@@ -52,7 +62,6 @@ export const POST: APIRoute = async ({ request }) => {
 
     const dsData = await dsRes.json();
     
-    // Validar si DeepSeek devolvió un error (ej. falta de saldo o API key mala)
     if (!dsData.choices || !dsData.choices[0]) {
       throw new Error(`DeepSeek API Error: ${JSON.stringify(dsData)}`);
     }

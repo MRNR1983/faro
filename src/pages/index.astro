@@ -25,7 +25,6 @@ const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e
       <input type="text" id="url-input" placeholder="https://elfinanciero.com.mx/..." />
       <button id="btn-analizar">ANALIZAR →</button>
     </div>
-    <!-- Consola de carga minimalista -->
     <div id="consola" class="consola" style="display:none;"></div>
   </section>
 
@@ -67,12 +66,16 @@ const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e
 
   <section class="grid-contexto">
     <div class="panel-temas">
-      <h2>02 / TEMAS [{temas.length}]</h2>
-      <ul>{temas.map(t => (<li><a href={`/tema/${t.slug}`}>{t.titulo} <span class="arrow">→</span></a></li>))}</ul>
+      <h2 id="titulo-temas">02 / TEMAS [{temas.length}]</h2>
+      <ul id="lista-temas">
+        {temas.map(t => (<li><a href={`/tema/${t.slug}`}>{t.titulo} <span class="arrow">→</span></a></li>))}
+      </ul>
     </div>
     <div class="panel-figuras">
-      <h2>03 / FIGURAS [{figuras.length}]</h2>
-      <ul>{figuras.map(f => (<li><a href={`/figura/${f.slug}`}>{f.nombre} <span class="badge">[{f.nivel}]</span></a></li>))}</ul>
+      <h2 id="titulo-figuras">03 / FIGURAS [{figuras.length}]</h2>
+      <ul id="lista-figuras">
+        {figuras.map(f => (<li><a href={`/figura/${f.slug}`}>{f.nombre} <span class="badge">[{f.nivel}]</span></a></li>))}
+      </ul>
     </div>
   </section>
 
@@ -88,25 +91,15 @@ const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e
   </div>
 
   <script>
-    // Buscador
-    document.getElementById('buscador-notas')?.addEventListener('input', function(e) {
-      const term = (e.target as HTMLInputElement).value.toLowerCase();
-      document.querySelectorAll('.tarjeta').forEach((card: any) => {
-        const text = card.getAttribute('data-search') || '';
-        card.style.display = text.includes(term) ? 'flex' : 'none';
-      });
-    });
-
-    // Lógica del Botón Analizar (Flujo de una página)
     const btnAnalizar = document.getElementById('btn-analizar');
     const urlInput = document.getElementById('url-input');
     const consola = document.getElementById('consola');
 
+    // FLUJO DE ANÁLISIS
     btnAnalizar?.addEventListener('click', async () => {
       const url = urlInput?.value.trim();
       if (!url) { alert('Por favor, pega un link válido.'); return; }
 
-      // Mostrar consola de carga
       consola.style.display = 'block';
       consola.innerHTML = '> Iniciando conexión...<br>> Consultando Tavily...';
       btnAnalizar.disabled = true;
@@ -124,13 +117,14 @@ const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e
         
         if (!res.ok) throw new Error(data.error || 'Error en el servidor');
 
-        // Guardar en LocalStorage
         const newNote = {
           id: 'local-' + Date.now(),
           url: url,
           fecha: new Date().toISOString(),
           resumen: data.data.resumen,
-          ideas: data.data.ideas
+          ideas: data.data.ideas,
+          tema_principal: data.data.tema_principal || 'General',
+          figuras: data.data.figuras || []
         };
         
         const localNotes = JSON.parse(localStorage.getItem('faro_local_notes') || '[]');
@@ -138,7 +132,6 @@ const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e
         localStorage.setItem('faro_local_notes', JSON.stringify(localNotes));
 
         consola.innerHTML += '<br><span style="color:#2e7d32">✅ Análisis completado. Actualizando...</span>';
-        
         setTimeout(() => window.location.reload(), 1500);
 
       } catch (err) {
@@ -148,7 +141,7 @@ const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e
       }
     });
 
-    // Cargar notas locales y Modal
+    // CARGAR NOTAS LOCALES Y CONECTAR TEMAS/FIGURAS
     document.addEventListener('DOMContentLoaded', () => {
       const localNotes = JSON.parse(localStorage.getItem('faro_local_notes') || '[]');
       const grid = document.getElementById('grid-notas');
@@ -157,20 +150,33 @@ const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e
       const modalResumen = document.getElementById('modal-resumen');
       const modalIdeas = document.getElementById('modal-ideas');
       
+      // Modal logic
       document.getElementById('btn-cerrar-modal')?.addEventListener('click', () => modal?.classList.remove('active'));
       modal?.addEventListener('click', (e) => { if (e.target === modal) modal?.classList.remove('active'); });
       
       if (localNotes.length > 0 && grid) {
+        // Actualizar contador
         const match = header?.innerText.match(/\[(\d+)\]/);
         if (match && header) header.innerText = `01 / ARCHIVO DE VERIFICACIONES [${parseInt(match[1]) + localNotes.length}]`;
 
+        // Actualizar TEMAS y FIGURAS dinámicamente
+        const listaTemas = document.getElementById('lista-temas');
+        const listaFiguras = document.getElementById('lista-figuras');
+        
+        const nuevosTemas = new Set();
+        const nuevasFiguras = new Set();
+        
         localNotes.reverse().forEach((n: any) => {
+           if(n.tema_principal) nuevosTemas.add(n.tema_principal);
+           if(n.figuras && Array.isArray(n.figuras)) n.figuras.forEach((f: string) => nuevasFiguras.add(f));
+
+           // Renderizar Tarjeta (con clase 'tarjeta-local' para arreglar el CSS)
            const conEv = n.ideas.filter((i: any) => i.estado_evidencia?.includes('A FAVOR')).length;
            const sinEv = n.ideas.filter((i: any) => i.estado_evidencia?.includes('CONTRA') || i.estado_evidencia?.includes('SIN EVIDENCIA')).length;
 
            const card = document.createElement('a');
            card.href = '#';
-           card.className = 'tarjeta';
+           card.className = 'tarjeta tarjeta-local'; // Agregamos clase especial
            card.onclick = (e) => {
                e.preventDefault();
                if(modalResumen) modalResumen.innerText = n.resumen;
@@ -198,12 +204,28 @@ const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e
            `;
            grid.prepend(card);
         });
+
+        // Inyectar nuevos temas a la lista
+        if (listaTemas) {
+            nuevosTemas.forEach((tema: any) => {
+                const li = document.createElement('li');
+                li.innerHTML = `<a href="#">${tema} <span class="arrow">→</span></a>`;
+                listaTemas.prepend(li);
+            });
+        }
+        // Inyectar nuevas figuras a la lista
+        if (listaFiguras) {
+            nuevasFiguras.forEach((fig: any) => {
+                const li = document.createElement('li');
+                li.innerHTML = `<a href="#">${fig} <span class="badge">[LOCAL]</span></a>`;
+                listaFiguras.prepend(li);
+            });
+        }
       }
     });
   </script>
 
   <style>
-    /* TUS ESTILOS INTACTOS */
     .dashboard-header { display: flex; justify-content: space-between; align-items: center; padding: 2rem 4rem; background: #ffffff; border-bottom: 1px solid #eaeaea; width: 100%; }
     .brand-dot { width: 16px; height: 16px; background-color: #d32f2f; border-radius: 50%; box-shadow: inset -1px -1px 2px rgba(0,0,0,0.2); }
     .brand-logo { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 2.2rem; font-weight: 900; display: flex; align-items: baseline; letter-spacing: -1px; }
@@ -216,7 +238,6 @@ const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e
     .input-container input { flex: 1; padding: 1rem; font-size: 1.1rem; border: none; outline: none; font-family: var(--fuente-tipo); background: transparent; }
     .input-container button { padding: 1rem 2rem; background: #111; color: #fff; border: none; font-family: var(--fuente-tipo); font-weight: bold; cursor: pointer; transition: opacity 0.2s; }
     
-    /* ESTILO DE LA CONSOLA DE CARGA */
     .consola { max-width: 700px; margin: 2rem auto 0 auto; background: #111; color: #0f0; font-family: var(--fuente-tipo); padding: 1.5rem; border-radius: 4px; text-align: left; font-size: 0.9rem; line-height: 1.5; }
 
     .archivo-box { padding: 5rem 2rem; background: #fafafa; border-top: 1px solid #eaeaea; border-bottom: 1px solid #eaeaea; }
@@ -224,8 +245,11 @@ const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e
     .archivo-header h2 { font-family: var(--fuente-vintage); font-size: 1.5rem; margin: 0; font-weight: normal; }
     .buscador { padding: 0.8rem 1rem; border: 1px solid #ccc; font-family: var(--fuente-tipo); width: 300px; outline: none; background: #fff; border-radius: 4px; }
     .grid-notas { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 2rem; max-width: 1200px; margin: 0 auto; align-items: start; }
-    .tarjeta { display: flex; flex-direction: column; background: #ffffff; border: 1px solid #eaeaea; border-radius: 6px; transition: transform 0.2s, box-shadow 0.2s; cursor: pointer; }
+    
+    /* ARREGLO DEL TEXTO AZUL */
+    .tarjeta, .tarjeta:visited { display: flex; flex-direction: column; background: #ffffff; border: 1px solid #eaeaea; border-radius: 6px; transition: transform 0.2s, box-shadow 0.2s; cursor: pointer; text-decoration: none; color: inherit; }
     .tarjeta:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.04); }
+    
     .t-header { padding: 1rem 1.5rem; border-bottom: 1px solid #eaeaea; display: flex; justify-content: space-between; font-size: 0.85rem; color: #666; text-transform: uppercase; letter-spacing: 1px; }
     .t-cuerpo { padding: 1.5rem; flex-grow: 1; }
     .resumen { font-size: 1.1rem; line-height: 1.6; margin: 0; color: #333; }
@@ -235,12 +259,12 @@ const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e
     .t-footer { padding: 1rem 1.5rem; border-top: 1px solid #eaeaea; display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; }
     .st-verde { color: #2e7d32; margin-right: 1rem; }
     .st-rojo { color: #d32f2f; }
-    .btn-leer { font-weight: bold; text-decoration: underline; text-underline-offset: 4px; }
+    .btn-leer { font-weight: bold; text-decoration: underline; text-underline-offset: 4px; color: #111; }
     .grid-contexto { display: grid; grid-template-columns: 1fr 1fr; max-width: 1200px; margin: 0 auto; padding: 5rem 2rem; gap: 4rem; }
     .panel-temas h2, .panel-figuras h2 { font-family: var(--fuente-vintage); font-size: 1.5rem; margin: 0 0 2rem 0; font-weight: normal; border-bottom: 1px solid #111; padding-bottom: 0.5rem; display: inline-block; }
     .grid-contexto ul { list-style: none; padding: 0; margin: 0; }
     .grid-contexto li { border-bottom: 1px solid #eaeaea; }
-    .grid-contexto a { display: flex; justify-content: space-between; padding: 1.2rem 0; font-weight: bold; text-transform: uppercase; transition: padding-left 0.2s; }
+    .grid-contexto a { display: flex; justify-content: space-between; padding: 1.2rem 0; font-weight: bold; text-transform: uppercase; transition: padding-left 0.2s; text-decoration: none; color: #111; }
     .arrow { color: #d32f2f; }
     .badge { color: #888; font-size: 0.8rem; }
 
