@@ -20,9 +20,10 @@ const ideasSinEv = nota ? nota.ideas.filter((i: any) => !i.estado_evidencia?.inc
 <Base title="Faro // Análisis" description={resumenTexto.slice(0, 100)} image={`/og/${id}`}>
   <header style="padding: 1.5rem 0; border-bottom: 1px solid #eaeaea; background: #fff;">
     <div class="container" style="display: flex; justify-content: space-between; align-items: center;">
-      <a href="/" style="font-family: var(--fuente-sans); font-weight: 600; font-size: 0.9rem;">← PRIMERA PLANA</a>
+      <a href="/" style="font-family: var(--fuente-sans); font-weight: 600; font-size: 0.9rem; color: #111 !important;">← PRIMERA PLANA</a>
+      
       <a href="/" class="faro-logo">
-        <svg class="logo-svg" viewBox="0 0 160 40" xmlns="http://www.w3.org/2000/svg">
+        <svg width="160" height="40" viewBox="0 0 160 40" xmlns="http://www.w3.org/2000/svg">
           <circle cx="15" cy="20" r="8" fill="#111" />
           <polygon points="20,15 160,0 160,40 20,25" fill="rgba(17,17,17,0.06)" />
           <text x="35" y="28" font-family="'Helvetica Neue', Arial, sans-serif" font-weight="900" font-size="24" fill="#111" letter-spacing="-1">DS</text>

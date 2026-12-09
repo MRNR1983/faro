@@ -9,15 +9,19 @@ const notasData = JSON.stringify(notas);
 <Base title="Faro // Centro de Inteligencia">
   <header style="padding: 1.5rem 0; border-bottom: 1px solid #eaeaea; background: #fff;">
     <div class="container" style="display: flex; justify-content: space-between; align-items: center;">
+      
+      <!-- LOGO ARREGLADO CON ANCHO Y ALTO EXPLÍCITOS -->
       <a href="/" class="faro-logo">
-        <svg class="logo-svg" viewBox="0 0 160 40" xmlns="http://www.w3.org/2000/svg">
+        <svg width="160" height="40" viewBox="0 0 160 40" xmlns="http://www.w3.org/2000/svg">
           <circle cx="15" cy="20" r="8" fill="#111" />
           <polygon points="20,15 160,0 160,40 20,25" fill="rgba(17,17,17,0.06)" />
           <text x="35" y="28" font-family="'Helvetica Neue', Arial, sans-serif" font-weight="900" font-size="24" fill="#111" letter-spacing="-1">DS</text>
           <circle cx="78" cy="25" r="3.5" fill="#d32f2f" />
         </svg>
       </a>
-      <a href="/manifiesto" style="font-family: var(--fuente-mono); font-size: 0.8rem; font-weight: bold; text-transform: uppercase;">El Manifiesto</a>
+      
+      <!-- ENLACE ARREGLADO FORZANDO EL COLOR NEGRO -->
+      <a href="/manifiesto" style="font-family: var(--fuente-mono); font-size: 0.8rem; font-weight: bold; text-transform: uppercase; color: #111 !important;">El Manifiesto</a>
     </div>
   </header>
 
