@@ -1,35 +1,30 @@
 ---
 import Base from '../layouts/Base.astro';
-import { loadTemas, loadFiguras, loadTodasLasNotas, loadGlosarioFuentes, fechaHumana } from '../lib/data';
+import { loadTemas, loadFiguras, loadTodasLasNotas, fechaHumana } from '../lib/data';
 
-const temas = loadTemas();
-const figuras = loadFiguras();
 const notas = loadTodasLasNotas().sort((a, b) => b.fecha.localeCompare(a.fecha));
-const glosario = loadGlosarioFuentes();
 const notasData = JSON.stringify(notas);
 ---
 
 <Base title="Faro // Centro de Inteligencia">
-  
-  <header style="padding: 2rem 0; border-bottom: 1px solid #eaeaea; background: #fff;">
+  <header style="padding: 1.5rem 0; border-bottom: 1px solid #eaeaea; background: #fff;">
     <div class="container" style="display: flex; justify-content: space-between; align-items: center;">
-      <!-- Faro Izquierda -->
-      <div style="display: flex; align-items: center; gap: 8px;">
-        <div style="width: 14px; height: 14px; background-color: #111; border-radius: 50%;"></div>
-        <div style="width: 28px; height: 14px; background: linear-gradient(90deg, rgba(17,17,17,0.2) 0%, rgba(17,17,17,0) 100%); clip-path: polygon(0 35%, 100% 0, 100% 100%, 0 65%);"></div>
-      </div>
-      <!-- DS Derecha -->
-      <div style="font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 2.2rem; font-weight: 900; letter-spacing: -1px;">
-        <span style="color: #fff; text-shadow: -1px -1px 1px rgba(255,255,255,1), 1px 1px 1px rgba(0,0,0,0.25);">DS</span><span style="color: #d32f2f;">.</span>
-      </div>
+      <a href="/" class="faro-logo">
+        <svg class="logo-svg" viewBox="0 0 160 40" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="15" cy="20" r="8" fill="#111" />
+          <polygon points="20,15 160,0 160,40 20,25" fill="rgba(17,17,17,0.06)" />
+          <text x="35" y="28" font-family="'Helvetica Neue', Arial, sans-serif" font-weight="900" font-size="24" fill="#111" letter-spacing="-1">DS</text>
+          <circle cx="78" cy="25" r="3.5" fill="#d32f2f" />
+        </svg>
+      </a>
+      <a href="/manifiesto" style="font-family: var(--fuente-mono); font-size: 0.8rem; font-weight: bold; text-transform: uppercase;">El Manifiesto</a>
     </div>
   </header>
 
   <section style="padding: 4rem 0 5rem 0; text-align: center;">
     <div class="container">
       <h2 style="font-family: var(--fuente-periodico); font-size: clamp(2rem, 4vw, 3rem); margin: 0 0 1rem 0; font-weight: 900; color: #111;">ANALIZAR NOTICIA</h2>
-      <p style="font-family: var(--fuente-sans); color: #666; margin-bottom: 3rem; font-size: 1.1rem; max-width: 600px; margin-left: auto; margin-right: auto;">Faro es un verificador de hechos que desenmascara la manipulación mediática. Pega un link. La IA extraerá las afirmaciones y tú decidirás qué luz arrojar sobre ellas.</p>
-      
+      <p style="font-family: var(--fuente-sans); color: #666; margin-bottom: 3rem; font-size: 1.1rem; max-width: 600px; margin-left: auto; margin-right: auto;">Pega un link. La IA extraerá las afirmaciones, tú elegirás qué investigar, y el sistema buscará la evidencia.</p>
       <div style="display: flex; flex-direction: column; max-width: 600px; margin: 0 auto; border: 2px solid #111;">
         <input type="text" id="url-input" placeholder="https://elfinanciero.com.mx/..." style="padding: 1rem; font-size: 1.1rem; border: none; outline: none; font-family: var(--fuente-mono); background: transparent; color: #111;" />
         <button id="btn-extraer" style="padding: 1rem; background: #111; color: #fff; border: none; font-family: var(--fuente-mono); font-weight: bold; cursor: pointer;">EXTRAER →</button>
@@ -59,6 +54,14 @@ const notasData = JSON.stringify(notas);
     btnExtraer?.addEventListener('click', () => {
       const url = urlInput?.value.trim();
       if (!url) { alert('Por favor, pega un link válido.'); return; }
+
+      const localNotes = JSON.parse(localStorage.getItem('faro_local_notes') || '[]');
+      const isDuplicate = localNotes.some(n => n.url === url) || serverNotes.some(n => n.url === url);
+
+      if (isDuplicate) {
+        const proceed = confirm("Esta noticia ya ha sido analizada.\n\n¿Deseas actualizar el análisis existente?");
+        if (!proceed) return;
+      }
       window.location.href = `/verificar?url=${encodeURIComponent(url)}`;
     });
 
@@ -67,17 +70,23 @@ const notasData = JSON.stringify(notas);
       const grid = document.getElementById('grid-notas');
       const header = document.getElementById('contador-notas');
       
-      const allNotes = [...localNotes, ...serverNotes].sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+      const allNotesMap = new Map();
+      serverNotes.forEach(n => allNotesMap.set(n.url, n));
+      localNotes.forEach(n => allNotesMap.set(n.url, n));
+      
+      const allNotes = Array.from(allNotesMap.values()).sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
       
       if (header) header.innerText = `01 / ARCHIVO DE VERIFICACIONES [${allNotes.length}]`;
       grid.innerHTML = '';
 
       allNotes.forEach((n) => {
          const conEv = n.ideas.filter((i) => i.estado_evidencia?.includes('A FAVOR')).length;
-         const sinEv = n.ideas.filter((i) => i.estado_evidencia?.includes('CONTRA') || i.estado_evidencia?.includes('SIN EVIDENCIA')).length;
-         const total = (conEv + sinEv) || 1;
+         const sinEv = n.ideas.filter((i) => i.estado_evidencia?.includes('EN CONTRA')).length;
+         const sinPruebas = n.ideas.filter((i) => !i.estado_evidencia?.includes('A FAVOR') && !i.estado_evidencia?.includes('EN CONTRA')).length;
+         const total = (conEv + sinEv + sinPruebas) || 1;
          const pctVerde = (conEv / total) * 100;
          const pctRojo = (sinEv / total) * 100;
+         const pctGris = (sinPruebas / total) * 100;
          const resumenTexto = typeof n.resumen === 'string' ? n.resumen : (n.resumen?.es || 'Sin resumen.');
 
          const card = document.createElement('div');
@@ -87,24 +96,22 @@ const notasData = JSON.stringify(notas);
          card.dataset.search = `${resumenTexto} ${n.id}`.toLowerCase();
          
          card.onclick = (e) => {
-             if (e.target.tagName !== 'A') {
-                 window.location.href = `/nota/${n.id}`;
-             }
+             if (e.target.tagName !== 'A') window.location.href = `/nota/${n.id}`;
          };
          
          card.innerHTML = `
             <div style="padding: 1rem 1.5rem; border-bottom: 1px solid #eaeaea; display: flex; justify-content: space-between; font-size: 0.85rem; color: #666; font-family: var(--fuente-mono);">
               <span>${new Date(n.fecha).toLocaleDateString()}</span>
-              <!-- Enlace con stopPropagation para que no abra la nota -->
               <a href="${n.url}" target="_blank" onclick="event.stopPropagation()" style="color: #666 !important; text-decoration: underline;">${getHost(n.url)} ↗</a>
             </div>
             <div style="padding: 1.5rem; flex-grow: 1;"><p style="margin: 0; font-size: 1rem; color: #333;">${resumenTexto.slice(0, 140)}...</p></div>
             <div style="display: flex; height: 4px; background: #f0f0f0;">
               ${conEv > 0 ? `<div style="width: ${pctVerde}%; background: #2e7d32;"></div>` : ''}
               ${sinEv > 0 ? `<div style="width: ${pctRojo}%; background: #d32f2f;"></div>` : ''}
+              ${sinPruebas > 0 ? `<div style="width: ${pctGris}%; background: #757575;"></div>` : ''}
             </div>
             <div style="padding: 1rem 1.5rem; border-top: 1px solid #eaeaea; display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; font-family: var(--fuente-mono);">
-               <div><span style="color: #2e7d32; margin-right: 1rem; font-weight: bold;">${conEv} FAVOR</span><span style="color: #d32f2f; font-weight: bold;">${sinEv} CONTRA</span></div>
+               <div><span style="color: #2e7d32; margin-right: 0.5rem; font-weight: bold;">${conEv}✓</span><span style="color: #d32f2f; margin-right: 0.5rem; font-weight: bold;">${sinEv}✗</span><span style="color: #757575; font-weight: bold;">${sinPruebas}?</span></div>
                <span style="font-weight: bold; text-decoration: underline;">VER →</span>
             </div>
          `;

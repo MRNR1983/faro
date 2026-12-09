@@ -14,8 +14,6 @@ const {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <link rel="icon" href="/logo-disrupthings.png" />
-    
-    <!-- METADATOS PARA TARJETAS EN REDES SOCIALES -->
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={new URL(image, Astro.url).href} />
@@ -27,12 +25,8 @@ const {
     
     <style>
       :root {
-        --negro: #111111;
-        --blanco: #ffffff;
-        --bg: #fcfcfc;
-        --borde: #e5e5e5;
-        --verde: #2e7d32;
-        --rojo: #d32f2f;
+        --negro: #111111; --blanco: #ffffff; --bg: #fcfcfc;
+        --verde: #2e7d32; --rojo: #d32f2f; --gris: #757575;
         --fuente-periodico: 'Merriweather', serif;
         --fuente-sans: 'Inter', sans-serif;
         --fuente-mono: 'JetBrains Mono', monospace;
@@ -43,9 +37,14 @@ const {
       /* CONTENEDOR GLOBAL */
       .container { max-width: 1100px; margin: 0 auto; padding: 0 2rem; width: 100%; }
       
-      /* REGLA PARA ENLACES (Mata el azul) */
+      /* MATAR EL AZUL/MORADO DE LOS ENLACES */
       a { text-decoration: none !important; color: var(--negro) !important; }
       a.enlace-real { text-decoration: underline !important; text-underline-offset: 4px; font-weight: 600; color: var(--negro) !important; }
+      a.enlace-real:hover { opacity: 0.7; }
+
+      /* EL LOGO SVG */
+      .faro-logo { display: flex; align-items: center; text-decoration: none; position: relative; }
+      .logo-svg { height: 40px; width: auto; }
     </style>
   </head>
   <body>

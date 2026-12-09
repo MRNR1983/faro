@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@astrojs/vercel": "^8.2.11",
+    "@supabase/supabase-js": "^2.120.0",
     "@tavily/core": "^0.7.14",
     "astro": "^5.0.0",
     "cheerio": "^1.2.0",
