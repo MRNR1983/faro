@@ -12,29 +12,23 @@ const notasData = JSON.stringify(notas);
 <Base title="Faro // Centro de Inteligencia">
   
   <header class="dashboard-header">
-    <div class="header-brand">
-      <!-- Logo SVG perfecto -->
-      <svg class="faro-logo-svg" viewBox="0 0 120 40" xmlns="http://www.w3.org/2000/svg">
-        <!-- El faro (círculo) -->
-        <circle cx="15" cy="20" r="7" fill="#111" />
-        <!-- El haz de luz (gradiente de negro a transparente) -->
-        <polygon points="20,15 80,2 80,38 20,25" fill="url(#beam-grad)" />
-        <defs>
-          <linearGradient id="beam-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stop-color="rgba(17,17,17,0.2)" />
-            <stop offset="100%" stop-color="rgba(17,17,17,0)" />
-          </linearGradient>
-        </defs>
-        <!-- Letras DS. -->
-        <text x="35" y="28" font-family="'Helvetica Neue', Arial, sans-serif" font-weight="900" font-size="22" fill="#111" letter-spacing="-1">DS</text>
-        <text x="70" y="28" font-family="'Helvetica Neue', Arial, sans-serif" font-weight="900" font-size="22" fill="#d32f2f">.</text>
+    <!-- El logo se separa: Punto a la izquierda, DS a la derecha -->
+    <div class="header-brand" style="justify-content: space-between; width: 100%;">
+      <svg class="faro-logo-svg" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="20" cy="20" r="8" fill="#111" />
+        <polygon points="26,15 40,2 40,38 26,25" fill="url(#beam-grad)" />
+        <defs><linearGradient id="beam-grad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="rgba(17,17,17,0.2)" /><stop offset="100%" stop-color="rgba(17,17,17,0)" /></linearGradient></defs>
       </svg>
+      
+      <div class="brand-logo" style="font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 2.2rem; font-weight: 900; letter-spacing: -1px; display: flex; align-items: baseline;">
+        <span style="color: #fff; text-shadow: -1px -1px 1px rgba(255,255,255,1), 1px 1px 1px rgba(0,0,0,0.25);">DS</span><span style="color: #d32f2f;">.</span>
+      </div>
     </div>
   </header>
 
   <section class="ingesta-box">
-    <h2>EXTRAER AFIRMACIONES</h2>
-    <p class="subtitle">No todo lo que brilla es verdad. Pega un link. La IA extraerá las afirmaciones y tú decidirás qué luz arrojar sobre ellas.</p>
+    <h2>ANALIZAR NOTICIA</h2>
+    <p class="subtitle">Faro es un verificador de hechos que desenmascara la manipulación mediática. Pega un link. La IA extraerá las afirmaciones y tú decidirás qué luz arrojar sobre ellas.</p>
     <div class="input-container">
       <input type="text" id="url-input" placeholder="https://elfinanciero.com.mx/..." />
       <button id="btn-extraer">EXTRAER →</button>
@@ -72,10 +66,7 @@ const notasData = JSON.stringify(notas);
     const getHost = (url) => { try { return new URL(url).hostname; } catch(e) { return 'fuente-local'; } };
 
     urlInput?.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        btnExtraer.click();
-      }
+      if (e.key === 'Enter') { e.preventDefault(); btnExtraer.click(); }
     });
 
     btnExtraer?.addEventListener('click', () => {
@@ -96,7 +87,7 @@ const notasData = JSON.stringify(notas);
 
       allNotes.forEach((n) => {
          const conEv = n.ideas.filter((i) => i.estado_evidencia?.includes('A FAVOR')).length;
-         const sinEv = n.ideas.filter((i) => i.estado_evidencia?.includes('EN CONTRA') || i.estado_evidencia?.includes('SIN EVIDENCIA')).length;
+         const sinEv = n.ideas.filter((i) => i.estado_evidencia?.includes('CONTRA') || i.estado_evidencia?.includes('SIN EVIDENCIA')).length;
          const total = (conEv + sinEv) || 1;
          const pctVerde = (conEv / total) * 100;
          const pctRojo = (sinEv / total) * 100;
@@ -136,44 +127,47 @@ const notasData = JSON.stringify(notas);
   </script>
 
   <style>
-    .dashboard-header { display: flex; justify-content: space-between; align-items: center; padding: 2rem 4rem; background: transparent; border-bottom: 1px solid #eaeaea; width: 100%; }
-    
-    .ingesta-box { padding: 5rem 2rem 6rem 2rem; text-align: center; background: transparent; }
-    /* Fuente periodística para los títulos */
+    .ingesta-box { padding: 4rem 2rem 5rem 2rem; text-align: center; background: transparent; }
     .ingesta-box h2 { font-family: var(--fuente-periodico); font-size: clamp(2rem, 4vw, 3rem); margin: 0 0 1rem 0; font-weight: 900; letter-spacing: -1px; color: #111; }
     .subtitle { font-family: var(--fuente-sans); color: #666; margin-bottom: 3rem; font-size: 1.1rem; max-width: 600px; margin-left: auto; margin-right: auto; }
     
-    .input-container { display: flex; max-width: 700px; margin: 0 auto; border: 2px solid #111; }
-    .input-container input { flex: 1; padding: 1rem; font-size: 1.1rem; border: none; outline: none; font-family: var(--fuente-mono); background: transparent; color: #111; }
-    .input-container button { padding: 1rem 2rem; background: #111; color: #fff; border: none; font-family: var(--fuente-mono); font-weight: bold; cursor: pointer; transition: opacity 0.2s; }
+    .input-container { display: flex; flex-direction: column; max-width: 700px; margin: 0 auto; border: 2px solid #111; }
+    @media (min-width: 768px) { .input-container { flex-direction: row; } }
+    .input-container input { flex: 1; padding: 1.2rem; font-size: 1.1rem; border: none; outline: none; font-family: var(--fuente-mono); background: transparent; color: #111; }
+    .input-container button { padding: 1.2rem 2rem; background: #111; color: #fff; border: none; font-family: var(--fuente-mono); font-weight: bold; cursor: pointer; transition: opacity 0.2s; }
     .input-container button:hover { opacity: 0.8; }
-    
+
     .archivo-box { padding: 5rem 2rem; background: #fafafa; border-top: 1px solid #eaeaea; border-bottom: 1px solid #eaeaea; }
-    .archivo-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 3rem; max-width: 1200px; margin: 0 auto 3rem auto; }
+    .archivo-header { display: flex; flex-direction: column; gap: 1rem; margin-bottom: 3rem; max-width: 1200px; margin: 0 auto 3rem auto; }
+    @media (min-width: 768px) { .archivo-header { flex-direction: row; justify-content: space-between; align-items: center; } }
     .archivo-header h2 { font-family: var(--fuente-periodico); font-size: 1.5rem; margin: 0; font-weight: 700; color: #111; }
-    .buscador { padding: 0.8rem 1rem; border: 1px solid #ccc; font-family: var(--fuente-sans); width: 300px; outline: none; background: #fff; border-radius: 4px; color: #111; }
-    
-    .grid-notas { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 2rem; max-width: 1200px; margin: 0 auto; align-items: start; }
-    
-    .tarjeta { display: flex; flex-direction: column; background: #ffffff; border: 1px solid #eaeaea; border-radius: 6px; transition: transform 0.2s, box-shadow 0.2s; cursor: pointer; text-decoration: none; color: #111; }
+    .buscador { padding: 0.8rem 1rem; border: 1px solid #ccc; font-family: var(--fuente-sans); width: 100%; outline: none; background: #fff; border-radius: 4px; color: #111; }
+    @media (min-width: 768px) { .buscador { width: 300px; } }
+
+    .grid-notas { display: grid; grid-template-columns: 1fr; gap: 2rem; max-width: 1200px; margin: 0 auto; align-items: start; }
+    @media (min-width: 768px) { .grid-notas { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); } }
+
+    .tarjeta { display: flex; flex-direction: column; background: #ffffff; border: 1px solid #eaeaea; border-radius: 6px; transition: transform 0.2s, box-shadow 0.2s; cursor: pointer; text-decoration: none; color: #111 !important; }
     .tarjeta:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.04); }
-    
-    .t-header { padding: 1rem 1.5rem; border-bottom: 1px solid #eaeaea; display: flex; justify-content: space-between; font-size: 0.85rem; color: #666; text-transform: uppercase; letter-spacing: 1px; font-family: var(--fuente-mono); }
+
+    .t-header { padding: 1rem 1.5rem; border-bottom: 1px solid #eaeaea; display: flex; justify-content: space-between; font-size: 0.85rem; color: #666 !important; text-transform: uppercase; letter-spacing: 1px; font-family: var(--fuente-mono); }
     .t-cuerpo { padding: 1.5rem; flex-grow: 1; }
-    .resumen { font-family: var(--fuente-sans); font-size: 1rem; line-height: 1.6; margin: 0; color: #333; }
+    .resumen { font-family: var(--fuente-sans); font-size: 1rem; line-height: 1.6; margin: 0; color: #333 !important; }
     .t-barra { display: flex; height: 4px; background: #f0f0f0; }
     .b-verde { background: #2e7d32; }
     .b-rojo { background: #d32f2f; }
     .t-footer { padding: 1rem 1.5rem; border-top: 1px solid #eaeaea; display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; font-family: var(--fuente-mono); }
-    .st-verde { color: #2e7d32; margin-right: 1rem; font-weight: bold; }
-    .st-rojo { color: #d32f2f; font-weight: bold; }
-    .btn-leer { font-weight: bold; text-decoration: underline; text-underline-offset: 4px; color: #111; }
+    .st-verde { color: #2e7d32 !important; margin-right: 1rem; font-weight: bold; }
+    .st-rojo { color: #d32f2f !important; font-weight: bold; }
+    .btn-leer { font-weight: bold; text-decoration: underline; text-underline-offset: 4px; color: #111 !important; }
+
+    .grid-contexto { display: grid; grid-template-columns: 1fr; max-width: 1200px; margin: 0 auto; padding: 5rem 2rem; gap: 4rem; }
+    @media (min-width: 768px) { .grid-contexto { grid-template-columns: 1fr 1fr; } }
     
-    .grid-contexto { display: grid; grid-template-columns: 1fr 1fr; max-width: 1200px; margin: 0 auto; padding: 5rem 2rem; gap: 4rem; }
     .panel-temas h2, .panel-figuras h2 { font-family: var(--fuente-periodico); font-size: 1.5rem; margin: 0 0 2rem 0; font-weight: 700; border-bottom: 2px solid #111; padding-bottom: 0.5rem; display: inline-block; color: #111; }
     .grid-contexto ul { list-style: none; padding: 0; margin: 0; }
     .grid-contexto li { border-bottom: 1px solid #eaeaea; }
-    .grid-contexto a { display: flex; justify-content: space-between; padding: 1.2rem 0; font-weight: 600; text-transform: uppercase; transition: padding-left 0.2s; text-decoration: none; color: #111; font-family: var(--fuente-sans); font-size: 0.9rem; }
+    .grid-contexto a { display: flex; justify-content: space-between; padding: 1.2rem 0; font-weight: 600; text-transform: uppercase; transition: padding-left 0.2s; text-decoration: none; color: #111 !important; font-family: var(--fuente-sans); font-size: 0.9rem; }
     .arrow { color: #111; font-weight: bold; }
     .badge { color: #888; font-size: 0.8rem; font-family: var(--fuente-mono); }
   </style>

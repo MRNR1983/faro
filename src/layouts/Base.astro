@@ -11,7 +11,6 @@ const { title = "Faro // Inteligencia Ciudadana" } = Astro.props;
     <title>{title}</title>
     <link rel="icon" href="/logo-disrupthings.png" />
     
-    <!-- Fuentes periodísticas: Merriweather (serif) e Inter (sans-serif) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Merriweather:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -31,11 +30,15 @@ const { title = "Faro // Inteligencia Ciudadana" } = Astro.props;
       * { box-sizing: border-box; }
       body { margin: 0; padding: 0; font-family: var(--fuente-sans); background: var(--blanco); color: var(--negro); line-height: 1.6; }
       main { margin: 0; padding: 0; width: 100%; }
-      a { text-decoration: none; color: inherit; }
-      a.enlace-real { color: var(--negro); text-decoration: underline; text-underline-offset: 4px; transition: opacity 0.2s; font-weight: bold; }
-      a.enlace-real:hover { opacity: 0.6; }
-
-      /* LOGO FARO EN SVG (A prueba de balas) */
+      
+      /* REGLA DE ORO: MATAR EL AZUL DE LOS LINKS */
+      a { text-decoration: none !important; color: var(--negro) !important; }
+      a.enlace-real { text-decoration: underline !important; text-underline-offset: 4px; font-weight: bold; color: var(--negro) !important; }
+      
+      /* HEADER RESPONSIVO */
+      .dashboard-header { display: flex; justify-content: space-between; align-items: center; padding: 2rem 4rem; background: transparent; border-bottom: 1px solid #eaeaea; width: 100%; }
+      @media (max-width: 768px) { .dashboard-header { padding: 1.5rem 2rem; } }
+      
       .header-brand { display: flex; align-items: center; gap: 12px; cursor: default; }
       .faro-logo-svg { height: 28px; width: auto; display: block; }
     </style>

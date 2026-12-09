@@ -2,83 +2,69 @@
 import Base from '../../layouts/Base.astro';
 import { loadNota, fechaHumana } from '../../lib/data';
 
-export function getStaticPaths() {
-  const { loadTodasLasNotas } = require('../../lib/data');
-  return loadTodasLasNotas().map((n: any) => ({ params: { id: n.id } }));
-}
-
+// Eliminamos getStaticPaths porque estamos en modo servidor (SSR)
 const { id } = Astro.params;
-const nota = loadNota(id as string);
+const isLocal = id.startsWith('local-');
+// Si es local, no intentamos leerla del servidor
+const nota = isLocal ? null : loadNota(id as string);
 
-if (!nota) return Astro.redirect('/404');
+if (!isLocal && !nota) return Astro.redirect('/404');
 
-const conEv = nota.ideas.filter((i: any) => i.estado_evidencia && i.estado_evidencia.includes('A FAVOR')).length;
-const sinEv = nota.ideas.filter((i: any) => i.estado_evidencia && (i.estado_evidencia.includes('EN CONTRA') || i.estado_evidencia.includes('SIN EVIDENCIA'))).length;
+// Si es una nota del servidor, calculamos datos aquí.
+// Si es local, el script de JS lo hará en el navegador.
+const conEv = nota ? nota.ideas.filter((i: any) => i.estado_evidencia && i.estado_evidencia.includes('A FAVOR')).length : 0;
+const sinEv = nota ? nota.ideas.filter((i: any) => i.estado_evidencia && (i.estado_evidencia.includes('EN CONTRA') || i.estado_evidencia.includes('SIN EVIDENCIA'))).length : 0;
 const total = (conEv + sinEv) || 1;
 const pctVerde = (conEv / total) * 100;
 const pctRojo = (sinEv / total) * 100;
-const resumenTexto = typeof nota.resumen === 'string' ? nota.resumen : (nota.resumen?.es || 'Sin resumen.');
+const resumenTexto = nota ? (typeof nota.resumen === 'string' ? nota.resumen : (nota.resumen?.es || 'Sin resumen.')) : '';
 const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e) { return 'fuente-local'; } };
 ---
 
-<Base title={`Faro // ${resumenTexto.slice(0, 30)}...`}>
-  
+<Base title="Faro // Análisis">
   <header class="dashboard-header">
-    <a href="/" class="btn-volver">← VOLVER AL INICIO</a>
-    <div class="brand-logo">
-      <span class="ds-letters">DS</span><span class="ds-dot">.</span>
+    <a href="/" class="btn-volver" style="font-family: var(--fuente-sans); font-weight: 600;">← VOLVER AL INICIO</a>
+    <div class="header-brand" style="justify-content: space-between; width: 100%;">
+      <svg class="faro-logo-svg" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><circle cx="20" cy="20" r="8" fill="#111" /><polygon points="26,15 40,2 40,38 26,25" fill="url(#beam-grad)" /><defs><linearGradient id="beam-grad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="rgba(17,17,17,0.2)" /><stop offset="100%" stop-color="rgba(17,17,17,0)" /></linearGradient></defs></svg>
+      <div class="brand-logo" style="font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 2.2rem; font-weight: 900; letter-spacing: -1px; display: flex; align-items: baseline;"><span style="color: #fff; text-shadow: -1px -1px 1px rgba(255,255,255,1), 1px 1px 1px rgba(0,0,0,0.25);">DS</span><span style="color: #d32f2f;">.</span></div>
     </div>
   </header>
 
   <main class="nota-container">
     <div class="meta-top">
-      <span class="id-meta">ID: {nota.id}</span>
-      <span class="fecha-meta">{fechaHumana(nota.fecha)}</span>
+      <span class="id-meta">ID: {id}</span>
+      <span class="fecha-meta" id="fecha-nota">{nota ? fechaHumana(nota.fecha) : ''}</span>
     </div>
 
     <h1 class="titulo-principal">RESUMEN EJECUTIVO</h1>
-
-    <div class="resumen-box">
-      <p>{resumenTexto}</p>
+    <div class="resumen-box"><p id="resumen-nota">{resumenTexto}</p></div>
+    <div class="fuente-original" id="fuente-original" style={nota ? '' : 'display:none'}>
+      FUENTE ORIGINAL: <a href={nota?.url} target="_blank" rel="noopener" class="enlace-real">{nota ? getHost(nota.url) : ''} ↗</a>
     </div>
 
-    <div class="fuente-original">
-      FUENTE ORIGINAL: <a href={nota.url} target="_blank" rel="noopener">{getHost(nota.url)} ↗</a>
-    </div>
-
-    <!-- BALANCE DE EVIDENCIA -->
     <section class="balance-section">
       <h2 class="section-title">BALANCE DE EVIDENCIA</h2>
       <div class="barra-container">
-        <div class="barra-verde" style={`width: ${pctVerde}%`}></div>
-        <div class="barra-roja" style={`width: ${pctRojo}%`}></div>
+        <div class="barra-verde" id="barra-verde" style={`width: ${pctVerde}%`}></div>
+        <div class="barra-roja" id="barra-roja" style={`width: ${pctRojo}%`}></div>
       </div>
       <div class="stats-text">
-        <span class="st-verde">● {conEv} A Favor</span>
-        <span class="st-rojo">● {sinEv} En Contra</span>
-        <span class="st-gris">● 0 Sin Evidencia</span>
+        <span class="st-verde" id="stat-verde">{conEv} A Favor</span>
+        <span class="st-rojo" id="stat-rojo">{sinEv} En Contra</span>
       </div>
     </section>
 
-    <!-- AFIRMACIONES / IDEAS -->
     <section class="ideas-section">
       <h2 class="section-title">AFIRMACIONES ANALIZADAS</h2>
-      <div class="ideas-list">
-        {nota.ideas.map((idea: any) => (
+      <div class="ideas-list" id="ideas-list">
+        {nota && nota.ideas.map((idea: any) => (
           <div class="idea-card">
             <div class="idea-header">
               <span class={`status-dot ${idea.estado_evidencia?.includes('FAVOR') ? 'verde' : 'rojo'}`}></span>
               <span class="status-text">{idea.estado_evidencia || 'SIN EVIDENCIA'}</span>
             </div>
             <p class="idea-enunciado">"{idea.enunciado}"</p>
-            {idea.explicacion && (
-              <p class="idea-explicacion">{idea.explicacion}</p>
-            )}
-            {idea.fuentes && idea.fuentes.length > 0 && (
-              <div class="idea-fuentes">
-                FUENTES: {idea.fuentes.map((f: string) => <a href={f} target="_blank">{getHost(f)}</a>)}
-              </div>
-            )}
+            {idea.explicacion && <p class="idea-explicacion">{idea.explicacion}</p>}
           </div>
         ))}
       </div>
@@ -87,56 +73,73 @@ const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e
     <div class="actions-bottom">
       <a href="/" class="btn-volver-bottom">← VOLVER AL ARCHIVO</a>
     </div>
-
   </main>
 
+  <!-- Script para cargar notas locales desde el navegador -->
+  <script define:vars={{ id, isLocal }}>
+    if (isLocal) {
+      document.addEventListener('DOMContentLoaded', () => {
+        const localNotes = JSON.parse(localStorage.getItem('faro_local_notes') || '[]');
+        const nota = localNotes.find(n => n.id === id);
+        
+        if (nota) {
+          const conEv = nota.ideas.filter(i => i.estado_evidencia?.includes('A FAVOR')).length;
+          const sinEv = nota.ideas.filter(i => i.estado_evidencia?.includes('CONTRA') || i.estado_evidencia?.includes('SIN EVIDENCIA')).length;
+          const total = (conEv + sinEv) || 1;
+          
+          document.getElementById('resumen-nota').innerText = nota.resumen;
+          document.getElementById('fecha-nota').innerText = new Date(nota.fecha).toLocaleDateString();
+          
+          const fuente = document.getElementById('fuente-original');
+          fuente.style.display = 'block';
+          const host = new URL(nota.url).hostname;
+          fuente.innerHTML = `FUENTE ORIGINAL: <a href="${nota.url}" target="_blank" class="enlace-real">${host} ↗</a>`;
+
+          document.getElementById('barra-verde').style.width = (conEv / total) * 100 + '%';
+          document.getElementById('barra-roja').style.width = (sinEv / total) * 100 + '%';
+          document.getElementById('stat-verde').innerText = `${conEv} A Favor`;
+          document.getElementById('stat-rojo').innerText = `${sinEv} En Contra`;
+
+          const list = document.getElementById('ideas-list');
+          list.innerHTML = nota.ideas.map(i => `
+            <div class="idea-card">
+              <div class="idea-header">
+                <span class="status-dot ${i.estado_evidencia?.includes('FAVOR') ? 'verde' : 'rojo'}"></span>
+                <span class="status-text">${i.estado_evidencia || 'SIN EVIDENCIA'}</span>
+              </div>
+              <p class="idea-enunciado">"${i.enunciado}"</p>
+              ${i.explicacion ? `<p class="idea-explicacion">${i.explicacion}</p>` : ''}
+            </div>
+          `).join('');
+        }
+      });
+    }
+  </script>
+
   <style>
-    .dashboard-header { display: flex; justify-content: space-between; align-items: center; padding: 2rem 4rem; background: #ffffff; border-bottom: 1px solid #eaeaea; width: 100%; }
-    .btn-volver { font-family: var(--fuente-tipo); font-weight: bold; text-decoration: none; color: #111; }
-    .brand-logo { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 2.2rem; font-weight: 900; display: flex; align-items: baseline; letter-spacing: -1px; }
-    .ds-letters { color: #ffffff; text-shadow: -1px -1px 1px rgba(0, 0, 0, 0.15), 1px 1px 1px rgba(255, 255, 255, 1); }
-    .ds-dot { color: #d32f2f; text-shadow: none; margin-left: 1px; }
-
     .nota-container { max-width: 900px; margin: 0 auto; padding: 4rem 2rem; }
-    
-    .meta-top { display: flex; gap: 2rem; font-family: var(--fuente-tipo); font-size: 0.9rem; color: #666; margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 1px; }
-    
-    .titulo-principal { font-family: var(--fuente-vintage); font-size: clamp(2.5rem, 5vw, 4rem); margin: 0 0 2rem 0; font-weight: normal; letter-spacing: 1px; line-height: 1.1; }
-    
+    .meta-top { display: flex; gap: 2rem; font-family: var(--fuente-mono); font-size: 0.9rem; color: #666; margin-bottom: 2rem; text-transform: uppercase; }
+    .titulo-principal { font-family: var(--fuente-periodico); font-size: clamp(2.5rem, 5vw, 4rem); margin: 0 0 2rem 0; font-weight: 900; letter-spacing: -1px; line-height: 1.1; color: #111;}
     .resumen-box { border-left: 4px solid #111; background: #fafafa; padding: 2rem; margin-bottom: 2rem; }
-    .resumen-box p { font-family: var(--fuente-tipo); font-size: 1.2rem; line-height: 1.7; margin: 0; color: #222; }
-    
-    .fuente-original { font-family: var(--fuente-tipo); font-weight: bold; margin-bottom: 4rem; font-size: 1rem; }
-    .fuente-original a { color: #d32f2f; text-decoration: underline; text-underline-offset: 4px; }
-
-    .section-title { font-family: var(--fuente-vintage); font-size: 1.5rem; margin: 0 0 1.5rem 0; font-weight: normal; border-bottom: 1px solid #111; padding-bottom: 0.5rem; display: inline-block; }
-    
-    /* Balance */
+    .resumen-box p { font-family: var(--fuente-sans); font-size: 1.2rem; line-height: 1.7; margin: 0; color: #222; }
+    .fuente-original { font-family: var(--fuente-mono); font-weight: bold; margin-bottom: 4rem; font-size: 0.9rem; color: #111; }
+    .section-title { font-family: var(--fuente-periodico); font-size: 1.5rem; margin: 0 0 1.5rem 0; font-weight: 700; border-bottom: 2px solid #111; padding-bottom: 0.5rem; display: inline-block; color: #111;}
     .balance-section { margin-bottom: 4rem; }
     .barra-container { display: flex; height: 8px; background: #eaeaea; border-radius: 4px; overflow: hidden; margin-bottom: 1rem; }
     .barra-verde { background: #2e7d32; height: 100%; }
     .barra-roja { background: #d32f2f; height: 100%; }
-    .stats-text { display: flex; gap: 2rem; font-family: var(--fuente-tipo); font-weight: bold; font-size: 1rem; }
+    .stats-text { display: flex; gap: 2rem; font-family: var(--fuente-mono); font-weight: bold; font-size: 0.9rem; }
     .st-verde { color: #2e7d32; }
     .st-rojo { color: #d32f2f; }
-    .st-gris { color: #999; }
-
-    /* Ideas */
-    .ideas-section { margin-bottom: 4rem; }
     .ideas-list { display: flex; flex-direction: column; gap: 1.5rem; }
-    .idea-card { background: #fff; border: 1px solid #eaeaea; padding: 2rem; border-radius: 6px; transition: box-shadow 0.2s; }
-    .idea-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.03); }
-    .idea-header { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 1rem; font-family: var(--fuente-tipo); font-size: 0.9rem; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; }
-    .status-dot { width: 12px; height: 12px; border-radius: 50%; }
+    .idea-card { background: #fff; border: 1px solid #eaeaea; padding: 2rem; border-radius: 6px; }
+    .idea-header { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 1rem; font-family: var(--fuente-mono); font-size: 0.85rem; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; }
+    .status-dot { width: 10px; height: 10px; border-radius: 50%; }
     .status-dot.verde { background: #2e7d32; }
     .status-dot.rojo { background: #d32f2f; }
-    .idea-enunciado { font-family: var(--fuente-tipo); font-size: 1.2rem; font-weight: bold; line-height: 1.5; margin: 0 0 1rem 0; color: #111; }
-    .idea-explicacion { font-family: var(--fuente-tipo); font-size: 1rem; color: #555; line-height: 1.6; margin: 0 0 1rem 0; }
-    .idea-fuentes { font-family: var(--fuente-tipo); font-size: 0.85rem; color: #888; }
-    .idea-fuentes a { margin-right: 1rem; color: #111; text-decoration: underline; }
-
+    .idea-enunciado { font-family: var(--fuente-sans); font-size: 1.2rem; font-weight: 700; line-height: 1.5; margin: 0 0 1rem 0; color: #111; }
+    .idea-explicacion { font-family: var(--fuente-sans); font-size: 1rem; color: #555; line-height: 1.6; margin: 0; }
     .actions-bottom { margin-top: 4rem; border-top: 1px solid #eaeaea; padding-top: 2rem; }
-    .btn-volver-bottom { display: inline-block; font-family: var(--fuente-tipo); font-weight: bold; background: #111; color: #fff; padding: 1rem 2rem; text-decoration: none; border-radius: 4px; transition: opacity 0.2s; }
-    .btn-volver-bottom:hover { opacity: 0.8; }
+    .btn-volver-bottom { display: inline-block; font-family: var(--fuente-mono); font-weight: bold; background: #111; color: #fff; padding: 1rem 2rem; text-decoration: none; border-radius: 4px; }
   </style>
 </Base>

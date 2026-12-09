@@ -2,169 +2,117 @@
 import Base from '../layouts/Base.astro';
 export const prerender = false;
 ---
-
 <Base title="Faro // Extraer y Verificar">
   <header class="dashboard-header">
-    <a href="/" class="btn-volver">← VOLVER AL INICIO</a>
-    <div class="header-brand">
-      <svg class="faro-logo-svg" viewBox="0 0 120 40" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="15" cy="20" r="7" fill="#111" />
-        <polygon points="20,15 80,2 80,38 20,25" fill="url(#beam-grad)" />
-        <defs>
-          <linearGradient id="beam-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stop-color="rgba(17,17,17,0.2)" />
-            <stop offset="100%" stop-color="rgba(17,17,17,0)" />
-          </linearGradient>
-        </defs>
-        <text x="35" y="28" font-family="'Helvetica Neue', Arial, sans-serif" font-weight="900" font-size="22" fill="#111" letter-spacing="-1">DS</text>
-        <text x="70" y="28" font-family="'Helvetica Neue', Arial, sans-serif" font-weight="900" font-size="22" fill="#d32f2f">.</text>
-      </svg>
+    <a href="/" class="btn-volver" style="font-family: var(--fuente-sans); font-weight: 600;">← VOLVER AL INICIO</a>
+    <div class="header-brand" style="justify-content: space-between; width: 100%;">
+      <svg class="faro-logo-svg" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><circle cx="20" cy="20" r="8" fill="#111" /><polygon points="26,15 40,2 40,38 26,25" fill="url(#beam-grad)" /><defs><linearGradient id="beam-grad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="rgba(17,17,17,0.2)" /><stop offset="100%" stop-color="rgba(17,17,17,0)" /></linearGradient></defs></svg>
+      <div class="brand-logo" style="font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 2.2rem; font-weight: 900; letter-spacing: -1px; display: flex; align-items: baseline;"><span style="color: #fff; text-shadow: -1px -1px 1px rgba(255,255,255,1), 1px 1px 1px rgba(0,0,0,0.25);">DS</span><span style="color: #d32f2f;">.</span></div>
     </div>
   </header>
 
   <main class="verificar-container">
     <div id="loader" class="loader-box">
-      <h2 id="loader-text">Iniciando extracción de la nota...</h2>
+      <h2 id="loader-text">Iniciando extracción...</h2>
       <div class="terminal-box" id="consola"></div>
     </div>
 
     <div id="seleccion-box" style="display: none;">
-      <h2 class="titulo-seccion">SELECCIONA LAS AFIRMACIONES A VERIFICAR</h2>
-      <p class="subtitulo-seccion">La IA ha extraído las siguientes afirmaciones del texto original. Desmarca las que no te interesen y haz clic en verificar.</p>
-      
+      <h2 class="titulo-seccion">SELECCIONA LAS AFIRMACIONES</h2>
+      <p class="subtitulo-seccion">Desmarca las que no te interesen y haz clic en verificar.</p>
       <div id="lista-checkboxes" class="checkbox-list"></div>
-
       <button id="btn-verificar" class="btn-verificar">VERIFICAR SELECCIONADAS →</button>
     </div>
 
     <div id="resultado-box" style="display: none;">
-      <h2 class="titulo-seccion">RESULTADO DE LA VERIFICACIÓN</h2>
+      <h2 class="titulo-seccion">RESULTADO</h2>
       <div class="terminal-box" id="consola-final"></div>
     </div>
   </main>
 
   <script>
-    const urlParams = new URLSearchParams(window.location.search);
-    const url = urlParams.get('url');
-
-    const loader = document.getElementById('loader');
-    const consola = document.getElementById('consola');
-    const seleccionBox = document.getElementById('seleccion-box');
-    const listaCheckboxes = document.getElementById('lista-checkboxes');
-    const btnVerificar = document.getElementById('btn-verificar');
-    const resultadoBox = document.getElementById('resultado-box');
-    const consolaFinal = document.getElementById('consola-final');
-
+    const url = new URLSearchParams(window.location.search).get('url');
     let datosExtraidos = null;
 
     async function iniciarExtraccion() {
-      if (!url) { alert('No se proporcionó una URL válida.'); window.location.href = '/'; return; }
-      
-      consola.innerHTML = '> Conectando con la fuente original...<br>> Extrayendo afirmaciones con IA...';
+      if (!url) { alert('Falta URL'); window.location.href = '/'; return; }
+      document.getElementById('consola').innerHTML = '> Conectando con la fuente...<br>> Extrayendo afirmaciones...';
       
       try {
-        const res = await fetch('/api/extraer', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url })
-        });
+        const res = await fetch('/api/extraer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
         const data = await res.json();
-        
-        if (!res.ok) throw new Error(data.error || 'Error extrayendo datos');
+        if (!res.ok) throw new Error(data.error);
         
         datosExtraidos = data.data;
-        consola.innerHTML += '<br>[OK] Afirmaciones extraídas.';
-        
+        document.getElementById('consola').innerHTML += '<br>[OK] Extraídas.';
         setTimeout(() => {
-          loader.style.display = 'none';
-          seleccionBox.style.display = 'block';
+          document.getElementById('loader').style.display = 'none';
+          document.getElementById('seleccion-box').style.display = 'block';
           renderizarCheckboxes();
         }, 1000);
-
-      } catch (err) {
-        consola.innerHTML += `<br>[ERROR] ${err.message}`;
-      }
+      } catch (err) { document.getElementById('consola').innerHTML += `<br>[ERROR] ${err.message}`; }
     }
 
     function renderizarCheckboxes() {
-      listaCheckboxes.innerHTML = '';
+      const lista = document.getElementById('lista-checkboxes');
+      lista.innerHTML = '';
       datosExtraidos.afirmaciones.forEach((afirmacion, index) => {
-        const div = document.createElement('label');
-        div.className = 'checkbox-item';
-        div.innerHTML = `
-          <input type="checkbox" class="chk-afirmacion" value="${index}" checked>
-          <span class="custom-check"></span>
-          <p>${afirmacion}</p>
-        `;
-        listaCheckboxes.appendChild(div);
+        const label = document.createElement('label');
+        label.className = 'checkbox-item';
+        // Checkbox a la izquierda, texto a la derecha
+        label.innerHTML = `<input type="checkbox" class="chk" value="${index}" checked><span class="custom-check"></span><p>${afirmacion}</p>`;
+        lista.appendChild(label);
       });
     }
 
-    btnVerificar?.addEventListener('click', async () => {
-      const seleccionadas = Array.from(document.querySelectorAll('.chk-afirmacion:checked'))
-        .map(chk => datosExtraidos.afirmaciones[chk.value]);
-      
-      if (seleccionadas.length === 0) { alert('Por favor, selecciona al menos una afirmación.'); return; }
+    document.getElementById('btn-verificar')?.addEventListener('click', async () => {
+      const seleccionadas = Array.from(document.querySelectorAll('.chk:checked')).map(chk => datosExtraidos.afirmaciones[chk.value]);
+      if (seleccionadas.length === 0) { alert('Selecciona al menos una.'); return; }
 
-      seleccionBox.style.display = 'none';
-      resultadoBox.style.display = 'block';
-      consolaFinal.innerHTML = '> Buscando evidencia para las afirmaciones seleccionadas...<br>> Evaluando fuentes...';
+      document.getElementById('seleccion-box').style.display = 'none';
+      document.getElementById('resultado-box').style.display = 'block';
+      document.getElementById('consola-final').innerHTML = '> Buscando evidencia...<br>> Evaluando fuentes...';
 
       try {
         const res = await fetch('/api/verificar', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            url, afirmaciones: seleccionadas, resumen: datosExtraidos.resumen,
-            tema_principal: datosExtraidos.tema_principal, figuras: datosExtraidos.figuras
-          })
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url, afirmaciones: seleccionadas, resumen: datosExtraidos.resumen, tema_principal: datosExtraidos.tema_principal, figuras: datosExtraidos.figuras })
         });
         const data = await res.json();
-        
-        if (!res.ok) throw new Error(data.error || 'Error verificando');
+        if (!res.ok) throw new Error(data.error);
 
-        consolaFinal.innerHTML += '<br>[OK] Análisis completado. Guardando nota...';
+        document.getElementById('consola-final').innerHTML += '<br>[OK] Guardando nota...';
         
         const localNotes = JSON.parse(localStorage.getItem('faro_local_notes') || '[]');
         localNotes.push(data.data);
         localStorage.setItem('faro_local_notes', JSON.stringify(localNotes));
 
         setTimeout(() => { window.location.href = `/nota/${data.data.id}`; }, 1000);
-
-      } catch (err) {
-        consolaFinal.innerHTML += `<br>[ERROR] ${err.message}`;
-      }
+      } catch (err) { document.getElementById('consola-final').innerHTML += `<br>[ERROR] ${err.message}`; }
     });
 
     document.addEventListener('DOMContentLoaded', iniciarExtraccion);
   </script>
 
   <style>
-    .dashboard-header { display: flex; justify-content: space-between; align-items: center; padding: 2rem 4rem; background: transparent; border-bottom: 1px solid #eaeaea; width: 100%; }
-    .btn-volver { font-family: var(--fuente-sans); font-weight: 600; text-decoration: none; color: #111; }
-    .faro-logo-svg { height: 28px; width: auto; display: block; }
+    .dashboard-header { display: flex; justify-content: space-between; align-items: center; padding: 2rem 4rem; background: transparent; border-bottom: 1px solid #eaeaea; width: 100%; flex-wrap: wrap; gap: 1rem; }
+    @media (max-width: 768px) { .dashboard-header { padding: 1.5rem 2rem; flex-direction: column; align-items: flex-start; } }
     
     .verificar-container { max-width: 800px; margin: 0 auto; padding: 4rem 2rem; }
-    .loader-box, .titulo-seccion { text-align: center; margin-bottom: 3rem; }
+    .titulo-seccion { font-family: var(--fuente-periodico); font-size: 2rem; margin: 0 0 1rem 0; font-weight: 900; text-align: center; color: #111; }
+    .subtitulo-seccion { color: #666; text-align: center; margin-bottom: 3rem; font-family: var(--fuente-sans); }
+    #loader-text { font-family: var(--fuente-periodico); text-align: center; color: #111; }
     
-    .titulo-seccion { font-family: var(--fuente-periodico); font-size: 2rem; margin: 0 0 1rem 0; font-weight: 900; color: #111; }
-    .subtitulo-seccion { color: #666; text-align: center; margin-bottom: 3rem; font-size: 1.1rem; font-family: var(--fuente-sans); }
-    #loader-text { font-family: var(--fuente-periodico); font-weight: 700; color: #111; }
-
-    .terminal-box { background: #111; color: #0f0; font-family: var(--fuente-mono); padding: 1.5rem; border-radius: 4px; text-align: left; font-size: 0.9rem; line-height: 1.5; }
+    .terminal-box { background: #111; color: #0f0; font-family: var(--fuente-mono); padding: 1.5rem; border-radius: 4px; font-size: 0.9rem; line-height: 1.5; margin-bottom: 2rem; }
 
     .checkbox-list { display: flex; flex-direction: column; gap: 1rem; margin-bottom: 3rem; }
-    .checkbox-item { display: flex; align-items: flex-start; gap: 1rem; background: #fafafa; border: 1px solid #eaeaea; padding: 1.5rem; border-radius: 6px; cursor: pointer; transition: background 0.2s; }
-    .checkbox-item:hover { background: #f0f0f0; }
+    .checkbox-item { display: flex; align-items: flex-start; gap: 1rem; background: #fafafa; border: 1px solid #eaeaea; padding: 1.5rem; border-radius: 6px; cursor: pointer; }
     .checkbox-item input { display: none; }
-    
     .custom-check { width: 20px; height: 20px; border: 2px solid #111; border-radius: 4px; display: flex; justify-content: center; align-items: center; flex-shrink: 0; margin-top: 2px;}
     .checkbox-item input:checked + .custom-check { background: #111; }
     .checkbox-item input:checked + .custom-check::after { content: ''; width: 6px; height: 10px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); margin-bottom: 2px; }
-    
     .checkbox-item p { font-family: var(--fuente-sans); font-size: 1.1rem; margin: 0; line-height: 1.5; color: #111; }
 
-    .btn-verificar { display: block; width: 100%; padding: 1.2rem; background: #111; color: #fff; border: none; font-family: var(--fuente-mono); font-size: 1.1rem; font-weight: bold; cursor: pointer; transition: opacity 0.2s; }
-    .btn-verificar:hover { opacity: 0.8; }
+    .btn-verificar { display: block; width: 100%; padding: 1.2rem; background: #111; color: #fff; border: none; font-family: var(--fuente-mono); font-size: 1.1rem; font-weight: bold; cursor: pointer; }
   </style>
 </Base>
