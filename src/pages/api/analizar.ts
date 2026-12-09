@@ -9,7 +9,6 @@ export const POST: APIRoute = async ({ request }) => {
     
     if (!url) return new Response(JSON.stringify({ error: 'Falta URL' }), { status: 400 });
 
-    // 1. Buscar evidencia en Tavily
     const tavilyRes = await fetch('https://api.tavily.com/search', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -22,9 +21,7 @@ export const POST: APIRoute = async ({ request }) => {
     });
     
     const tavilyData = await tavilyRes.json();
-    if (!tavilyData.results) {
-       throw new Error(`Tavily API Error: ${JSON.stringify(tavilyData)}`);
-    }
+    if (!tavilyData.results) throw new Error(`Error de conexión con el buscador.`);
     
     const notaOriginal = tavilyData.results.find((r: any) => r.url.includes(new URL(url).hostname));
     const textoOriginal = notaOriginal && notaOriginal.raw_content ? notaOriginal.raw_content : "No se pudo extraer el texto original.";
@@ -34,7 +31,6 @@ export const POST: APIRoute = async ({ request }) => {
       .map((r: any) => `[${r.title}](${r.url}): ${r.content}`)
       .join('\n\n');
 
-    // 2. Clasificar con DeepSeek
     const dsRes = await fetch('https://api.deepseek.com/chat/completions', {
       method: 'POST',
       headers: {
@@ -47,28 +43,25 @@ export const POST: APIRoute = async ({ request }) => {
         messages: [
           { 
             role: "system", 
-            content: `Eres un editor de verificación de hechos de élite y extremadamente riguroso.
-            
-            Vas a recibir: 1) El texto de una noticia original. 2) Evidencia externa encontrada en la web.
+            content: `Eres un editor de verificación de hechos riguroso.
             
             REGLAS ESTRICTAS:
-            1. Extrae entre 1 y 5 afirmaciones factuales verificables ÚNICAMENTE del texto de la noticia original.
-            2. NO INVENTES NADA. Si la evidencia externa habla de otros temas, IGNÓRALA.
-            3. NO INVENTES FECHAS. Si el texto original dice "9 de diciembre", escribe "9 de diciembre". No asumas ni cambies la fecha.
-            4. Si la noticia es de "última hora" y no hay evidencia externa, asigna 'SIN EVIDENCIA' y añade: "Posiblemente debido a la rapidez de la información de última hora, aún no hay reportes oficiales cruzados".
-            5. Asigna 'estado_evidencia': 'CON EVIDENCIA A FAVOR', 'EN CONTRA' o 'SIN EVIDENCIA'.
-            6. Devuelve un JSON estricto con: 'resumen', 'tema_principal', 'figuras', 'ideas' (con 'enunciado', 'estado_evidencia', 'explicacion', 'fuentes').` 
+            1. Extrae entre 1 y 5 afirmaciones factuales verificables ÚNICAMENTE del texto original.
+            2. NO INVENTES NADA. Ignora la evidencia externa si habla de otros temas.
+            3. REGLA DE ORO SOBRE FECHAS: Extrae la fecha exacta leyendo el TEXTO ORIGINAL. Si el texto original dice "miércoles 9 de diciembre", escribe "9 de diciembre". PROHIBIDO usar fechas de la evidencia externa.
+            4. Si la noticia es de última hora y no hay evidencia, asigna 'SIN EVIDENCIA' y añade: "Información en desarrollo, aún sin reportes oficiales cruzados".
+            5. Devuelve un JSON con: 'resumen', 'tema_principal', 'figuras', 'ideas' (con 'enunciado', 'estado_evidencia', 'explicacion', 'fuentes').` 
           },
           { 
             role: "user", 
-            content: `URL: ${url}\n\nTEXTO DE LA NOTICIA ORIGINAL:\n${textoOriginal}\n\nEVIDENCIA EXTERNA:\n${evidenciaExterna}` 
+            content: `URL: ${url}\n\nTEXTO ORIGINAL:\n${textoOriginal}\n\nEVIDENCIA EXTERNA:\n${evidenciaExterna}` 
           }
         ]
       })
     });
 
     const dsData = await dsRes.json();
-    if (!dsData.choices || !dsData.choices[0]) throw new Error(`DeepSeek API Error: ${JSON.stringify(dsData)}`);
+    if (!dsData.choices || !dsData.choices[0]) throw new Error(`Error al procesar la nota.`);
 
     const resultado = JSON.parse(dsData.choices[0].message.content);
     return new Response(JSON.stringify({ success: true, data: resultado }), { status: 200 });

@@ -66,39 +66,70 @@ const notasData = JSON.stringify(notas);
     const urlInput = document.getElementById('url-input');
     const consola = document.getElementById('consola');
     const serverNotes = JSON.parse(notasData);
+    const modal = document.getElementById('modal-detalle');
+    const modalResumen = document.getElementById('modal-resumen');
+    const modalIdeas = document.getElementById('modal-ideas');
 
     const getHost = (url) => { try { return new URL(url).hostname; } catch(e) { return 'fuente-local'; } };
 
+    // Abrir modal al presionar Enter
+    urlInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        btnAnalizar.click();
+      }
+    });
+
+    // Cerrar modal
+    document.getElementById('btn-cerrar-modal')?.addEventListener('click', () => modal?.classList.remove('active'));
+    modal?.addEventListener('click', (e) => { if (e.target === modal) modal?.classList.remove('active'); });
+
+    // Función para abrir el modal con los datos
+    function openModal(note) {
+      if(modalResumen) modalResumen.innerText = note.resumen;
+      if(modalIdeas) {
+        modalIdeas.innerHTML = note.ideas.map((i) => `
+           <div class="modal-idea-item">
+             <span class="idea-status ${i.estado_evidencia?.includes('FAVOR') ? 'verde' : 'rojo'}">${i.estado_evidencia?.includes('FAVOR') ? 'FAVOR' : 'CONTRA'}</span>
+             <p><strong>${i.enunciado}</strong><br><span class="idea-exp">${i.explicacion || ''}</span></p>
+           </div>
+        `).join('');
+      }
+      modal?.classList.add('active');
+    }
+
+    // Analizar
     btnAnalizar?.addEventListener('click', async () => {
       const url = urlInput?.value.trim();
       if (!url) { alert('Por favor, pega un link válido.'); return; }
 
-      // Revisar duplicados (en servidor o locales)
       const localNotes = JSON.parse(localStorage.getItem('faro_local_notes') || '[]');
       const isDuplicate = localNotes.some(n => n.url === url) || serverNotes.some(n => n.url === url);
       
       if (isDuplicate) {
-        const proceed = confirm("⚠️ Esta nota ya está en el archivo.\n\n¿Quieres procesarla de nuevo para comparar los resultados?\n\n(Si aceptas, la nueva nota aparecerá arriba y podrás comparar ambas).");
+        const proceed = confirm("Esta nota ya está en el archivo.\n\n¿Quieres procesarla de nuevo para comparar los resultados?");
         if (!proceed) return;
       }
 
       consola.style.display = 'block';
-      consola.innerHTML = '> Iniciando conexión...<br>> Consultando Tavily...';
+      consola.innerHTML = '> Iniciando análisis de la nota...';
       btnAnalizar.disabled = true;
       btnAnalizar.innerText = "PROCESANDO...";
 
       try {
+        consola.innerHTML += '<br>> Buscando evidencia y fuentes relacionadas...';
         const res = await fetch('/api/analizar', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ url })
         });
         
-        consola.innerHTML += '<br>> Extrayendo afirmaciones con DeepSeek...';
+        consola.innerHTML += '<br>> Evaluando afirmaciones y contexto...';
         const data = await res.json();
         
         if (!res.ok) throw new Error(data.error || 'Error en el servidor');
 
+        consola.innerHTML += '<br>> Generando resumen...';
         const newNote = {
           id: 'local-' + Date.now(),
           url: url,
@@ -112,28 +143,27 @@ const notasData = JSON.stringify(notas);
         localNotes.push(newNote);
         localStorage.setItem('faro_local_notes', JSON.stringify(localNotes));
 
-        consola.innerHTML += '<br><span style="color:#2e7d32">✅ Análisis completado. Actualizando...</span>';
-        setTimeout(() => window.location.reload(), 1500);
+        consola.innerHTML += '<br>[OK] Análisis completado.';
+        
+        // Abrir modal automáticamente
+        openModal(newNote);
+        
+        // Recargar página después de cerrar el modal (para actualizar el grid)
+        setTimeout(() => window.location.reload(), 1000);
 
       } catch (err) {
-        consola.innerHTML += `<br><span style="color:#d32f2f">❌ ERROR: ${err.message}</span>`;
+        consola.innerHTML += `<br>[ERROR] ${err.message}`;
         btnAnalizar.disabled = false;
         btnAnalizar.innerText = "ANALIZAR →";
       }
     });
 
+    // Renderizado inicial
     document.addEventListener('DOMContentLoaded', () => {
       const localNotes = JSON.parse(localStorage.getItem('faro_local_notes') || '[]');
       const grid = document.getElementById('grid-notas');
       const header = document.getElementById('contador-notas');
-      const modal = document.getElementById('modal-detalle');
-      const modalResumen = document.getElementById('modal-resumen');
-      const modalIdeas = document.getElementById('modal-ideas');
       
-      document.getElementById('btn-cerrar-modal')?.addEventListener('click', () => modal?.classList.remove('active'));
-      modal?.addEventListener('click', (e) => { if (e.target === modal) modal?.classList.remove('active'); });
-
-      // Unificar, ordenar y renderizar
       const allNotes = [...localNotes, ...serverNotes].sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
       
       if (header) header.innerText = `01 / ARCHIVO DE VERIFICACIONES [${allNotes.length}]`;
@@ -143,7 +173,7 @@ const notasData = JSON.stringify(notas);
       const nuevosTemas = new Set();
       const nuevasFiguras = new Set();
 
-      grid.innerHTML = ''; // Limpiar el grid
+      grid.innerHTML = '';
 
       allNotes.forEach((n) => {
          if(n.tema_principal) nuevosTemas.add(n.tema_principal);
@@ -163,16 +193,7 @@ const notasData = JSON.stringify(notas);
 
          card.onclick = (e) => {
              e.preventDefault();
-             if(modalResumen) modalResumen.innerText = resumenTexto;
-             if(modalIdeas) {
-               modalIdeas.innerHTML = n.ideas.map((i) => `
-                  <div class="modal-idea-item">
-                    <span class="idea-status ${i.estado_evidencia?.includes('FAVOR') ? 'verde' : 'rojo'}">${i.estado_evidencia?.includes('FAVOR') ? '✓' : '✗'}</span>
-                    <p><strong>${i.enunciado}</strong><br><span class="idea-exp">${i.explicacion || ''}</span></p>
-                  </div>
-               `).join('');
-             }
-             modal?.classList.add('active');
+             openModal(n);
          };
          
          card.innerHTML = `
@@ -186,14 +207,13 @@ const notasData = JSON.stringify(notas);
               ${sinEv > 0 ? `<div class="b-rojo" style="width: ${pctRojo}%"></div>` : ''}
             </div>
             <div class="t-footer">
-               <div class="stats"><span class="st-verde">✓ ${conEv} FAVOR</span><span class="st-rojo">✗ ${sinEv} CONTRA</span></div>
+               <div class="stats"><span class="st-verde">${conEv} FAVOR</span><span class="st-rojo">${sinEv} CONTRA</span></div>
                <span class="btn-leer">VER →</span>
             </div>
          `;
          grid.appendChild(card);
       });
 
-      // Buscador
       document.getElementById('buscador-notas')?.addEventListener('input', function(e) {
         const term = e.target.value.toLowerCase();
         document.querySelectorAll('.tarjeta').forEach((card) => {
@@ -202,7 +222,6 @@ const notasData = JSON.stringify(notas);
         });
       });
 
-      // Inyectar temas y figuras
       if (listaTemas) {
           nuevosTemas.forEach((tema) => {
               const li = document.createElement('li');
@@ -213,7 +232,7 @@ const notasData = JSON.stringify(notas);
       if (listaFiguras) {
           nuevasFiguras.forEach((fig) => {
               const li = document.createElement('li');
-              li.innerHTML = `<a href="#">${fig} <span class="badge">[LOCAL]</span></a>`;
+              li.innerHTML = `<a href="#">${fig}</a>`;
               listaFiguras.prepend(li);
           });
       }
@@ -267,7 +286,7 @@ const notasData = JSON.stringify(notas);
     .modal-ideas-list { display: flex; flex-direction: column; gap: 1.5rem; }
     .modal-idea-item { display: flex; gap: 1rem; align-items: flex-start; background: #fafafa; padding: 1rem; border-radius: 4px; border: 1px solid #eee; }
     .modal-idea-item p { margin: 0; font-family: var(--fuente-tipo); font-size: 0.95rem; line-height: 1.5; }
-    .idea-status { font-weight: bold; font-size: 1.2rem; }
+    .idea-status { font-weight: bold; font-size: 0.9rem; letter-spacing: 1px; }
     .idea-status.verde { color: #2e7d32; }
     .idea-status.rojo { color: #d32f2f; }
     .idea-exp { font-size: 0.85rem; color: #666; }
