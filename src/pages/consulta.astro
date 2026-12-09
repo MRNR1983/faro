@@ -1,113 +1,113 @@
 ---
 import Base from '../layouts/Base.astro';
+export const prerender = false;
+const urlParam = Astro.url.searchParams.get('url') || '';
 ---
-<Base title="INGESTA // SYS.FARO">
-  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0; height: calc(100vh - 120px); border-bottom: 4px solid var(--black);">
-    
-    <div style="background: var(--black); color: var(--white); display: flex; flex-direction: column;">
-      <div class="mono" style="padding: 1rem; border-bottom: 2px solid var(--white); font-size: 0.8rem; font-weight: bold; text-transform: uppercase;">
-        INPUT_TERMINAL // RAW_DATA
+
+<Base title="Faro // Procesando...">
+  
+  <header class="dashboard-header">
+    <a href="/" class="btn-volver">← VOLVER AL INICIO</a>
+    <div class="brand-logo">
+      <span class="ds-letters">DS</span><span class="ds-dot">.</span>
+    </div>
+  </header>
+
+  <main class="terminal-container">
+    <div class="terminal-grid">
+      <div class="col">
+        <h3>INPUT_TERMINAL // RAW_DATA</h3>
+        <p class="url-text">{urlParam || 'No se proporcionó URL'}</p>
       </div>
-      <textarea id="input-texto" placeholder="> Pega link, texto o reporte para extraer entidades y verificar..." style="flex: 1; padding: 2rem; resize: none; border: none; outline: none; background: transparent; font-size: 1.1rem; line-height: 1.6; color: var(--white); font-family: monospace;"></textarea>
-      <div style="padding: 1.5rem; border-top: 2px solid var(--white); text-align: right;">
-        <button id="btn-analizar" style="padding: 1rem 3rem; font-size: 1.1rem;">EJECUTAR ANÁLISIS</button>
+      <div class="col">
+        <h3>OUTPUT_STREAM</h3>
+        <div id="output" class="output-stream"></div>
+      </div>
+      <div class="col">
+        <h3>ERROR</h3>
+        <div id="error" class="error-stream"></div>
       </div>
     </div>
 
-    <div style="background: var(--white); color: var(--black); display: flex; flex-direction: column;">
-      <div class="mono" style="padding: 1rem; border-bottom: 2px solid var(--black); font-size: 0.8rem; font-weight: bold; text-transform: uppercase; display: flex; justify-content: space-between;">
-        <span>OUTPUT_STREAM</span>
-        <span id="status-text">AWAITING_INPUT</span>
-      </div>
-      
-      <div id="resultado" style="flex: 1; padding: 2rem; overflow-y: auto; font-size: 1.1rem; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;">
-        <p class="mono" style="color: #888;">> System ready. Waiting for data ingestion...</p>
-      </div>
+    <div class="actions">
+      <button id="btn-analizar" class="btn-ejecutar">EJECUTAR ANÁLISIS</button>
     </div>
-  </div>
+  </main>
 
-  <script>
-    async function ejecutarAnalisis() {
-      const input = document.getElementById('input-texto');
-      const btn = document.getElementById('btn-analizar');
-      const resultadoDiv = document.getElementById('resultado');
-      const statusText = document.getElementById('status-text');
+  <script define:vars={{ urlParam }}>
+    const btn = document.getElementById('btn-analizar');
+    const outputDiv = document.getElementById('output');
+    const errorDiv = document.getElementById('error');
+
+    btn?.addEventListener('click', async () => {
+      if (!urlParam || urlParam.trim() === '') {
+        errorDiv.innerText = "> ERROR: Falta URL";
+        return;
+      }
       
-      const texto = input.value.trim();
-      if (!texto) return alert('> ERROR: No data input.');
-
-      btn.innerText = 'PROCESANDO...';
+      errorDiv.innerText = "";
+      outputDiv.innerText = "> PROCESANDO... Esto puede tardar unos segundos.";
       btn.disabled = true;
-      statusText.innerText = 'PROCESSING...';
-      
-      resultadoDiv.innerHTML = `
-        <div class="mono" style="text-align: left; width: 100%;">
-          <p>> Checking local cache...</p>
-          <p>> Extracting text...</p>
-          <p>> Searching for context (Tavily)...</p>
-          <p>> Classifying with AI (DeepSeek)...</p>
-          <p style="color: var(--blue); font-weight: bold; margin-top: 1rem;">[ POR FAVOR ESPERA, ESTO PUEDE TARDAR 30-60 SEGUNDOS ]</p>
-        </div>
-      `;
+      btn.innerText = "ANALIZANDO...";
 
       try {
         const res = await fetch('/api/analizar', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ texto })
+          body: JSON.stringify({ url: urlParam })
         });
         
         const data = await res.json();
         
-        if (data.error) {
-          resultadoDiv.innerHTML = `<p class="mono" style="color: var(--red); font-weight: bold;">> ERROR: ${data.error}</p>`;
-          statusText.innerText = 'ERROR';
-          return;
+        if (!res.ok) {
+          throw new Error(data.error || 'Error desconocido');
         }
         
-        const isCached = data.meta.metodo_extraccion === 'cache';
-
-        resultadoDiv.innerHTML = `
-          <div style="width: 100%; text-align: left;">
-            <div style="background: ${isCached ? 'var(--yellow)' : 'var(--blue)'}; color: ${isCached ? 'var(--black)' : 'var(--white)'}; padding: 1rem; font-family: monospace; font-weight: bold; margin-bottom: 2rem;">
-              ${isCached ? '⚡ RECUPERADO DE LA CACHÉ (0s)' : '✓ ANÁLISIS COMPLETADO'}
-            </div>
-            
-            <h2 style="font-size: 2rem; font-weight: 900; margin-bottom: 1rem; line-height: 1.1;">Nota lista.</h2>
-            <p style="font-size: 1.1rem; margin-bottom: 2rem;">
-              Se detectaron <strong>${data.ideas.length} ideas</strong> en la nota.<br/>
-              Método: <span class="mono" style="background: var(--bg); padding: 0.2rem 0.5rem; font-weight: bold;">${data.meta.metodo_extraccion}</span>
-            </p>
-
-            <a href="/nota/${data.id}" style="display: block; background: var(--black); color: var(--white); padding: 1.5rem; text-align: center; font-size: 1.2rem; font-weight: bold; text-decoration: none; text-transform: uppercase; font-family: monospace; margin-bottom: 2rem;">
-              VER NOTA RENDERIZADA →
-            </a>
-          </div>
-        `;
+        outputDiv.innerText = "> ANÁLISIS COMPLETADO:\n\n" + JSON.stringify(data.data, null, 2);
         
-        statusText.innerText = isCached ? 'CACHED' : 'COMPLETED';
-      } catch (e) {
-        resultadoDiv.innerHTML = `<p class="mono" style="color: var(--red); font-weight: bold;">> ERROR: Connection failed.</p>`;
-        statusText.innerText = 'ERROR';
-      } finally {
-        btn.innerText = 'EJECUTAR ANÁLISIS';
-        btn.disabled = false;
-      }
-    }
-
-    document.getElementById('btn-analizar')?.addEventListener('click', ejecutarAnalisis);
-
-    const urlParams = new URLSearchParams(window.location.search);
-    const urlParam = urlParams.get('url');
-    
-    if (urlParam) {
-      const input = document.getElementById('input-texto');
-      if (input) {
-        input.value = urlParam;
+        // Redirigir al home después de 3 segundos para ver el resultado
         setTimeout(() => {
-          ejecutarAnalisis();
-        }, 500);
+          window.location.href = '/';
+        }, 3000);
+
+      } catch (err) {
+        errorDiv.innerText = "> ERROR: " + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "EJECUTAR ANÁLISIS";
       }
-    }
+    });
   </script>
+
+  <style>
+    .dashboard-header { 
+      display: flex; 
+      justify-content: space-between; 
+      align-items: center; 
+      padding: 2rem 4rem; 
+      background: #ffffff;
+      border-bottom: 1px solid #eaeaea;
+      width: 100%;
+    }
+    .btn-volver { font-family: var(--fuente-tipo); font-weight: bold; text-decoration: none; color: #111; }
+    .brand-logo { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 2.2rem; font-weight: 900; display: flex; align-items: baseline; letter-spacing: -1px; }
+    .ds-letters { color: #ffffff; text-shadow: -1px -1px 1px rgba(0, 0, 0, 0.15), 1px 1px 1px rgba(255, 255, 255, 1); }
+    .ds-dot { color: #d32f2f; text-shadow: none; margin-left: 1px; }
+
+    .terminal-container { padding: 4rem 2rem; max-width: 1200px; margin: 0 auto; }
+    .terminal-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3rem; margin-bottom: 3rem; }
+    .col h3 { font-family: var(--fuente-tipo); font-size: 0.9rem; text-transform: uppercase; border-bottom: 2px solid #111; padding-bottom: 0.5rem; margin-bottom: 1.5rem; }
+    .url-text { font-family: var(--fuente-tipo); word-break: break-all; color: #444; font-size: 1.1rem; line-height: 1.6; }
+    .output-stream, .error-stream { font-family: var(--fuente-tipo); font-size: 1rem; white-space: pre-wrap; color: #333; }
+    .error-stream { color: #d32f2f; font-weight: bold; }
+    
+    .actions { display: flex; justify-content: flex-start; }
+    .btn-ejecutar { padding: 1rem 2rem; background: #eee; border: 1px solid #ccc; cursor: pointer; font-family: var(--fuente-tipo); font-size: 1.1rem; font-weight: bold; transition: background 0.2s; }
+    .btn-ejecutar:hover { background: #ddd; }
+    .btn-ejecutar:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    @media (max-width: 768px) {
+      .terminal-grid { grid-template-columns: 1fr; gap: 2rem; }
+    }
+  </style>
 </Base>
