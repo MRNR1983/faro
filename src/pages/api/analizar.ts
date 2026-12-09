@@ -1,62 +1,55 @@
 import type { APIRoute } from 'astro';
-import { extraerTextoDeUrl } from '../../../scripts/scraper';
-import { procesarNotaCompleta } from '../../../scripts/pipeline';
-import { loadTodasLasNotas } from '../../lib/data';
 
 export const prerender = false;
 
 export const POST: APIRoute = async ({ request }) => {
   try {
-    const body = await request.json();
-    let input = body.texto;
+    const { url } = await request.json();
+    if (!url) return new Response(JSON.stringify({ error: 'Falta URL' }), { status: 400 });
 
-    if (!input) return new Response(JSON.stringify({ error: 'No hay texto' }), { status: 400 });
+    // 1. Buscar evidencia en Tavily
+    const tavilyRes = await fetch('https://api.tavily.com/search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        api_key: import.meta.env.TAVILY_API_KEY,
+        query: `Verificar noticia: ${url}`,
+        search_depth: "advanced",
+        include_raw_content: false
+      })
+    });
+    const tavilyData = await tavilyRes.json();
+    const contexto = tavilyData.results.map((r: any) => `${r.title}: ${r.content}`).join('\n\n');
 
-    // --- NORMALIZADOR DE URLS ---
-    // Si parece un link (tiene un punto) pero no empieza con http, le ponemos https://
-    if (!input.startsWith('http://') && !input.startsWith('https://') && input.includes('.') && !input.includes(' ')) {
-      input = 'https://' + input;
-    }
+    // 2. Clasificar con DeepSeek API
+    const dsRes = await fetch('https://api.deepseek.com/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${import.meta.env.DEEPSEEK_API_KEY}`
+      },
+      body: JSON.stringify({
+        model: "deepseek-chat",
+        response_format: { type: "json_object" },
+        messages: [
+          { 
+            role: "system", 
+            content: "Eres un verificador de hechos. Analiza el texto y devuelve un JSON con: 'resumen' (string), 'ideas' (array de objetos con 'enunciado', 'estado_evidencia' ('CON EVIDENCIA A FAVOR', 'EN CONTRA' o 'SIN EVIDENCIA'), 'explicacion' y 'fuentes' (array de urls))." 
+          },
+          { 
+            role: "user", 
+            content: `URL original: ${url}\n\nEvidencia encontrada:\n${contexto}` 
+          }
+        ]
+      })
+    });
 
-    // 1. CACHÉ
-    const notasExistentes = loadTodasLasNotas();
-    const notaGuardada = notasExistentes.find(n => n.url === input);
+    const dsData = await dsRes.json();
+    const resultado = JSON.parse(dsData.choices[0].message.content);
 
-    if (notaGuardada) {
-      console.log('⚡ Nota recuperada desde la caché local.');
-      return new Response(JSON.stringify({ ...notaGuardada, meta: { metodo_extraccion: 'cache' } }), { status: 200 });
-    }
-
-    // 2. PROCESAR NUEVA
-    let contenidoALeer = input;
-    let metodoExtraccion = 'texto_directo';
-
-    if (input.startsWith('http')) {
-      try {
-        const result = await extraerTextoDeUrl(input);
-        contenidoALeer = result.texto;
-        metodoExtraccion = result.metodo;
-      } catch (e: any) {
-        return new Response(JSON.stringify({ error: `Fallo del Scraper: ${e.message}` }), { status: 500 });
-      }
-    }
-
-    if (!contenidoALeer || contenidoALeer.length < 200) {
-       return new Response(JSON.stringify({ error: 'El texto extraído es muy corto. Posible Paywall o bloqueo de la página.' }), { status: 500 });
-    }
-
-    console.log(`🧠 Texto obtenido (${contenidoALeer.length} chars). Procesando...`);
-    
-    const documento = await procesarNotaCompleta(contenidoALeer, input);
-
-    if (!documento) {
-      return new Response(JSON.stringify({ error: 'DeepSeek falló o el JSON era irreparable.' }), { status: 500 });
-    }
-
-    return new Response(JSON.stringify({ ...documento, meta: { metodo_extraccion: metodoExtraccion } }), { status: 200 });
+    return new Response(JSON.stringify({ success: true, data: resultado }), { status: 200 });
 
   } catch (error: any) {
-    console.error('❌ Error fatal:', error);
-    return new Response(JSON.stringify({ error: `Error interno: ${error.message}` }), { status: 500 });
+    return new Response(JSON.stringify({ error: error.message }), { status: 500 });
   }
 };
