@@ -95,7 +95,6 @@ const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e
     const urlInput = document.getElementById('url-input');
     const consola = document.getElementById('consola');
 
-    // FLUJO DE ANÁLISIS
     btnAnalizar?.addEventListener('click', async () => {
       const url = urlInput?.value.trim();
       if (!url) { alert('Por favor, pega un link válido.'); return; }
@@ -141,7 +140,6 @@ const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e
       }
     });
 
-    // CARGAR NOTAS LOCALES Y CONECTAR TEMAS/FIGURAS
     document.addEventListener('DOMContentLoaded', () => {
       const localNotes = JSON.parse(localStorage.getItem('faro_local_notes') || '[]');
       const grid = document.getElementById('grid-notas');
@@ -150,19 +148,15 @@ const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e
       const modalResumen = document.getElementById('modal-resumen');
       const modalIdeas = document.getElementById('modal-ideas');
       
-      // Modal logic
       document.getElementById('btn-cerrar-modal')?.addEventListener('click', () => modal?.classList.remove('active'));
       modal?.addEventListener('click', (e) => { if (e.target === modal) modal?.classList.remove('active'); });
       
       if (localNotes.length > 0 && grid) {
-        // Actualizar contador
         const match = header?.innerText.match(/\[(\d+)\]/);
         if (match && header) header.innerText = `01 / ARCHIVO DE VERIFICACIONES [${parseInt(match[1]) + localNotes.length}]`;
 
-        // Actualizar TEMAS y FIGURAS dinámicamente
         const listaTemas = document.getElementById('lista-temas');
         const listaFiguras = document.getElementById('lista-figuras');
-        
         const nuevosTemas = new Set();
         const nuevasFiguras = new Set();
         
@@ -170,13 +164,12 @@ const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e
            if(n.tema_principal) nuevosTemas.add(n.tema_principal);
            if(n.figuras && Array.isArray(n.figuras)) n.figuras.forEach((f: string) => nuevasFiguras.add(f));
 
-           // Renderizar Tarjeta (con clase 'tarjeta-local' para arreglar el CSS)
            const conEv = n.ideas.filter((i: any) => i.estado_evidencia?.includes('A FAVOR')).length;
            const sinEv = n.ideas.filter((i: any) => i.estado_evidencia?.includes('CONTRA') || i.estado_evidencia?.includes('SIN EVIDENCIA')).length;
 
            const card = document.createElement('a');
            card.href = '#';
-           card.className = 'tarjeta tarjeta-local'; // Agregamos clase especial
+           card.className = 'tarjeta tarjeta-local';
            card.onclick = (e) => {
                e.preventDefault();
                if(modalResumen) modalResumen.innerText = n.resumen;
@@ -205,7 +198,6 @@ const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e
            grid.prepend(card);
         });
 
-        // Inyectar nuevos temas a la lista
         if (listaTemas) {
             nuevosTemas.forEach((tema: any) => {
                 const li = document.createElement('li');
@@ -213,7 +205,6 @@ const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e
                 listaTemas.prepend(li);
             });
         }
-        // Inyectar nuevas figuras a la lista
         if (listaFiguras) {
             nuevasFiguras.forEach((fig: any) => {
                 const li = document.createElement('li');
@@ -226,12 +217,16 @@ const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e
   </script>
 
   <style>
-    .dashboard-header { display: flex; justify-content: space-between; align-items: center; padding: 2rem 4rem; background: #ffffff; border-bottom: 1px solid #eaeaea; width: 100%; }
+    /* QUITAMOS BORDES Y FONDOS EXTRA */
+    .dashboard-header { display: flex; justify-content: space-between; align-items: center; padding: 2rem 4rem; background: transparent; border-bottom: none; width: 100%; }
+    
     .brand-dot { width: 16px; height: 16px; background-color: #d32f2f; border-radius: 50%; box-shadow: inset -1px -1px 2px rgba(0,0,0,0.2); }
     .brand-logo { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 2.2rem; font-weight: 900; display: flex; align-items: baseline; letter-spacing: -1px; }
     .ds-letters { color: #ffffff; text-shadow: -1px -1px 1px rgba(0, 0, 0, 0.15), 1px 1px 1px rgba(255, 255, 255, 1); }
     .ds-dot { color: #d32f2f; text-shadow: none; margin-left: 1px; }
-    .ingesta-box { padding: 6rem 2rem; text-align: center; background: #ffffff; }
+
+    /* INGESTA SIN FONDO PROPIO */
+    .ingesta-box { padding: 4rem 2rem 6rem 2rem; text-align: center; background: transparent; }
     .ingesta-box h2 { font-family: var(--fuente-vintage); font-size: clamp(2rem, 4vw, 3rem); margin: 0 0 1rem 0; font-weight: normal; letter-spacing: 1px; }
     .subtitle { color: #666; margin-bottom: 3rem; font-size: 1.1rem; }
     .input-container { display: flex; max-width: 700px; margin: 0 auto; border-bottom: 2px solid #111; }
@@ -240,13 +235,14 @@ const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e
     
     .consola { max-width: 700px; margin: 2rem auto 0 auto; background: #111; color: #0f0; font-family: var(--fuente-tipo); padding: 1.5rem; border-radius: 4px; text-align: left; font-size: 0.9rem; line-height: 1.5; }
 
+    /* EL ARCHIVO MANTIENE SU FONDO SUAVE PARA DESTACAR */
     .archivo-box { padding: 5rem 2rem; background: #fafafa; border-top: 1px solid #eaeaea; border-bottom: 1px solid #eaeaea; }
     .archivo-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 3rem; max-width: 1200px; margin: 0 auto 3rem auto; }
     .archivo-header h2 { font-family: var(--fuente-vintage); font-size: 1.5rem; margin: 0; font-weight: normal; }
     .buscador { padding: 0.8rem 1rem; border: 1px solid #ccc; font-family: var(--fuente-tipo); width: 300px; outline: none; background: #fff; border-radius: 4px; }
+    
     .grid-notas { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 2rem; max-width: 1200px; margin: 0 auto; align-items: start; }
     
-    /* ARREGLO DEL TEXTO AZUL */
     .tarjeta, .tarjeta:visited { display: flex; flex-direction: column; background: #ffffff; border: 1px solid #eaeaea; border-radius: 6px; transition: transform 0.2s, box-shadow 0.2s; cursor: pointer; text-decoration: none; color: inherit; }
     .tarjeta:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.04); }
     
@@ -260,6 +256,7 @@ const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e
     .st-verde { color: #2e7d32; margin-right: 1rem; }
     .st-rojo { color: #d32f2f; }
     .btn-leer { font-weight: bold; text-decoration: underline; text-underline-offset: 4px; color: #111; }
+    
     .grid-contexto { display: grid; grid-template-columns: 1fr 1fr; max-width: 1200px; margin: 0 auto; padding: 5rem 2rem; gap: 4rem; }
     .panel-temas h2, .panel-figuras h2 { font-family: var(--fuente-vintage); font-size: 1.5rem; margin: 0 0 2rem 0; font-weight: normal; border-bottom: 1px solid #111; padding-bottom: 0.5rem; display: inline-block; }
     .grid-contexto ul { list-style: none; padding: 0; margin: 0; }
