@@ -2,16 +2,14 @@
 import Base from '../../layouts/Base.astro';
 import { loadNota, fechaHumana } from '../../lib/data';
 
-// Eliminamos getStaticPaths porque estamos en modo servidor (SSR)
+export const prerender = false; // IMPORTANTE: Permite SSR en Vercel
+
 const { id } = Astro.params;
 const isLocal = id.startsWith('local-');
-// Si es local, no intentamos leerla del servidor
 const nota = isLocal ? null : loadNota(id as string);
 
 if (!isLocal && !nota) return Astro.redirect('/404');
 
-// Si es una nota del servidor, calculamos datos aquí.
-// Si es local, el script de JS lo hará en el navegador.
 const conEv = nota ? nota.ideas.filter((i: any) => i.estado_evidencia && i.estado_evidencia.includes('A FAVOR')).length : 0;
 const sinEv = nota ? nota.ideas.filter((i: any) => i.estado_evidencia && (i.estado_evidencia.includes('EN CONTRA') || i.estado_evidencia.includes('SIN EVIDENCIA'))).length : 0;
 const total = (conEv + sinEv) || 1;
@@ -24,9 +22,15 @@ const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e
 <Base title="Faro // Análisis">
   <header class="dashboard-header">
     <a href="/" class="btn-volver" style="font-family: var(--fuente-sans); font-weight: 600;">← VOLVER AL INICIO</a>
-    <div class="header-brand" style="justify-content: space-between; width: 100%;">
-      <svg class="faro-logo-svg" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><circle cx="20" cy="20" r="8" fill="#111" /><polygon points="26,15 40,2 40,38 26,25" fill="url(#beam-grad)" /><defs><linearGradient id="beam-grad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="rgba(17,17,17,0.2)" /><stop offset="100%" stop-color="rgba(17,17,17,0)" /></linearGradient></defs></svg>
-      <div class="brand-logo" style="font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 2.2rem; font-weight: 900; letter-spacing: -1px; display: flex; align-items: baseline;"><span style="color: #fff; text-shadow: -1px -1px 1px rgba(255,255,255,1), 1px 1px 1px rgba(0,0,0,0.25);">DS</span><span style="color: #d32f2f;">.</span></div>
+    <div class="header-brand">
+      <svg class="faro-logo-svg" width="35" height="35" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="20" r="6" fill="#111" />
+        <polygon points="18,16 40,2 40,38 18,24" fill="url(#beam-grad)" />
+        <defs><linearGradient id="beam-grad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="rgba(17,17,17,0.2)" /><stop offset="100%" stop-color="rgba(17,17,17,0)" /></linearGradient></defs>
+      </svg>
+      <div class="brand-logo" style="font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 2.2rem; font-weight: 900; letter-spacing: -1px; display: flex; align-items: baseline;">
+        <span style="color: #fff; text-shadow: -1px -1px 1px rgba(255,255,255,1), 1px 1px 1px rgba(0,0,0,0.25);">DS</span><span style="color: #d32f2f;">.</span>
+      </div>
     </div>
   </header>
 
@@ -75,7 +79,6 @@ const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e
     </div>
   </main>
 
-  <!-- Script para cargar notas locales desde el navegador -->
   <script define:vars={{ id, isLocal }}>
     if (isLocal) {
       document.addEventListener('DOMContentLoaded', () => {

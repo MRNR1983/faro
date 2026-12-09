@@ -10,11 +10,9 @@ const { title = "Faro // Inteligencia Ciudadana" } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <link rel="icon" href="/logo-disrupthings.png" />
-    
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Merriweather:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
-    
     <style>
       :root {
         --negro: #111111;
@@ -39,8 +37,10 @@ const { title = "Faro // Inteligencia Ciudadana" } = Astro.props;
       .dashboard-header { display: flex; justify-content: space-between; align-items: center; padding: 2rem 4rem; background: transparent; border-bottom: 1px solid #eaeaea; width: 100%; }
       @media (max-width: 768px) { .dashboard-header { padding: 1.5rem 2rem; } }
       
-      .header-brand { display: flex; align-items: center; gap: 12px; cursor: default; }
-      .faro-logo-svg { height: 28px; width: auto; display: block; }
+      .header-brand { display: flex; justify-content: space-between; align-items: center; width: 100%; cursor: default; }
+      
+      /* TAMAÑO FIJO PARA EL SVG (Evita que se haga gigante) */
+      .faro-logo-svg { width: 35px; height: 35px; flex-shrink: 0; display: block; }
     </style>
   </head>
   <body>

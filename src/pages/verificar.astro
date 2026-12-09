@@ -5,9 +5,15 @@ export const prerender = false;
 <Base title="Faro // Extraer y Verificar">
   <header class="dashboard-header">
     <a href="/" class="btn-volver" style="font-family: var(--fuente-sans); font-weight: 600;">← VOLVER AL INICIO</a>
-    <div class="header-brand" style="justify-content: space-between; width: 100%;">
-      <svg class="faro-logo-svg" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><circle cx="20" cy="20" r="8" fill="#111" /><polygon points="26,15 40,2 40,38 26,25" fill="url(#beam-grad)" /><defs><linearGradient id="beam-grad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="rgba(17,17,17,0.2)" /><stop offset="100%" stop-color="rgba(17,17,17,0)" /></linearGradient></defs></svg>
-      <div class="brand-logo" style="font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 2.2rem; font-weight: 900; letter-spacing: -1px; display: flex; align-items: baseline;"><span style="color: #fff; text-shadow: -1px -1px 1px rgba(255,255,255,1), 1px 1px 1px rgba(0,0,0,0.25);">DS</span><span style="color: #d32f2f;">.</span></div>
+    <div class="header-brand">
+      <svg class="faro-logo-svg" width="35" height="35" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="20" r="6" fill="#111" />
+        <polygon points="18,16 40,2 40,38 18,24" fill="url(#beam-grad)" />
+        <defs><linearGradient id="beam-grad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="rgba(17,17,17,0.2)" /><stop offset="100%" stop-color="rgba(17,17,17,0)" /></linearGradient></defs>
+      </svg>
+      <div class="brand-logo" style="font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 2.2rem; font-weight: 900; letter-spacing: -1px; display: flex; align-items: baseline;">
+        <span style="color: #fff; text-shadow: -1px -1px 1px rgba(255,255,255,1), 1px 1px 1px rgba(0,0,0,0.25);">DS</span><span style="color: #d32f2f;">.</span>
+      </div>
     </div>
   </header>
 
@@ -59,7 +65,6 @@ export const prerender = false;
       datosExtraidos.afirmaciones.forEach((afirmacion, index) => {
         const label = document.createElement('label');
         label.className = 'checkbox-item';
-        // Checkbox a la izquierda, texto a la derecha
         label.innerHTML = `<input type="checkbox" class="chk" value="${index}" checked><span class="custom-check"></span><p>${afirmacion}</p>`;
         lista.appendChild(label);
       });
@@ -95,16 +100,12 @@ export const prerender = false;
   </script>
 
   <style>
-    .dashboard-header { display: flex; justify-content: space-between; align-items: center; padding: 2rem 4rem; background: transparent; border-bottom: 1px solid #eaeaea; width: 100%; flex-wrap: wrap; gap: 1rem; }
-    @media (max-width: 768px) { .dashboard-header { padding: 1.5rem 2rem; flex-direction: column; align-items: flex-start; } }
-    
+    .btn-volver { font-family: var(--fuente-sans); font-weight: 600; }
     .verificar-container { max-width: 800px; margin: 0 auto; padding: 4rem 2rem; }
     .titulo-seccion { font-family: var(--fuente-periodico); font-size: 2rem; margin: 0 0 1rem 0; font-weight: 900; text-align: center; color: #111; }
     .subtitulo-seccion { color: #666; text-align: center; margin-bottom: 3rem; font-family: var(--fuente-sans); }
     #loader-text { font-family: var(--fuente-periodico); text-align: center; color: #111; }
-    
     .terminal-box { background: #111; color: #0f0; font-family: var(--fuente-mono); padding: 1.5rem; border-radius: 4px; font-size: 0.9rem; line-height: 1.5; margin-bottom: 2rem; }
-
     .checkbox-list { display: flex; flex-direction: column; gap: 1rem; margin-bottom: 3rem; }
     .checkbox-item { display: flex; align-items: flex-start; gap: 1rem; background: #fafafa; border: 1px solid #eaeaea; padding: 1.5rem; border-radius: 6px; cursor: pointer; }
     .checkbox-item input { display: none; }
@@ -112,7 +113,6 @@ export const prerender = false;
     .checkbox-item input:checked + .custom-check { background: #111; }
     .checkbox-item input:checked + .custom-check::after { content: ''; width: 6px; height: 10px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); margin-bottom: 2px; }
     .checkbox-item p { font-family: var(--fuente-sans); font-size: 1.1rem; margin: 0; line-height: 1.5; color: #111; }
-
     .btn-verificar { display: block; width: 100%; padding: 1.2rem; background: #111; color: #fff; border: none; font-family: var(--fuente-mono); font-size: 1.1rem; font-weight: bold; cursor: pointer; }
   </style>
 </Base>
