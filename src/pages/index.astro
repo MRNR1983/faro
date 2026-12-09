@@ -6,7 +6,7 @@ const temas = loadTemas();
 const figuras = loadFiguras();
 const notas = loadTodasLasNotas().sort((a, b) => b.fecha.localeCompare(a.fecha));
 const glosario = loadGlosarioFuentes();
-const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e) { return 'fuente-local'; } };
+const notasData = JSON.stringify(notas);
 ---
 
 <Base title="Faro // Centro de Inteligencia">
@@ -33,35 +33,7 @@ const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e
       <h2 id="contador-notas">01 / ARCHIVO DE VERIFICACIONES [{notas.length}]</h2>
       <input type="text" id="buscador-notas" placeholder="Buscar por tema o figura..." class="buscador" />
     </div>
-
-    <div class="grid-notas" id="grid-notas">
-      {notas.map(n => {
-        const conEv = n.ideas.filter(i => i.estado_evidencia && i.estado_evidencia.includes('A FAVOR')).length;
-        const sinEv = n.ideas.filter(i => i.estado_evidencia && (i.estado_evidencia.includes('EN CONTRA') || i.estado_evidencia.includes('SIN EVIDENCIA'))).length;
-        const resumenTexto = typeof n.resumen === 'string' ? n.resumen : (n.resumen?.es || 'Sin resumen generado.');
-        const total = (conEv + sinEv) || 1;
-        const pctVerde = (conEv / total) * 100;
-        const pctRojo = (sinEv / total) * 100;
-
-        return (
-          <a href={`/nota/${n.id}`} class="tarjeta" data-search={`${resumenTexto} ${n.id}`.toLowerCase()}>
-            <div class="t-header">
-              <span class="fecha">{fechaHumana(n.fecha)}</span>
-              <span class="fuente">{getHost(n.url)} ↗</span>
-            </div>
-            <div class="t-cuerpo"><p class="resumen">{resumenTexto.slice(0, 140)}...</p></div>
-            <div class="t-barra">
-              {conEv > 0 && <div class="b-verde" style={`width: ${pctVerde}%`}></div>}
-              {sinEv > 0 && <div class="b-rojo" style={`width: ${pctRojo}%`}></div>}
-            </div>
-            <div class="t-footer">
-              <div class="stats"><span class="st-verde">✓ {conEv} FAVOR</span><span class="st-rojo">✗ {sinEv} CONTRA</span></div>
-              <span class="btn-leer">VER →</span>
-            </div>
-          </a>
-        );
-      })}
-    </div>
+    <div class="grid-notas" id="grid-notas"></div>
   </section>
 
   <section class="grid-contexto">
@@ -79,7 +51,6 @@ const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e
     </div>
   </section>
 
-  <!-- MODAL MINIMALISTA -->
   <div id="modal-detalle" class="modal-overlay">
     <div class="modal-content">
       <button id="btn-cerrar-modal" class="modal-close">×</button>
@@ -90,14 +61,26 @@ const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e
     </div>
   </div>
 
-  <script>
+  <script define:vars={{ notasData }}>
     const btnAnalizar = document.getElementById('btn-analizar');
     const urlInput = document.getElementById('url-input');
     const consola = document.getElementById('consola');
+    const serverNotes = JSON.parse(notasData);
+
+    const getHost = (url) => { try { return new URL(url).hostname; } catch(e) { return 'fuente-local'; } };
 
     btnAnalizar?.addEventListener('click', async () => {
       const url = urlInput?.value.trim();
       if (!url) { alert('Por favor, pega un link válido.'); return; }
+
+      // Revisar duplicados (en servidor o locales)
+      const localNotes = JSON.parse(localStorage.getItem('faro_local_notes') || '[]');
+      const isDuplicate = localNotes.some(n => n.url === url) || serverNotes.some(n => n.url === url);
+      
+      if (isDuplicate) {
+        const proceed = confirm("⚠️ Esta nota ya está en el archivo.\n\n¿Quieres procesarla de nuevo para comparar los resultados?\n\n(Si aceptas, la nueva nota aparecerá arriba y podrás comparar ambas).");
+        if (!proceed) return;
+      }
 
       consola.style.display = 'block';
       consola.innerHTML = '> Iniciando conexión...<br>> Consultando Tavily...';
@@ -126,7 +109,6 @@ const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e
           figuras: data.data.figuras || []
         };
         
-        const localNotes = JSON.parse(localStorage.getItem('faro_local_notes') || '[]');
         localNotes.push(newNote);
         localStorage.setItem('faro_local_notes', JSON.stringify(localNotes));
 
@@ -150,102 +132,114 @@ const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e
       
       document.getElementById('btn-cerrar-modal')?.addEventListener('click', () => modal?.classList.remove('active'));
       modal?.addEventListener('click', (e) => { if (e.target === modal) modal?.classList.remove('active'); });
+
+      // Unificar, ordenar y renderizar
+      const allNotes = [...localNotes, ...serverNotes].sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
       
-      if (localNotes.length > 0 && grid) {
-        const match = header?.innerText.match(/\[(\d+)\]/);
-        if (match && header) header.innerText = `01 / ARCHIVO DE VERIFICACIONES [${parseInt(match[1]) + localNotes.length}]`;
+      if (header) header.innerText = `01 / ARCHIVO DE VERIFICACIONES [${allNotes.length}]`;
 
-        const listaTemas = document.getElementById('lista-temas');
-        const listaFiguras = document.getElementById('lista-figuras');
-        const nuevosTemas = new Set();
-        const nuevasFiguras = new Set();
-        
-        localNotes.reverse().forEach((n: any) => {
-           if(n.tema_principal) nuevosTemas.add(n.tema_principal);
-           if(n.figuras && Array.isArray(n.figuras)) n.figuras.forEach((f: string) => nuevasFiguras.add(f));
+      const listaTemas = document.getElementById('lista-temas');
+      const listaFiguras = document.getElementById('lista-figuras');
+      const nuevosTemas = new Set();
+      const nuevasFiguras = new Set();
 
-           const conEv = n.ideas.filter((i: any) => i.estado_evidencia?.includes('A FAVOR')).length;
-           const sinEv = n.ideas.filter((i: any) => i.estado_evidencia?.includes('CONTRA') || i.estado_evidencia?.includes('SIN EVIDENCIA')).length;
+      grid.innerHTML = ''; // Limpiar el grid
 
-           const card = document.createElement('a');
-           card.href = '#';
-           card.className = 'tarjeta tarjeta-local';
-           card.onclick = (e) => {
-               e.preventDefault();
-               if(modalResumen) modalResumen.innerText = n.resumen;
-               if(modalIdeas) {
-                 modalIdeas.innerHTML = n.ideas.map((i: any) => `
-                    <div class="modal-idea-item">
-                      <span class="idea-status ${i.estado_evidencia?.includes('FAVOR') ? 'verde' : 'rojo'}">${i.estado_evidencia?.includes('FAVOR') ? '✓' : '✗'}</span>
-                      <p><strong>${i.enunciado}</strong><br><span class="idea-exp">${i.explicacion || ''}</span></p>
-                    </div>
-                 `).join('');
-               }
-               modal?.classList.add('active');
-           };
-           
-           card.innerHTML = `
-              <div class="t-header">
-                <span class="fecha">${new Date(n.fecha).toLocaleDateString()}</span>
-                <span class="fuente" style="color:#d32f2f; font-weight:bold;">LOCAL ↗</span>
-              </div>
-              <div class="t-cuerpo"><p class="resumen">${n.resumen.slice(0, 140)}...</p></div>
-              <div class="t-footer">
-                 <div class="stats"><span class="st-verde">✓ ${conEv} FAVOR</span><span class="st-rojo">✗ ${sinEv} CONTRA</span></div>
-                 <span class="btn-leer">VER →</span>
-              </div>
-           `;
-           grid.prepend(card);
+      allNotes.forEach((n) => {
+         if(n.tema_principal) nuevosTemas.add(n.tema_principal);
+         if(n.figuras && Array.isArray(n.figuras)) n.figuras.forEach((f) => nuevasFiguras.add(f));
+
+         const conEv = n.ideas.filter((i) => i.estado_evidencia?.includes('A FAVOR')).length;
+         const sinEv = n.ideas.filter((i) => i.estado_evidencia?.includes('CONTRA') || i.estado_evidencia?.includes('SIN EVIDENCIA')).length;
+         const total = (conEv + sinEv) || 1;
+         const pctVerde = (conEv / total) * 100;
+         const pctRojo = (sinEv / total) * 100;
+         const resumenTexto = typeof n.resumen === 'string' ? n.resumen : (n.resumen?.es || 'Sin resumen generado.');
+
+         const card = document.createElement('a');
+         card.href = '#';
+         card.className = 'tarjeta';
+         card.dataset.search = `${resumenTexto} ${n.id}`.toLowerCase();
+
+         card.onclick = (e) => {
+             e.preventDefault();
+             if(modalResumen) modalResumen.innerText = resumenTexto;
+             if(modalIdeas) {
+               modalIdeas.innerHTML = n.ideas.map((i) => `
+                  <div class="modal-idea-item">
+                    <span class="idea-status ${i.estado_evidencia?.includes('FAVOR') ? 'verde' : 'rojo'}">${i.estado_evidencia?.includes('FAVOR') ? '✓' : '✗'}</span>
+                    <p><strong>${i.enunciado}</strong><br><span class="idea-exp">${i.explicacion || ''}</span></p>
+                  </div>
+               `).join('');
+             }
+             modal?.classList.add('active');
+         };
+         
+         card.innerHTML = `
+            <div class="t-header">
+              <span class="fecha">${new Date(n.fecha).toLocaleDateString()}</span>
+              <span class="fuente">${getHost(n.url)} ↗</span>
+            </div>
+            <div class="t-cuerpo"><p class="resumen">${resumenTexto.slice(0, 140)}...</p></div>
+            <div class="t-barra">
+              ${conEv > 0 ? `<div class="b-verde" style="width: ${pctVerde}%"></div>` : ''}
+              ${sinEv > 0 ? `<div class="b-rojo" style="width: ${pctRojo}%"></div>` : ''}
+            </div>
+            <div class="t-footer">
+               <div class="stats"><span class="st-verde">✓ ${conEv} FAVOR</span><span class="st-rojo">✗ ${sinEv} CONTRA</span></div>
+               <span class="btn-leer">VER →</span>
+            </div>
+         `;
+         grid.appendChild(card);
+      });
+
+      // Buscador
+      document.getElementById('buscador-notas')?.addEventListener('input', function(e) {
+        const term = e.target.value.toLowerCase();
+        document.querySelectorAll('.tarjeta').forEach((card) => {
+          const text = card.dataset.search || '';
+          card.style.display = text.includes(term) ? 'flex' : 'none';
         });
+      });
 
-        if (listaTemas) {
-            nuevosTemas.forEach((tema: any) => {
-                const li = document.createElement('li');
-                li.innerHTML = `<a href="#">${tema} <span class="arrow">→</span></a>`;
-                listaTemas.prepend(li);
-            });
-        }
-        if (listaFiguras) {
-            nuevasFiguras.forEach((fig: any) => {
-                const li = document.createElement('li');
-                li.innerHTML = `<a href="#">${fig} <span class="badge">[LOCAL]</span></a>`;
-                listaFiguras.prepend(li);
-            });
-        }
+      // Inyectar temas y figuras
+      if (listaTemas) {
+          nuevosTemas.forEach((tema) => {
+              const li = document.createElement('li');
+              li.innerHTML = `<a href="#">${tema} <span class="arrow">→</span></a>`;
+              listaTemas.prepend(li);
+          });
+      }
+      if (listaFiguras) {
+          nuevasFiguras.forEach((fig) => {
+              const li = document.createElement('li');
+              li.innerHTML = `<a href="#">${fig} <span class="badge">[LOCAL]</span></a>`;
+              listaFiguras.prepend(li);
+          });
       }
     });
   </script>
 
   <style>
-    /* QUITAMOS BORDES Y FONDOS EXTRA */
     .dashboard-header { display: flex; justify-content: space-between; align-items: center; padding: 2rem 4rem; background: transparent; border-bottom: none; width: 100%; }
-    
     .brand-dot { width: 16px; height: 16px; background-color: #d32f2f; border-radius: 50%; box-shadow: inset -1px -1px 2px rgba(0,0,0,0.2); }
     .brand-logo { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 2.2rem; font-weight: 900; display: flex; align-items: baseline; letter-spacing: -1px; }
     .ds-letters { color: #ffffff; text-shadow: -1px -1px 1px rgba(0, 0, 0, 0.15), 1px 1px 1px rgba(255, 255, 255, 1); }
     .ds-dot { color: #d32f2f; text-shadow: none; margin-left: 1px; }
-
-    /* INGESTA SIN FONDO PROPIO */
     .ingesta-box { padding: 4rem 2rem 6rem 2rem; text-align: center; background: transparent; }
     .ingesta-box h2 { font-family: var(--fuente-vintage); font-size: clamp(2rem, 4vw, 3rem); margin: 0 0 1rem 0; font-weight: normal; letter-spacing: 1px; }
     .subtitle { color: #666; margin-bottom: 3rem; font-size: 1.1rem; }
     .input-container { display: flex; max-width: 700px; margin: 0 auto; border-bottom: 2px solid #111; }
     .input-container input { flex: 1; padding: 1rem; font-size: 1.1rem; border: none; outline: none; font-family: var(--fuente-tipo); background: transparent; }
     .input-container button { padding: 1rem 2rem; background: #111; color: #fff; border: none; font-family: var(--fuente-tipo); font-weight: bold; cursor: pointer; transition: opacity 0.2s; }
-    
     .consola { max-width: 700px; margin: 2rem auto 0 auto; background: #111; color: #0f0; font-family: var(--fuente-tipo); padding: 1.5rem; border-radius: 4px; text-align: left; font-size: 0.9rem; line-height: 1.5; }
-
-    /* EL ARCHIVO MANTIENE SU FONDO SUAVE PARA DESTACAR */
     .archivo-box { padding: 5rem 2rem; background: #fafafa; border-top: 1px solid #eaeaea; border-bottom: 1px solid #eaeaea; }
     .archivo-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 3rem; max-width: 1200px; margin: 0 auto 3rem auto; }
     .archivo-header h2 { font-family: var(--fuente-vintage); font-size: 1.5rem; margin: 0; font-weight: normal; }
     .buscador { padding: 0.8rem 1rem; border: 1px solid #ccc; font-family: var(--fuente-tipo); width: 300px; outline: none; background: #fff; border-radius: 4px; }
-    
     .grid-notas { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 2rem; max-width: 1200px; margin: 0 auto; align-items: start; }
-    
     .tarjeta, .tarjeta:visited { display: flex; flex-direction: column; background: #ffffff; border: 1px solid #eaeaea; border-radius: 6px; transition: transform 0.2s, box-shadow 0.2s; cursor: pointer; text-decoration: none; color: inherit; }
     .tarjeta:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.04); }
-    
     .t-header { padding: 1rem 1.5rem; border-bottom: 1px solid #eaeaea; display: flex; justify-content: space-between; font-size: 0.85rem; color: #666; text-transform: uppercase; letter-spacing: 1px; }
     .t-cuerpo { padding: 1.5rem; flex-grow: 1; }
     .resumen { font-size: 1.1rem; line-height: 1.6; margin: 0; color: #333; }
@@ -256,7 +250,6 @@ const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e
     .st-verde { color: #2e7d32; margin-right: 1rem; }
     .st-rojo { color: #d32f2f; }
     .btn-leer { font-weight: bold; text-decoration: underline; text-underline-offset: 4px; color: #111; }
-    
     .grid-contexto { display: grid; grid-template-columns: 1fr 1fr; max-width: 1200px; margin: 0 auto; padding: 5rem 2rem; gap: 4rem; }
     .panel-temas h2, .panel-figuras h2 { font-family: var(--fuente-vintage); font-size: 1.5rem; margin: 0 0 2rem 0; font-weight: normal; border-bottom: 1px solid #111; padding-bottom: 0.5rem; display: inline-block; }
     .grid-contexto ul { list-style: none; padding: 0; margin: 0; }
@@ -264,8 +257,6 @@ const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e
     .grid-contexto a { display: flex; justify-content: space-between; padding: 1.2rem 0; font-weight: bold; text-transform: uppercase; transition: padding-left 0.2s; text-decoration: none; color: #111; }
     .arrow { color: #d32f2f; }
     .badge { color: #888; font-size: 0.8rem; }
-
-    /* MODAL MINIMALISTA */
     .modal-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(4px); display: flex; justify-content: center; align-items: center; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; z-index: 1000; padding: 2rem; }
     .modal-overlay.active { opacity: 1; pointer-events: all; }
     .modal-content { background: #fff; border: 1px solid #111; border-radius: 4px; max-width: 700px; width: 100%; max-height: 80vh; overflow-y: auto; padding: 3rem; position: relative; box-shadow: 0 20px 40px rgba(0,0,0,0.1); transform: translateY(20px); transition: transform 0.3s ease; }

@@ -9,7 +9,7 @@ export const POST: APIRoute = async ({ request }) => {
     
     if (!url) return new Response(JSON.stringify({ error: 'Falta URL' }), { status: 400 });
 
-    // 1. Buscar evidencia en Tavily y extraer el TEXTO CRUDO de la URL
+    // 1. Buscar evidencia en Tavily
     const tavilyRes = await fetch('https://api.tavily.com/search', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -17,7 +17,7 @@ export const POST: APIRoute = async ({ request }) => {
         api_key: import.meta.env.TAVILY_API_KEY,
         query: `Verificar noticia: ${url}`,
         search_depth: "advanced",
-        include_raw_content: true // <--- CRUCIAL: Obliga a Tavily a leer el texto de la nota
+        include_raw_content: true
       })
     });
     
@@ -26,17 +26,15 @@ export const POST: APIRoute = async ({ request }) => {
        throw new Error(`Tavily API Error: ${JSON.stringify(tavilyData)}`);
     }
     
-    // Separar la evidencia de la nota original (si Tavily la encontró)
     const notaOriginal = tavilyData.results.find((r: any) => r.url.includes(new URL(url).hostname));
-    const textoOriginal = notaOriginal && notaOriginal.raw_content ? notaOriginal.raw_content : "No se pudo extraer el texto original, usa la URL como referencia.";
+    const textoOriginal = notaOriginal && notaOriginal.raw_content ? notaOriginal.raw_content : "No se pudo extraer el texto original.";
     
-    // El resto es evidencia externa
     const evidenciaExterna = tavilyData.results
       .filter((r: any) => !r.url.includes(new URL(url).hostname))
       .map((r: any) => `[${r.title}](${r.url}): ${r.content}`)
       .join('\n\n');
 
-    // 2. Clasificar con DeepSeek API (PROMPT ANTI-ALUCINACIONES)
+    // 2. Clasificar con DeepSeek
     const dsRes = await fetch('https://api.deepseek.com/chat/completions', {
       method: 'POST',
       headers: {
@@ -55,31 +53,24 @@ export const POST: APIRoute = async ({ request }) => {
             
             REGLAS ESTRICTAS:
             1. Extrae entre 1 y 5 afirmaciones factuales verificables ÚNICAMENTE del texto de la noticia original.
-            2. NO INVENTES NADA. Si la evidencia externa habla de eventos de otros años o temas distintos, IGNÓRALA.
-            3. Si la noticia es de "última hora" (ej. un sismo hoy) y no hay evidencia externa, asigna 'SIN EVIDENCIA' y en la explicación añade: "Posiblemente debido a la rapidez de la información de última hora, aún no hay reportes oficiales cruzados".
-            4. Asigna 'estado_evidencia': 'CON EVIDENCIA A FAVOR', 'EN CONTRA' o 'SIN EVIDENCIA'.
-            5. Devuelve un JSON estricto con:
-               - 'resumen': (máximo 3 líneas).
-               - 'tema_principal': (1 o 2 palabras, ej. "Sismos", "Política").
-               - 'figuras': (array de 1 a 3 nombres propios o instituciones clave mencionadas en la nota original).
-               - 'ideas': (array de objetos con 'enunciado', 'estado_evidencia', 'explicacion', 'fuentes' (array de urls)).` 
+            2. NO INVENTES NADA. Si la evidencia externa habla de otros temas, IGNÓRALA.
+            3. NO INVENTES FECHAS. Si el texto original dice "9 de diciembre", escribe "9 de diciembre". No asumas ni cambies la fecha.
+            4. Si la noticia es de "última hora" y no hay evidencia externa, asigna 'SIN EVIDENCIA' y añade: "Posiblemente debido a la rapidez de la información de última hora, aún no hay reportes oficiales cruzados".
+            5. Asigna 'estado_evidencia': 'CON EVIDENCIA A FAVOR', 'EN CONTRA' o 'SIN EVIDENCIA'.
+            6. Devuelve un JSON estricto con: 'resumen', 'tema_principal', 'figuras', 'ideas' (con 'enunciado', 'estado_evidencia', 'explicacion', 'fuentes').` 
           },
           { 
             role: "user", 
-            content: `URL: ${url}\n\nTEXTO DE LA NOTICIA ORIGINAL:\n${textoOriginal}\n\nEVIDENCIA EXTERNA ENCONTRADA:\n${evidenciaExterna}` 
+            content: `URL: ${url}\n\nTEXTO DE LA NOTICIA ORIGINAL:\n${textoOriginal}\n\nEVIDENCIA EXTERNA:\n${evidenciaExterna}` 
           }
         ]
       })
     });
 
     const dsData = await dsRes.json();
-    
-    if (!dsData.choices || !dsData.choices[0]) {
-      throw new Error(`DeepSeek API Error: ${JSON.stringify(dsData)}`);
-    }
+    if (!dsData.choices || !dsData.choices[0]) throw new Error(`DeepSeek API Error: ${JSON.stringify(dsData)}`);
 
     const resultado = JSON.parse(dsData.choices[0].message.content);
-
     return new Response(JSON.stringify({ success: true, data: resultado }), { status: 200 });
 
   } catch (error: any) {
