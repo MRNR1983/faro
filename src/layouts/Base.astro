@@ -1,7 +1,11 @@
 ---
 import '../styles/global.css';
-interface Props { title?: string; }
-const { title = "Faro // Inteligencia Ciudadana" } = Astro.props;
+interface Props { title?: string; description?: string; image?: string; }
+const { 
+  title = "Faro // Inteligencia Ciudadana", 
+  description = "Verificador de hechos que desenmascara la manipulación mediática.",
+  image = "/logo-disrupthings.png"
+} = Astro.props;
 ---
 <!doctype html>
 <html lang="es">
@@ -10,9 +14,17 @@ const { title = "Faro // Inteligencia Ciudadana" } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <link rel="icon" href="/logo-disrupthings.png" />
+    
+    <!-- METADATOS PARA TARJETAS EN REDES SOCIALES -->
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={new URL(image, Astro.url).href} />
+    <meta property="og:type" content="website" />
+    
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Merriweather:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    
     <style>
       :root {
         --negro: #111111;
@@ -28,11 +40,12 @@ const { title = "Faro // Inteligencia Ciudadana" } = Astro.props;
       * { box-sizing: border-box; }
       body { margin: 0; padding: 0; font-family: var(--fuente-sans); background: var(--blanco); color: var(--negro); line-height: 1.6; }
       
-      /* CONTENEDOR GLOBAL PARA MÁRGENES */
-      .container { max-width: 1200px; margin: 0 auto; padding: 0 2rem; width: 100%; }
+      /* CONTENEDOR GLOBAL */
+      .container { max-width: 1100px; margin: 0 auto; padding: 0 2rem; width: 100%; }
       
+      /* REGLA PARA ENLACES (Mata el azul) */
       a { text-decoration: none !important; color: var(--negro) !important; }
-      a.enlace-real { text-decoration: underline !important; text-underline-offset: 4px; font-weight: bold; color: var(--negro) !important; }
+      a.enlace-real { text-decoration: underline !important; text-underline-offset: 4px; font-weight: 600; color: var(--negro) !important; }
     </style>
   </head>
   <body>
