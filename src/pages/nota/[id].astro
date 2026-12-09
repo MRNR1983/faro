@@ -1,302 +1,142 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { loadTodasLasNotas, loadNota } from '../../lib/data';
+import { loadNota, fechaHumana } from '../../lib/data';
 
-export function getStaticPaths() { return loadTodasLasNotas().map(n => ({ params: { id: n.id } })); }
+export function getStaticPaths() {
+  const { loadTodasLasNotas } = require('../../lib/data');
+  return loadTodasLasNotas().map((n: any) => ({ params: { id: n.id } }));
+}
+
 const { id } = Astro.params;
-const nota = loadNota(id || '');
+const nota = loadNota(id as string);
+
 if (!nota) return Astro.redirect('/404');
 
-const ideas = nota.ideas || [];
-const resumenTexto = typeof nota.resumen === 'string' ? nota.resumen : (nota.resumen?.es || 'Sin resumen generado.');
-
-const aFavor = ideas.filter((i: any) => i.estado_evidencia && i.estado_evidencia.includes('A FAVOR'));
-const enContra = ideas.filter((i: any) => i.estado_evidencia && i.estado_evidencia.includes('EN CONTRA'));
-const sinEvidencia = ideas.filter((i: any) => !i.estado_evidencia || i.estado_evidencia.includes('SIN EVIDENCIA') || (i.estado_evidencia !== 'CON EVIDENCIA A FAVOR' && i.estado_evidencia !== 'CON EVIDENCIA EN CONTRA'));
-
-const totalIdeas = ideas.length || 1;
-const porcentajeAFavor = Math.round((aFavor.length / totalIdeas) * 100);
-const porcentajeEnContra = Math.round((enContra.length / totalIdeas) * 100);
-const porcentajeSinEvidencia = Math.round((sinEvidencia.length / totalIdeas) * 100);
-
+const conEv = nota.ideas.filter((i: any) => i.estado_evidencia && i.estado_evidencia.includes('A FAVOR')).length;
+const sinEv = nota.ideas.filter((i: any) => i.estado_evidencia && (i.estado_evidencia.includes('EN CONTRA') || i.estado_evidencia.includes('SIN EVIDENCIA'))).length;
+const total = (conEv + sinEv) || 1;
+const pctVerde = (conEv / total) * 100;
+const pctRojo = (sinEv / total) * 100;
+const resumenTexto = typeof nota.resumen === 'string' ? nota.resumen : (nota.resumen?.es || 'Sin resumen.');
 const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e) { return 'fuente-local'; } };
-
-// --- NUEVO: Cálculo de Monopolio de Fuentes (Echo Chamber) ---
-const todosLosLinks = ideas.flatMap((i: any) => i.fuentes_links || []);
-const dominiosUnicos = new Set(todosLosLinks.map((u: string) => getHost(u)));
-const diversidadFuentes = dominiosUnicos.size;
-const monopolio = todosLosLinks.length > 2 && diversidadFuentes <= 1;
-const altaDiversidad = diversidadFuentes > 2;
-
-// --- NUEVO: Timeline (Buscamos si hay versiones viejas o notas del mismo tema) ---
-const todasLasNotas = loadTodasLasNotas();
-const notasRelacionadas = todasLasNotas.filter(n => n.id !== nota.id && n.ideas.some((i: any) => 
-  ideas.some((mi: any) => mi.tema === i.tema && mi.figura === i.figura)
-)).slice(0, 3); // Tomamos las 3 más recientes para no saturar
 ---
 
-<Base title={`FARO // ${nota.id}`}>
+<Base title={`Faro // ${resumenTexto.slice(0, 30)}...`}>
   
-  <!-- BARRA STICKY CON LOGO EN BAJO RELIEVE -->
-  <div class="sticky-bar">
-    <div class="logo-relieve">FARO <span>// INTEL</span></div>
-    <button id="btn-copiar" class="btn-copiar">⚡ COMPARTIR VEREDICTO</button>
-  </div>
+  <header class="dashboard-header">
+    <a href="/" class="btn-volver">← VOLVER AL INICIO</a>
+    <div class="brand-logo">
+      <span class="ds-letters">DS</span><span class="ds-dot">.</span>
+    </div>
+  </header>
 
-  <div class="nota-container">
-    
-    <!-- HEADER -->
-    <header class="header-nota">
-      <div class="meta-datos">
-        <span>ID: {nota.id}</span>
-        <span>{nota.fecha}</span>
-      </div>
-      <h1>RESUMEN EJECUTIVO</h1>
-      <div class="caja-resumen">{resumenTexto}</div>
-      <p class="fuente-original">FUENTE ORIGINAL: <a href={nota.url} target="_blank">{getHost(nota.url)} ↗</a></p>
-    </header>
+  <main class="nota-container">
+    <div class="meta-top">
+      <span class="id-meta">ID: {nota.id}</span>
+      <span class="fecha-meta">{fechaHumana(nota.fecha)}</span>
+    </div>
 
-    <!-- BARRA DE FUERZA Y ALERTA DE MONOPOLIO -->
-    <section class="barra-fuerza">
-      <div class="barra-header">
-        <h2>BALANCE DE EVIDENCIA</h2>
-        {monopolio ? (
-          <span class="alerta-monopolio">⚠️ ALERTA: MONOPOLIO DE FUENTES</span>
-        ) : altaDiversidad ? (
-          <span class="alerta-diversidad">✅ DIVERSIDAD DE FUENTES ALTA</span>
-        ) : null}
+    <h1 class="titulo-principal">RESUMEN EJECUTIVO</h1>
+
+    <div class="resumen-box">
+      <p>{resumenTexto}</p>
+    </div>
+
+    <div class="fuente-original">
+      FUENTE ORIGINAL: <a href={nota.url} target="_blank" rel="noopener">{getHost(nota.url)} ↗</a>
+    </div>
+
+    <!-- BALANCE DE EVIDENCIA -->
+    <section class="balance-section">
+      <h2 class="section-title">BALANCE DE EVIDENCIA</h2>
+      <div class="barra-container">
+        <div class="barra-verde" style={`width: ${pctVerde}%`}></div>
+        <div class="barra-roja" style={`width: ${pctRojo}%`}></div>
       </div>
-      
-      <div class="barra-visual">
-        {aFavor.length > 0 && <div class="barra-seg verde" style={`width: ${porcentajeAFavor}%`}></div>}
-        {enContra.length > 0 && <div class="barra-seg rojo" style={`width: ${porcentajeEnContra}%`}></div>}
-        {sinEvidencia.length > 0 && <div class="barra-seg gris" style={`width: ${porcentajeSinEvidencia}%`}></div>}
-      </div>
-      
-      <div class="leyenda-barra">
-        <span class="texto-verde">🟢 {aFavor.length} A Favor</span>
-        <span class="texto-rojo">🔴 {enContra.length} En Contra</span>
-        <span class="texto-gris">⚪ {sinEvidencia.length} Sin Evidencia</span>
-      </div>
-      
-      <div class="stats-fuentes">
-        <span>📊 Dominios únicos citados: <strong>{diversidadFuentes}</strong></span>
-        {monopolio && <span class="texto-rojo">Las fuentes citan el mismo medio. Cuidado con la eco-cámara.</span>}
+      <div class="stats-text">
+        <span class="st-verde">● {conEv} A Favor</span>
+        <span class="st-rojo">● {sinEv} En Contra</span>
+        <span class="st-gris">● 0 Sin Evidencia</span>
       </div>
     </section>
 
-    <!-- BLOQUES DE EVIDENCIA -->
-    <main class="bloques-evidencia">
-      <details open class="bloque bloque-verde">
-        <summary>
-          <div class="bloque-titulo"><span class="badge verde">EVIDENCIA A FAVOR</span> <span class="count">[{aFavor.length}]</span></div>
-          <span class="toggle-icon">▼</span>
-        </summary>
-        <div class="bloque-contenido">
-          {aFavor.length === 0 ? <p class="vacio">> No se encontró evidencia a favor.</p> : aFavor.map((idea: any) => (
-            <div id={`idea-${ideas.indexOf(idea) + 1}`} class="idea-card">
-              <blockquote>“{idea.idea_es || idea.idea}”</blockquote>
-              <div class="idea-meta">FIGURA: <strong>{(idea.figura || 'Desconocido').toUpperCase()}</strong> · TEMA: {idea.tema || 'General'}</div>
-              {idea.cotejo_resumen && <div class="cotejo-box"><strong>🕵️ COTEJO WEB:</strong> {idea.cotejo_resumen}</div>}
-              {idea.fuentes_links && idea.fuentes_links.length > 0 && (
-                <div class="fuentes-lista"><strong>FUENTES:</strong> {idea.fuentes_links.map((f: string) => <a href={f} target="_blank" class="link-fuente">[{getHost(f)}]</a>)}</div>
-              )}
+    <!-- AFIRMACIONES / IDEAS -->
+    <section class="ideas-section">
+      <h2 class="section-title">AFIRMACIONES ANALIZADAS</h2>
+      <div class="ideas-list">
+        {nota.ideas.map((idea: any) => (
+          <div class="idea-card">
+            <div class="idea-header">
+              <span class={`status-dot ${idea.estado_evidencia?.includes('FAVOR') ? 'verde' : 'rojo'}`}></span>
+              <span class="status-text">{idea.estado_evidencia || 'SIN EVIDENCIA'}</span>
             </div>
-          ))}
-        </div>
-      </details>
-
-      <details class="bloque bloque-rojo">
-        <summary>
-          <div class="bloque-titulo"><span class="badge rojo">EN CONTRA / FALSO</span> <span class="count">[{enContra.length}]</span></div>
-          <span class="toggle-icon">▼</span>
-        </summary>
-        <div class="bloque-contenido">
-          {enContra.length === 0 ? <p class="vacio">> No se encontró evidencia en contra.</p> : enContra.map((idea: any) => (
-            <div id={`idea-${ideas.indexOf(idea) + 1}`} class="idea-card">
-              <blockquote>“{idea.idea_es || idea.idea}”</blockquote>
-              <div class="idea-meta">FIGURA: <strong>{(idea.figura || 'Desconocido').toUpperCase()}</strong> · TEMA: {idea.tema || 'General'}</div>
-              {idea.cotejo_resumen && <div class="cotejo-box alerta"><strong>🚨 COTEJO WEB:</strong> {idea.cotejo_resumen}</div>}
-              {idea.fuentes_links && idea.fuentes_links.length > 0 && (
-                <div class="fuentes-lista"><strong>FUENTES:</strong> {idea.fuentes_links.map((f: string) => <a href={f} target="_blank" class="link-fuente">[{getHost(f)}]</a>)}</div>
-              )}
-            </div>
-          ))}
-        </div>
-      </details>
-
-      <details class="bloque bloque-gris">
-        <summary>
-          <div class="bloque-titulo"><span class="badge gris">SIN EVIDENCIA</span> <span class="count">[{sinEvidencia.length}]</span></div>
-          <span class="toggle-icon">▼</span>
-        </summary>
-        <div class="bloque-contenido">
-          {sinEvidencia.length === 0 ? <p class="vacio">> Todas las ideas tienen evidencia.</p> : sinEvidencia.map((idea: any) => (
-            <div id={`idea-${ideas.indexOf(idea) + 1}`} class="idea-card">
-              <blockquote>“{idea.idea_es || idea.idea}”</blockquote>
-              <div class="idea-meta">FIGURA: <strong>{(idea.figura || 'Desconocido').toUpperCase()}</strong> · TEMA: {idea.tema || 'General'}</div>
-            </div>
-          ))}
-        </div>
-      </details>
-    </main>
-
-    <!-- TIMELINE / HISTORIAL (Solo si hay notas relacionadas) -->
-    {notasRelacionadas.length > 0 && (
-      <section class="timeline-section">
-        <h2>🕒 LÍNEA DE TIEMPO Y CONTEXTO RECURRENTE</h2>
-        <p class="timeline-sub">El mismo actor ha usado discursos similares en otros medios o fechas.</p>
-        <div class="timeline">
-          {notasRelacionadas.map((n: any) => (
-            <div class="timeline-item">
-              <div class="timeline-dot"></div>
-              <div class="timeline-content">
-                <div class="timeline-date">{n.fecha}</div>
-                <a href={`/nota/${n.id}`} class="timeline-link">{n.resumen?.es || 'Ver nota relacionada'}</a>
+            <p class="idea-enunciado">"{idea.enunciado}"</p>
+            {idea.explicacion && (
+              <p class="idea-explicacion">{idea.explicacion}</p>
+            )}
+            {idea.fuentes && idea.fuentes.length > 0 && (
+              <div class="idea-fuentes">
+                FUENTES: {idea.fuentes.map((f: string) => <a href={f} target="_blank">{getHost(f)}</a>)}
               </div>
-            </div>
-          ))}
-        </div>
-      </section>
-    )}
-
-    <!-- FOOTER DISRUPTHINGS -->
-    <footer class="footer-marca">
-      <div class="disrupthings-badge">
-        <span class="tag">POWERED BY</span>
-        <h2>DISRUPTHINGS</h2>
+            )}
+          </div>
+        ))}
       </div>
-      <p>Tecnología de análisis de datos y contra-desinformación.</p>
-      <a href="https://disrupthings.com" target="_blank" class="btn-disrup">CONOCE NUESTRAS HERRAMIENTAS ↗</a>
-    </footer>
+    </section>
 
-  </div>
+    <div class="actions-bottom">
+      <a href="/" class="btn-volver-bottom">← VOLVER AL ARCHIVO</a>
+    </div>
 
-  <script>
-    document.getElementById('btn-copiar')?.addEventListener('click', function() {
-      const btn = this as HTMLButtonElement;
-      navigator.clipboard.writeText(window.location.href).then(() => {
-        const originalText = btn.innerHTML;
-        btn.innerHTML = '✅ ENLACE COPIADO';
-        btn.classList.add('copiado');
-        setTimeout(() => {
-          btn.innerHTML = originalText;
-          btn.classList.remove('copiado');
-        }, 2500);
-      });
-    });
-  </script>
+  </main>
 
   <style>
-    :root {
-      --negro: #0a0a0a; --blanco: #ffffff; --fondo-suave: #f4f4f5;
-      --verde: #00a651; --verde-neon: #00ff88; --rojo: #ff3b30; --gris: #8e8e93; --borde: #d1d1d6;
-    }
+    .dashboard-header { display: flex; justify-content: space-between; align-items: center; padding: 2rem 4rem; background: #ffffff; border-bottom: 1px solid #eaeaea; width: 100%; }
+    .btn-volver { font-family: var(--fuente-tipo); font-weight: bold; text-decoration: none; color: #111; }
+    .brand-logo { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 2.2rem; font-weight: 900; display: flex; align-items: baseline; letter-spacing: -1px; }
+    .ds-letters { color: #ffffff; text-shadow: -1px -1px 1px rgba(0, 0, 0, 0.15), 1px 1px 1px rgba(255, 255, 255, 1); }
+    .ds-dot { color: #d32f2f; text-shadow: none; margin-left: 1px; }
 
-    /* LOGO BAJO RELIEVE */
-    .logo-relieve {
-      font-family: monospace; font-weight: 900; font-size: 1.4rem; letter-spacing: 2px;
-      color: #222; /* Color oscuro para el relieve */
-      text-shadow: 1px 1px 0px rgba(255,255,255,0.1), -1px -1px 0px rgba(0,0,0,0.8);
-      background: #111; padding: 0.2rem 0.5rem; border-radius: 4px;
-      box-shadow: inset 2px 2px 5px rgba(0,0,0,0.5), inset -1px -1px 2px rgba(255,255,255,0.05);
-    }
-    .logo-relieve span { color: #444; font-weight: 400; font-size: 0.8rem; text-shadow: none; }
-
-    .sticky-bar { position: sticky; top: 0; z-index: 100; background: var(--negro); color: var(--blanco); display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.5rem; border-bottom: 2px solid #333; }
-    .btn-copiar { background: var(--blanco); color: var(--negro); border: none; padding: 0.6rem 1.2rem; border-radius: 4px; font-family: monospace; font-weight: 900; font-size: 0.9rem; cursor: pointer; transition: all 0.2s; }
-    .btn-copiar:hover { background: #e5e5e5; transform: translateY(-2px); }
-    .btn-copiar.copiado { background: var(--verde); color: var(--blanco); }
-
-    .nota-container { max-width: 900px; margin: 0 auto; padding: 0; }
-    .header-nota { padding: 3rem 1.5rem 2rem 1.5rem; background: var(--blanco); border-bottom: 4px solid var(--negro); }
-    .meta-datos { font-family: monospace; font-size: 0.85rem; color: #666; display: flex; gap: 1rem; margin-bottom: 1rem; }
-    .header-nota h1 { font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 900; line-height: 1; margin: 0 0 1.5rem 0; letter-spacing: -1px; }
-    .caja-resumen { font-size: 1.25rem; font-weight: 500; line-height: 1.5; padding: 1.5rem; background: var(--fondo-suave); border-left: 6px solid var(--negro); }
-    .fuente-original { font-family: monospace; font-size: 0.9rem; margin-top: 1.5rem; }
-    .fuente-original a { color: var(--negro); text-decoration: underline; font-weight: bold; }
-
-    /* BARRA DE FUERZA Y MONOPOLIO */
-    .barra-fuerza { padding: 2rem 1.5rem; background: var(--negro); color: var(--blanco); border-bottom: 4px solid var(--negro); }
-    .barra-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
-    .barra-fuerza h2 { font-family: monospace; font-size: 1rem; margin: 0; color: #888; text-transform: uppercase; letter-spacing: 2px; }
+    .nota-container { max-width: 900px; margin: 0 auto; padding: 4rem 2rem; }
     
-    .alerta-monopolio { background: var(--rojo); color: var(--blanco); padding: 0.3rem 0.8rem; font-family: monospace; font-weight: bold; font-size: 0.8rem; border-radius: 4px; animation: pulse 2s infinite; }
-    .alerta-diversidad { background: var(--verde); color: var(--blanco); padding: 0.3rem 0.8rem; font-family: monospace; font-weight: bold; font-size: 0.8rem; border-radius: 4px; }
+    .meta-top { display: flex; gap: 2rem; font-family: var(--fuente-tipo); font-size: 0.9rem; color: #666; margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 1px; }
     
-    .barra-visual { display: flex; height: 16px; border-radius: 8px; overflow: hidden; background: #333; margin-bottom: 1rem; }
-    .barra-seg { height: 100%; transition: width 1s ease-out; }
-    .barra-seg.verde { background: var(--verde-neon); }
-    .barra-seg.rojo { background: var(--rojo); }
-    .barra-seg.gris { background: var(--gris); }
-    .leyenda-barra { display: flex; gap: 1.5rem; font-family: monospace; font-size: 0.85rem; margin-bottom: 1rem; }
-    .texto-verde { color: var(--verde-neon); }
-    .texto-rojo { color: var(--rojo); }
-    .texto-gris { color: var(--gris); }
+    .titulo-principal { font-family: var(--fuente-vintage); font-size: clamp(2.5rem, 5vw, 4rem); margin: 0 0 2rem 0; font-weight: normal; letter-spacing: 1px; line-height: 1.1; }
     
-    .stats-fuentes { font-family: monospace; font-size: 0.8rem; color: #aaa; border-top: 1px solid #333; padding-top: 1rem; }
-    .stats-fuentes strong { color: var(--blanco); }
-
-    /* BLOQUES E IDEAS */
-    .bloques-evidencia { background: var(--blanco); }
-    .bloque { border-bottom: 2px solid var(--borde); }
-    .bloque summary { padding: 1.5rem; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; user-select: none; }
-    .bloque summary::-webkit-details-marker { display: none; }
-    .bloque-titulo { display: flex; align-items: center; gap: 1rem; }
-    .badge { font-family: monospace; font-weight: 900; font-size: 0.85rem; padding: 0.4rem 0.8rem; border-radius: 4px; color: var(--blanco); }
-    .badge.verde { background: var(--verde); }
-    .badge.rojo { background: var(--rojo); }
-    .badge.gris { background: var(--gris); }
-    .count { font-family: monospace; font-weight: bold; font-size: 1.1rem; }
-    .toggle-icon { font-size: 1.2rem; transition: transform 0.3s; }
-    details[open] .toggle-icon { transform: rotate(180deg); }
+    .resumen-box { border-left: 4px solid #111; background: #fafafa; padding: 2rem; margin-bottom: 2rem; }
+    .resumen-box p { font-family: var(--fuente-tipo); font-size: 1.2rem; line-height: 1.7; margin: 0; color: #222; }
     
-    .bloque-contenido { padding: 0 1.5rem 2rem 1.5rem; }
-    .vacio { font-family: monospace; color: #888; padding: 1rem; background: var(--fondo-suave); }
-    .idea-card { margin-top: 1.5rem; padding: 1.5rem; border: 1px solid var(--borde); border-radius: 8px; background: var(--blanco); }
-    .bloque-verde .idea-card { border-left: 6px solid var(--verde); }
-    .bloque-rojo .idea-card { border-left: 6px solid var(--rojo); }
-    .bloque-gris .idea-card { border-left: 6px solid var(--gris); }
-    .idea-card blockquote { font-size: 1.3rem; font-weight: 700; line-height: 1.3; margin: 0 0 1rem 0; }
-    .idea-meta { font-family: monospace; font-size: 0.8rem; color: #666; margin-bottom: 1rem; }
-    .cotejo-box { background: var(--fondo-suave); padding: 1rem; border-radius: 6px; font-size: 0.95rem; line-height: 1.4; border: 1px solid var(--borde); }
-    .cotejo-box.alerta { background: #fff5f5; border-color: #ffcccc; }
-    .fuentes-lista { margin-top: 1rem; font-size: 0.85rem; font-family: monospace; }
-    .link-fuente { display: inline-block; margin: 0 0.5rem 0.5rem 0; color: var(--negro); background: var(--fondo-suave); padding: 0.2rem 0.5rem; border-radius: 4px; text-decoration: none; border: 1px solid var(--borde); }
-    .link-fuente:hover { background: var(--negro); color: var(--blanco); }
+    .fuente-original { font-family: var(--fuente-tipo); font-weight: bold; margin-bottom: 4rem; font-size: 1rem; }
+    .fuente-original a { color: #d32f2f; text-decoration: underline; text-underline-offset: 4px; }
 
-    /* TIMELINE */
-    .timeline-section { padding: 3rem 1.5rem; background: var(--fondo-suave); border-bottom: 4px solid var(--negro); }
-    .timeline-section h2 { font-family: monospace; font-size: 1.2rem; margin: 0 0 0.5rem 0; }
-    .timeline-sub { color: #666; font-size: 0.9rem; margin-bottom: 2rem; }
-    .timeline { border-left: 4px solid var(--negro); margin-left: 10px; padding-left: 20px; }
-    .timeline-item { position: relative; margin-bottom: 1.5rem; }
-    .timeline-dot { position: absolute; left: -30px; top: 4px; width: 12px; height: 12px; background: var(--negro); border-radius: 50%; border: 2px solid var(--fondo-suave); }
-    .timeline-date { font-family: monospace; font-size: 0.8rem; color: #666; margin-bottom: 0.2rem; }
-    .timeline-link { font-weight: bold; color: var(--negro); text-decoration: none; border-bottom: 2px solid transparent; transition: border 0.2s; }
-    .timeline-link:hover { border-bottom: 2px solid var(--negro); }
+    .section-title { font-family: var(--fuente-vintage); font-size: 1.5rem; margin: 0 0 1.5rem 0; font-weight: normal; border-bottom: 1px solid #111; padding-bottom: 0.5rem; display: inline-block; }
+    
+    /* Balance */
+    .balance-section { margin-bottom: 4rem; }
+    .barra-container { display: flex; height: 8px; background: #eaeaea; border-radius: 4px; overflow: hidden; margin-bottom: 1rem; }
+    .barra-verde { background: #2e7d32; height: 100%; }
+    .barra-roja { background: #d32f2f; height: 100%; }
+    .stats-text { display: flex; gap: 2rem; font-family: var(--fuente-tipo); font-weight: bold; font-size: 1rem; }
+    .st-verde { color: #2e7d32; }
+    .st-rojo { color: #d32f2f; }
+    .st-gris { color: #999; }
 
-    /* FOOTER */
-    .footer-marca { padding: 4rem 1.5rem; background: var(--negro); color: var(--blanco); text-align: center; }
-    .disrupthings-badge { display: inline-block; border: 2px solid var(--blanco); padding: 1rem 2rem; margin-bottom: 1.5rem; }
-    .disrupthings-badge .tag { display: block; font-family: monospace; font-size: 0.7rem; color: #888; letter-spacing: 2px; margin-bottom: 0.2rem; }
-    .disrupthings-badge h2 { margin: 0; font-size: 2rem; font-weight: 900; letter-spacing: 2px; }
-    .footer-marca p { color: #aaa; font-size: 1rem; line-height: 1.5; margin-bottom: 2rem; }
-    .btn-disrup { display: inline-block; background: var(--blanco); color: var(--negro); padding: 1rem 2rem; font-family: monospace; font-weight: 900; text-decoration: none; transition: transform 0.2s; }
-    .btn-disrup:hover { transform: scale(1.05); background: var(--verde-neon); }
+    /* Ideas */
+    .ideas-section { margin-bottom: 4rem; }
+    .ideas-list { display: flex; flex-direction: column; gap: 1.5rem; }
+    .idea-card { background: #fff; border: 1px solid #eaeaea; padding: 2rem; border-radius: 6px; transition: box-shadow 0.2s; }
+    .idea-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.03); }
+    .idea-header { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 1rem; font-family: var(--fuente-tipo); font-size: 0.9rem; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; }
+    .status-dot { width: 12px; height: 12px; border-radius: 50%; }
+    .status-dot.verde { background: #2e7d32; }
+    .status-dot.rojo { background: #d32f2f; }
+    .idea-enunciado { font-family: var(--fuente-tipo); font-size: 1.2rem; font-weight: bold; line-height: 1.5; margin: 0 0 1rem 0; color: #111; }
+    .idea-explicacion { font-family: var(--fuente-tipo); font-size: 1rem; color: #555; line-height: 1.6; margin: 0 0 1rem 0; }
+    .idea-fuentes { font-family: var(--fuente-tipo); font-size: 0.85rem; color: #888; }
+    .idea-fuentes a { margin-right: 1rem; color: #111; text-decoration: underline; }
 
-    @keyframes pulse {
-      0% { opacity: 1; }
-      50% { opacity: 0.6; }
-      100% { opacity: 1; }
-    }
-
-    @media (max-width: 600px) {
-      .sticky-bar { flex-direction: column; gap: 0.5rem; padding: 0.8rem; }
-      .leyenda-barra { flex-direction: column; gap: 0.2rem; }
-      .barra-header { flex-direction: column; align-items: flex-start; gap: 0.5rem; }
-      .caja-resumen { font-size: 1.1rem; padding: 1rem; }
-      .idea-card blockquote { font-size: 1.1rem; }
-    }
+    .actions-bottom { margin-top: 4rem; border-top: 1px solid #eaeaea; padding-top: 2rem; }
+    .btn-volver-bottom { display: inline-block; font-family: var(--fuente-tipo); font-weight: bold; background: #111; color: #fff; padding: 1rem 2rem; text-decoration: none; border-radius: 4px; transition: opacity 0.2s; }
+    .btn-volver-bottom:hover { opacity: 0.8; }
   </style>
 </Base>
