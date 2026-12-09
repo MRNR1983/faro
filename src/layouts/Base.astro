@@ -10,7 +10,6 @@ const { title = "Faro // Inteligencia Ciudadana" } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <link rel="icon" href="/logo-disrupthings.png" />
-    <!-- Fuentes tipo máquina de escribir -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Special+Elite&display=swap" rel="stylesheet">
@@ -26,77 +25,20 @@ const { title = "Faro // Inteligencia Ciudadana" } = Astro.props;
         --fuente-vintage: 'Special Elite', cursive;
       }
       * { box-sizing: border-box; }
-      body { 
-        margin: 0; 
-        padding: 0; 
-        font-family: var(--fuente-tipo); 
-        background: var(--blanco); 
-        color: var(--negro); 
-        line-height: 1.6;
-      }
+      body { margin: 0; padding: 0; font-family: var(--fuente-tipo); background: var(--blanco); color: var(--negro); line-height: 1.6; }
       main { margin: 0; padding: 0; width: 100%; }
-      
-      /* REGLA GLOBAL PARA MATAR LOS ENLACES MORADOS */
       a { text-decoration: none; color: inherit; }
       a.enlace-real { color: var(--negro); text-decoration: underline; text-underline-offset: 4px; transition: opacity 0.2s; font-weight: bold; }
       a.enlace-real:hover { opacity: 0.6; }
 
-      /* ESTILOS DEL NUEVO LOGO FARO (B/N) */
-      .header-brand {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        text-decoration: none;
-        cursor: default; /* Ya no es un enlace a disrupthings */
-      }
-      
-      .faro-icon {
-        position: relative;
-        display: flex;
-        align-items: center;
-      }
-      
-      .faro-source {
-        width: 14px;
-        height: 14px;
-        background-color: var(--negro);
-        border-radius: 50%;
-        z-index: 2;
-        box-shadow: 0 0 8px rgba(17, 17, 17, 0.4); /* Efecto de luz/sombra */
-      }
-      
-      .faro-beam {
-        width: 40px;
-        height: 24px;
-        /* Haz de luz en escala de grises */
-        background: linear-gradient(90deg, rgba(17, 17, 17, 0.15) 0%, rgba(17, 17, 17, 0) 100%);
-        clip-path: polygon(0 35%, 100% 0, 100% 100%, 0 65%);
-        margin-left: -4px;
-        z-index: 1;
-      }
-
-      .brand-logo {
-        font-family: 'Helvetica Neue', Arial, sans-serif;
-        font-size: 2.2rem;
-        font-weight: 900;
-        display: flex;
-        align-items: baseline;
-        letter-spacing: -1px;
-      }
-
-      .ds-letters {
-        color: var(--blanco);
-        /* Sombras en B/N */
-        text-shadow: 
-          -1px -1px 1px rgba(255, 255, 255, 1), 
-          1px 1px 1px rgba(0, 0, 0, 0.25);
-      }
-
-      .ds-dot {
-        color: var(--negro); 
-        text-shadow: none;
-        margin-left: 1px;
-      }
+      /* CSS DEL LOGO FARO */
+      .header-brand { display: flex; align-items: center; gap: 12px; text-decoration: none; cursor: default; }
+      .faro-icon { position: relative; display: flex; align-items: center; }
+      .faro-source { width: 14px; height: 14px; background-color: var(--negro); border-radius: 50%; z-index: 2; box-shadow: 0 0 8px rgba(17, 17, 17, 0.4); }
+      .faro-beam { width: 40px; height: 24px; background: linear-gradient(90deg, rgba(17, 17, 17, 0.15) 0%, rgba(17, 17, 17, 0) 100%); clip-path: polygon(0 35%, 100% 0, 100% 100%, 0 65%); margin-left: -4px; z-index: 1; }
+      .brand-logo { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 2.2rem; font-weight: 900; display: flex; align-items: baseline; letter-spacing: -1px; }
+      .ds-letters { color: var(--blanco); text-shadow: -1px -1px 1px rgba(255, 255, 255, 1), 1px 1px 1px rgba(0, 0, 0, 0.25); }
+      .ds-dot { color: var(--negro); text-shadow: none; margin-left: 1px; }
     </style>
   </head>
   <body>

@@ -1,0 +1,176 @@
+---
+import Base from '../layouts/Base.astro';
+export const prerender = false;
+---
+
+<Base title="Faro // Extraer y Verificar">
+  <header class="dashboard-header">
+    <a href="/" class="btn-volver">← VOLVER AL INICIO</a>
+    <div class="header-brand">
+      <div class="faro-icon">
+        <div class="faro-source"></div>
+        <div class="faro-beam"></div>
+      </div>
+      <div class="brand-logo">
+        <span class="ds-letters">DS</span><span class="ds-dot">.</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="verificar-container">
+    <div id="loader" class="loader-box">
+      <h2 id="loader-text">Iniciando extracción de la nota...</h2>
+      <div class="terminal-box" id="consola"></div>
+    </div>
+
+    <div id="seleccion-box" style="display: none;">
+      <h2 class="titulo-seccion">SELECCIONA LAS AFIRMACIONES A VERIFICAR</h2>
+      <p class="subtitulo-seccion">La IA ha extraído las siguientes afirmaciones del texto original. Desmarca las que no te interesen y haz clic en verificar.</p>
+      
+      <div id="lista-checkboxes" class="checkbox-list"></div>
+
+      <button id="btn-verificar" class="btn-verificar">VERIFICAR SELECCIONADAS →</button>
+    </div>
+
+    <div id="resultado-box" style="display: none;">
+      <h2 class="titulo-seccion">RESULTADO DE LA VERIFICACIÓN</h2>
+      <div class="terminal-box" id="consola-final"></div>
+    </div>
+  </main>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const url = urlParams.get('url');
+
+    const loader = document.getElementById('loader');
+    const consola = document.getElementById('consola');
+    const seleccionBox = document.getElementById('seleccion-box');
+    const listaCheckboxes = document.getElementById('lista-checkboxes');
+    const btnVerificar = document.getElementById('btn-verificar');
+    const resultadoBox = document.getElementById('resultado-box');
+    const consolaFinal = document.getElementById('consola-final');
+
+    let datosExtraidos = null;
+
+    async function iniciarExtraccion() {
+      if (!url) {
+        alert('No se proporcionó una URL válida.');
+        window.location.href = '/';
+        return;
+      }
+      
+      consola.innerHTML = '> Conectando con la fuente original...<br>> Extrayendo afirmaciones con IA...';
+      
+      try {
+        const res = await fetch('/api/extraer', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url })
+        });
+        const data = await res.json();
+        
+        if (!res.ok) throw new Error(data.error || 'Error extrayendo datos');
+        
+        datosExtraidos = data.data;
+        consola.innerHTML += '<br>[OK] Afirmaciones extraídas.';
+        
+        setTimeout(() => {
+          loader.style.display = 'none';
+          seleccionBox.style.display = 'block';
+          renderizarCheckboxes();
+        }, 1000);
+
+      } catch (err) {
+        consola.innerHTML += `<br>[ERROR] ${err.message}`;
+      }
+    }
+
+    function renderizarCheckboxes() {
+      listaCheckboxes.innerHTML = '';
+      datosExtraidos.afirmaciones.forEach((afirmacion, index) => {
+        const div = document.createElement('label');
+        div.className = 'checkbox-item';
+        div.innerHTML = `
+          <input type="checkbox" class="chk-afirmacion" value="${index}" checked>
+          <span class="custom-check"></span>
+          <p>${afirmacion}</p>
+        `;
+        listaCheckboxes.appendChild(div);
+      });
+    }
+
+    btnVerificar?.addEventListener('click', async () => {
+      const seleccionadas = Array.from(document.querySelectorAll('.chk-afirmacion:checked'))
+        .map(chk => datosExtraidos.afirmaciones[chk.value]);
+      
+      if (seleccionadas.length === 0) {
+        alert('Por favor, selecciona al menos una afirmación.');
+        return;
+      }
+
+      seleccionBox.style.display = 'none';
+      resultadoBox.style.display = 'block';
+      consolaFinal.innerHTML = '> Buscando evidencia para las afirmaciones seleccionadas...<br>> Evaluando fuentes...';
+
+      try {
+        const res = await fetch('/api/verificar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            url,
+            afirmaciones: seleccionadas,
+            resumen: datosExtraidos.resumen,
+            tema_principal: datosExtraidos.tema_principal,
+            figuras: datosExtraidos.figuras
+          })
+        });
+        const data = await res.json();
+        
+        if (!res.ok) throw new Error(data.error || 'Error verificando');
+
+        consolaFinal.innerHTML += '<br>[OK] Análisis completado. Guardando nota...';
+        
+        const localNotes = JSON.parse(localStorage.getItem('faro_local_notes') || '[]');
+        localNotes.push(data.data);
+        localStorage.setItem('faro_local_notes', JSON.stringify(localNotes));
+
+        setTimeout(() => {
+          window.location.href = `/nota/${data.data.id}`;
+        }, 1000);
+
+      } catch (err) {
+        consolaFinal.innerHTML += `<br>[ERROR] ${err.message}`;
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', iniciarExtraccion);
+  </script>
+
+  <style>
+    .dashboard-header { display: flex; justify-content: space-between; align-items: center; padding: 2rem 4rem; background: transparent; border-bottom: none; width: 100%; }
+    .btn-volver { font-family: var(--fuente-tipo); font-weight: bold; text-decoration: none; color: #111; }
+    
+    .verificar-container { max-width: 800px; margin: 0 auto; padding: 4rem 2rem; }
+    .loader-box, .titulo-seccion { text-align: center; margin-bottom: 3rem; }
+    
+    .titulo-seccion { font-family: var(--fuente-vintage); font-size: 2rem; margin: 0 0 1rem 0; font-weight: normal; }
+    .subtitulo-seccion { color: #666; text-align: center; margin-bottom: 3rem; font-size: 1.1rem; }
+
+    .terminal-box { background: #111; color: #0f0; font-family: var(--fuente-tipo); padding: 1.5rem; border-radius: 4px; text-align: left; font-size: 0.9rem; line-height: 1.5; }
+
+    /* Estilos de Checkboxes Minimalistas */
+    .checkbox-list { display: flex; flex-direction: column; gap: 1rem; margin-bottom: 3rem; }
+    .checkbox-item { display: flex; align-items: flex-start; gap: 1rem; background: #fafafa; border: 1px solid #eaeaea; padding: 1.5rem; border-radius: 6px; cursor: pointer; transition: background 0.2s; }
+    .checkbox-item:hover { background: #f0f0f0; }
+    .checkbox-item input { display: none; }
+    
+    .custom-check { width: 20px; height: 20px; border: 2px solid #111; border-radius: 4px; display: flex; justify-content: center; align-items: center; flex-shrink: 0; margin-top: 2px;}
+    .checkbox-item input:checked + .custom-check { background: #111; }
+    .checkbox-item input:checked + .custom-check::after { content: ''; width: 6px; height: 10px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); margin-bottom: 2px; }
+    
+    .checkbox-item p { font-family: var(--fuente-tipo); font-size: 1.1rem; margin: 0; line-height: 1.5; color: #111; }
+
+    .btn-verificar { display: block; width: 100%; padding: 1.2rem; background: #111; color: #fff; border: none; font-family: var(--fuente-tipo); font-size: 1.1rem; font-weight: bold; cursor: pointer; transition: opacity 0.2s; }
+    .btn-verificar:hover { opacity: 0.8; }
+  </style>
+</Base>
