@@ -11,12 +11,9 @@ const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e
 
 <Base title="Faro // Centro de Inteligencia">
   
-  <!-- HEADER CON BAJO RELIEVE -->
+  <!-- HEADER 100% BLANCO PURO -->
   <header class="dashboard-header">
-    <!-- El punto rojo puro a la izquierda -->
     <div class="brand-dot"></div>
-    
-    <!-- Logo DS. grabado (bajo relieve) a la derecha -->
     <div class="brand-logo">
       <span class="ds-letters">DS</span><span class="ds-dot">.</span>
     </div>
@@ -25,7 +22,7 @@ const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e
   <!-- ZONA DE INGESTA -->
   <section class="ingesta-box">
     <h2>ANALIZAR NUEVA NOTA</h2>
-    <p class="subtitle">Pega un link de noticia para extraer afirmaciones, buscar evidencia web y clasificar con IA.</p>
+    <p class="subtitle">Pega un link de noticia para extraer afirmaciones y buscar evidencia.</p>
     <div class="input-container">
       <input type="text" id="url-input" placeholder="https://elfinanciero.com.mx/..." />
       <button onclick="window.location.href='/consulta?url=' + encodeURIComponent(document.getElementById('url-input').value)">ANALIZAR →</button>
@@ -36,7 +33,7 @@ const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e
   <section class="archivo-box">
     <div class="archivo-header">
       <h2>01 / ARCHIVO DE VERIFICACIONES [{notas.length}]</h2>
-      <input type="text" id="buscador-notas" placeholder="🔍 Buscar por tema o figura..." class="buscador" />
+      <input type="text" id="buscador-notas" placeholder="Buscar por tema o figura..." class="buscador" />
     </div>
 
     {notas.length === 0 ? (
@@ -53,7 +50,7 @@ const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e
           const pctRojo = (sinEv / total) * 100;
 
           return (
-            <a href={`/nota/${n.id}`} class="tarjeta" data-search={`${resumenTexto} ${n.id} ${n.ideas.map((i:any)=>i.figura||'')}`.toLowerCase()}>
+            <a href={`/nota/${n.id}`} class="tarjeta" data-search={`${resumenTexto} ${n.id}`.toLowerCase()}>
               <div class="t-header">
                 <span class="fecha">{fechaHumana(n.fecha)}</span>
                 <span class="fuente">{getHost(n.url)} ↗</span>
@@ -104,16 +101,6 @@ const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e
     </div>
   </section>
 
-  <!-- FOOTER GLOSARIO -->
-  <footer class="glosario">
-    <p>> GLOSARIO DE FUENTES ({glosario.length})</p>
-    <div class="tags">
-      {glosario.map(g => (
-        <a href={g.url} target="_blank">{g.hostname}</a>
-      ))}
-    </div>
-  </footer>
-
   <script>
     document.getElementById('buscador-notas')?.addEventListener('input', function(e) {
       const term = (e.target as HTMLInputElement).value.toLowerCase();
@@ -125,113 +112,109 @@ const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e
   </script>
 
   <style>
-    /* HEADER CON BAJO RELIEVE (Grabado) */
+    /* HEADER 100% BLANCO SIN CAJAS GRISES */
     .dashboard-header { 
       display: flex; 
       justify-content: space-between; 
       align-items: center; 
-      padding: 2.5rem 3rem; 
-      background: #f0f2f5; /* Fondo gris muy suave para que resalten las sombras */
-      border-bottom: 1px solid #e1e4e8;
+      padding: 2rem 4rem; 
+      background: #ffffff; /* Blanco puro */
+      border-bottom: 1px solid #eaeaea;
+      width: 100%;
     }
     
-    /* El punto rojo puro (como el del logo original) */
     .brand-dot {
-      width: 18px;
-      height: 18px;
-      background-color: #ff1a1a; /* Rojo puro vibrante */
+      width: 16px;
+      height: 16px;
+      background-color: #d32f2f;
       border-radius: 50%;
-      /* Un pequeño degradado interno para que parezca una esfera de cristal */
-      box-shadow: inset -2px -2px 4px rgba(0,0,0,0.2), inset 2px 2px 4px rgba(255,255,255,0.8);
+      box-shadow: inset -1px -1px 2px rgba(0,0,0,0.2);
     }
 
-    /* Logo DS. */
     .brand-logo {
       font-family: 'Helvetica Neue', Arial, sans-serif;
-      font-size: 2.5rem;
+      font-size: 2.2rem;
       font-weight: 900;
       display: flex;
       align-items: baseline;
       letter-spacing: -1px;
     }
 
-    /* Letras en BAJO RELIEVE */
     .ds-letters {
-      color: #f0f2f5; /* Mismo color que el fondo (parece que no hay tinta) */
-      /* 
-         EL TRUCO DEL BAJO RELIEVE:
-         - Sombra oscura arriba-izquierda (simula el hueco donde entra la luz).
-         - Sombra blanca abajo-derecha (simula el borde que sobresale).
-      */
+      color: #ffffff; /* Letras blancas sobre fondo blanco */
       text-shadow: 
-        -2px -2px 4px rgba(0, 0, 0, 0.15), 
-        2px 2px 4px rgba(255, 255, 255, 1);
+        -1px -1px 1px rgba(0, 0, 0, 0.15), 
+        1px 1px 1px rgba(255, 255, 255, 1);
     }
 
-    /* El punto de la marca */
     .ds-dot {
-      color: #ff1a1a; 
+      color: #d32f2f; 
       text-shadow: none;
       margin-left: 1px;
     }
 
-    /* RESTO DE ESTILOS (Intactos) */
-    .ingesta-box { padding: 4rem 1.5rem; text-align: center; border-bottom: 4px solid var(--negro); background: var(--blanco); }
-    .ingesta-box h2 { font-family: var(--fuente-mono); font-size: clamp(1.8rem, 4vw, 2.5rem); margin: 0 0 0.5rem 0; }
-    .subtitle { font-family: var(--fuente-mono); color: #666; margin-bottom: 2rem; }
-    .input-container { display: flex; max-width: 800px; margin: 0 auto; }
-    .input-container input { flex: 1; padding: 1.2rem; font-size: 1.1rem; border: 2px solid var(--negro); border-right: none; outline: none; font-family: var(--fuente-mono); }
-    .input-container button { padding: 1.2rem 2rem; background: var(--negro); color: var(--blanco); border: 2px solid var(--negro); font-family: var(--fuente-mono); font-weight: bold; font-size: 1.1rem; cursor: pointer; }
-
-    .archivo-box { padding: 3rem 1.5rem; background: var(--bg); border-bottom: 4px solid var(--negro); }
-    .archivo-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem; }
-    .archivo-header h2 { font-family: var(--fuente-mono); font-size: 1.2rem; margin: 0; border-bottom: 2px solid var(--negro); padding-bottom: 0.5rem; }
-    .buscador { padding: 0.8rem 1rem; border: 2px solid var(--negro); font-family: var(--fuente-mono); width: 300px; outline: none; background: var(--blanco); }
-
-    .grid-notas { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem; align-items: start; }
-    .tarjeta { display: flex; flex-direction: column; background: var(--blanco); border: 2px solid var(--negro); transition: transform 0.2s, box-shadow 0.2s; }
-    .tarjeta:hover { transform: translateY(-4px); box-shadow: 6px 6px 0px var(--negro); }
+    /* MINIMALISMO EN EL RESTO DEL SITIO */
+    .ingesta-box { padding: 6rem 2rem; text-align: center; background: #ffffff; }
+    .ingesta-box h2 { font-family: var(--fuente-vintage); font-size: clamp(2rem, 4vw, 3rem); margin: 0 0 1rem 0; font-weight: normal; letter-spacing: 1px; }
+    .subtitle { color: #666; margin-bottom: 3rem; font-size: 1.1rem; }
     
-    .t-header { padding: 1rem; border-bottom: 2px solid var(--negro); display: flex; justify-content: space-between; font-family: var(--fuente-mono); font-size: 0.8rem; font-weight: bold; }
-    .t-header .fuente { color: #666; }
+    .input-container { display: flex; max-width: 700px; margin: 0 auto; border-bottom: 2px solid #111; }
+    .input-container input { flex: 1; padding: 1rem; font-size: 1.1rem; border: none; outline: none; font-family: var(--fuente-tipo); background: transparent; }
+    .input-container button { padding: 1rem 2rem; background: #111; color: #fff; border: none; font-family: var(--fuente-tipo); font-weight: bold; cursor: pointer; transition: opacity 0.2s; }
+    .input-container button:hover { opacity: 0.8; }
+
+    .archivo-box { padding: 5rem 2rem; background: #fafafa; border-top: 1px solid #eaeaea; border-bottom: 1px solid #eaeaea; }
+    .archivo-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 3rem; max-width: 1200px; margin: 0 auto 3rem auto; }
+    .archivo-header h2 { font-family: var(--fuente-vintage); font-size: 1.5rem; margin: 0; font-weight: normal; }
+    
+    .buscador { padding: 0.8rem 1rem; border: 1px solid #ccc; font-family: var(--fuente-tipo); width: 300px; outline: none; background: #fff; border-radius: 4px; }
+    .buscador:focus { border-color: #111; }
+
+    .grid-notas { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 2rem; max-width: 1200px; margin: 0 auto; align-items: start; }
+    
+    /* Tarjetas minimalistas sin bordes negros duros */
+    .tarjeta { 
+      display: flex; 
+      flex-direction: column; 
+      background: #ffffff; 
+      border: 1px solid #eaeaea; 
+      border-radius: 6px;
+      transition: transform 0.2s, box-shadow 0.2s; 
+    }
+    .tarjeta:hover { 
+      transform: translateY(-2px); 
+      box-shadow: 0 8px 24px rgba(0,0,0,0.04); 
+    }
+    
+    .t-header { padding: 1rem 1.5rem; border-bottom: 1px solid #eaeaea; display: flex; justify-content: space-between; font-size: 0.85rem; color: #666; text-transform: uppercase; letter-spacing: 1px; }
     .t-cuerpo { padding: 1.5rem; flex-grow: 1; }
-    .resumen { font-size: 1rem; line-height: 1.5; margin: 0; }
+    .resumen { font-size: 1.1rem; line-height: 1.6; margin: 0; color: #333; }
     
-    .t-barra { display: flex; height: 6px; background: #eee; }
-    .b-verde { background: var(--verde); }
-    .b-rojo { background: var(--rojo); }
+    .t-barra { display: flex; height: 4px; background: #f0f0f0; }
+    .b-verde { background: #2e7d32; }
+    .b-rojo { background: #d32f2f; }
     .b-gris { background: #ccc; }
 
-    .t-footer { padding: 1rem; border-top: 2px solid var(--negro); display: flex; justify-content: space-between; align-items: center; font-family: var(--fuente-mono); font-size: 0.8rem; font-weight: bold; }
-    .st-verde { color: var(--verde); margin-right: 0.5rem; }
-    .st-rojo { color: var(--rojo); }
-    .btn-leer { background: var(--negro); color: var(--blanco); padding: 0.4rem 0.8rem; }
+    .t-footer { padding: 1rem 1.5rem; border-top: 1px solid #eaeaea; display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; }
+    .st-verde { color: #2e7d32; margin-right: 1rem; }
+    .st-rojo { color: #d32f2f; }
+    .btn-leer { font-weight: bold; text-decoration: underline; text-underline-offset: 4px; }
 
-    .grid-contexto { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 4px solid var(--negro); }
-    .panel-temas { background: var(--negro); color: var(--blanco); padding: 3rem 1.5rem; border-right: 4px solid var(--negro); }
-    .panel-figuras { padding: 3rem 1.5rem; background: var(--blanco); }
-    .panel-temas h2, .panel-figuras h2 { font-family: var(--fuente-mono); font-size: 1.2rem; margin: 0 0 1.5rem 0; border-bottom: 2px solid currentColor; padding-bottom: 0.5rem; }
+    .grid-contexto { display: grid; grid-template-columns: 1fr 1fr; max-width: 1200px; margin: 0 auto; padding: 5rem 2rem; gap: 4rem; }
+    .panel-temas h2, .panel-figuras h2 { font-family: var(--fuente-vintage); font-size: 1.5rem; margin: 0 0 2rem 0; font-weight: normal; border-bottom: 1px solid #111; padding-bottom: 0.5rem; display: inline-block; }
     
     .grid-contexto ul { list-style: none; padding: 0; margin: 0; }
-    .grid-contexto li { border-bottom: 1px solid rgba(128,128,128,0.3); }
-    .grid-contexto a { display: flex; justify-content: space-between; padding: 1rem 0; font-family: var(--fuente-mono); font-weight: bold; text-transform: uppercase; }
-    .arrow { color: var(--amarillo); }
-    .badge { color: #888; }
-
-    .glosario { padding: 3rem 1.5rem; background: var(--bg); text-align: center; font-family: var(--fuente-mono); }
-    .glosario p { font-weight: bold; margin-bottom: 1.5rem; }
-    .tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8rem; }
-    .tags a { background: var(--blanco); border: 1px solid var(--borde); padding: 0.3rem 0.8rem; border-radius: 20px; color: #666; font-size: 0.8rem; }
-    .tags a:hover { background: var(--negro); color: var(--blanco); }
+    .grid-contexto li { border-bottom: 1px solid #eaeaea; }
+    .grid-contexto a { display: flex; justify-content: space-between; padding: 1.2rem 0; font-weight: bold; text-transform: uppercase; transition: padding-left 0.2s; }
+    .grid-contexto a:hover { padding-left: 0.5rem; }
+    .arrow { color: #d32f2f; }
+    .badge { color: #888; font-size: 0.8rem; }
 
     @media (max-width: 768px) {
-      .dashboard-header { padding: 1.5rem; }
-      .input-container { flex-direction: column; }
-      .input-container input { border-right: 2px solid var(--negro); border-bottom: none; }
-      .grid-contexto { grid-template-columns: 1fr; }
-      .panel-temas { border-right: none; border-bottom: 4px solid var(--negro); }
-      .archivo-header { flex-direction: column; align-items: flex-start; }
-      .buscador { width: 100%; }
+      .dashboard-header { padding: 1.5rem 2rem; }
+      .grid-contexto { grid-template-columns: 1fr; gap: 2rem; }
+      .input-container { flex-direction: column; border-bottom: none; gap: 1rem; }
+      .input-container input { border-bottom: 2px solid #111; }
     }
   </style>
 </Base>
