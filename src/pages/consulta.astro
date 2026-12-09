@@ -65,14 +65,24 @@ const urlParam = Astro.url.searchParams.get('url') || '';
         
         outputDiv.innerText = "> ANÁLISIS COMPLETADO:\n\n" + JSON.stringify(data.data, null, 2);
         
-        // Redirigir al home después de 3 segundos para ver el resultado
-        setTimeout(() => {
-          window.location.href = '/';
-        }, 3000);
+        // Guardar en LocalStorage para que aparezca en la página principal
+        const newNote = {
+            id: 'local-' + Date.now(),
+            url: urlParam,
+            fecha: new Date().toISOString(),
+            resumen: data.data.resumen,
+            ideas: data.data.ideas
+        };
+        
+        const localNotes = JSON.parse(localStorage.getItem('faro_local_notes') || '[]');
+        localNotes.push(newNote);
+        localStorage.setItem('faro_local_notes', JSON.stringify(localNotes));
+
+        // Mostrar botón para volver
+        outputDiv.innerHTML += "<br><br><strong style='color:#2e7d32'>✅ Nota guardada en este dispositivo.</strong><br><a href='/' style='display:inline-block; margin-top:1rem; background:#111; color:#fff; padding:1rem 2rem; text-decoration:none; border-radius:4px;'>VER EN EL INICIO</a>";
 
       } catch (err) {
         errorDiv.innerText = "> ERROR: " + err.message;
-      } finally {
         btn.disabled = false;
         btn.innerText = "EJECUTAR ANÁLISIS";
       }
@@ -80,34 +90,21 @@ const urlParam = Astro.url.searchParams.get('url') || '';
   </script>
 
   <style>
-    .dashboard-header { 
-      display: flex; 
-      justify-content: space-between; 
-      align-items: center; 
-      padding: 2rem 4rem; 
-      background: #ffffff;
-      border-bottom: 1px solid #eaeaea;
-      width: 100%;
-    }
+    .dashboard-header { display: flex; justify-content: space-between; align-items: center; padding: 2rem 4rem; background: #ffffff; border-bottom: 1px solid #eaeaea; width: 100%; }
     .btn-volver { font-family: var(--fuente-tipo); font-weight: bold; text-decoration: none; color: #111; }
     .brand-logo { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 2.2rem; font-weight: 900; display: flex; align-items: baseline; letter-spacing: -1px; }
     .ds-letters { color: #ffffff; text-shadow: -1px -1px 1px rgba(0, 0, 0, 0.15), 1px 1px 1px rgba(255, 255, 255, 1); }
     .ds-dot { color: #d32f2f; text-shadow: none; margin-left: 1px; }
-
     .terminal-container { padding: 4rem 2rem; max-width: 1200px; margin: 0 auto; }
     .terminal-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3rem; margin-bottom: 3rem; }
     .col h3 { font-family: var(--fuente-tipo); font-size: 0.9rem; text-transform: uppercase; border-bottom: 2px solid #111; padding-bottom: 0.5rem; margin-bottom: 1.5rem; }
     .url-text { font-family: var(--fuente-tipo); word-break: break-all; color: #444; font-size: 1.1rem; line-height: 1.6; }
-    .output-stream, .error-stream { font-family: var(--fuente-tipo); font-size: 1rem; white-space: pre-wrap; color: #333; }
+    .output-stream, .error-stream { font-family: var(--fuente-tipo); font-size: 0.95rem; white-space: pre-wrap; color: #333; line-height: 1.5; }
     .error-stream { color: #d32f2f; font-weight: bold; }
-    
     .actions { display: flex; justify-content: flex-start; }
     .btn-ejecutar { padding: 1rem 2rem; background: #eee; border: 1px solid #ccc; cursor: pointer; font-family: var(--fuente-tipo); font-size: 1.1rem; font-weight: bold; transition: background 0.2s; }
     .btn-ejecutar:hover { background: #ddd; }
     .btn-ejecutar:disabled { opacity: 0.5; cursor: not-allowed; }
-
-    @media (max-width: 768px) {
-      .terminal-grid { grid-template-columns: 1fr; gap: 2rem; }
-    }
+    @media (max-width: 768px) { .terminal-grid { grid-template-columns: 1fr; gap: 2rem; } }
   </style>
 </Base>
