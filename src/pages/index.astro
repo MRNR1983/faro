@@ -12,18 +12,26 @@ const notasData = JSON.stringify(notas);
 <Base title="Faro // Centro de Inteligencia">
   
   <header class="dashboard-header">
-    <div class="header-brand">
-      <!-- Faro a la izquierda -->
-      <svg class="faro-logo-svg" width="35" height="35" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+    <!-- Contenedor flex para separar a los extremos -->
+    <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+      
+      <!-- EL FARO (A la izquierda, con estilos blindados) -->
+      <svg style="width: 35px !important; height: 35px !important; max-width: 35px !important; max-height: 35px !important; display: block;" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
         <circle cx="12" cy="20" r="6" fill="#111" />
         <polygon points="18,16 40,2 40,38 18,24" fill="url(#beam-grad)" />
-        <defs><linearGradient id="beam-grad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="rgba(17,17,17,0.2)" /><stop offset="100%" stop-color="rgba(17,17,17,0)" /></linearGradient></defs>
+        <defs>
+          <linearGradient id="beam-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="rgba(17,17,17,0.2)" />
+            <stop offset="100%" stop-color="rgba(17,17,17,0)" />
+          </linearGradient>
+        </defs>
       </svg>
       
-      <!-- DS a la derecha -->
-      <div class="brand-logo" style="font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 2.2rem; font-weight: 900; letter-spacing: -1px; display: flex; align-items: baseline;">
+      <!-- EL DS (A la derecha) -->
+      <div style="font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 2.2rem; font-weight: 900; letter-spacing: -1px; display: flex; align-items: baseline;">
         <span style="color: #fff; text-shadow: -1px -1px 1px rgba(255,255,255,1), 1px 1px 1px rgba(0,0,0,0.25);">DS</span><span style="color: #d32f2f;">.</span>
       </div>
+      
     </div>
   </header>
 
