@@ -11,7 +11,7 @@ const supabase = createClient(
 
 export const POST: APIRoute = async ({ request }) => {
   try {
-    const { url, afirmaciones, resumen, tema_principal, figuras } = await request.json();
+    const { url, afirmaciones, resumen, tema_principal, figuras, wayback_url, fact_check } = await request.json();
     if (!url || !afirmaciones || afirmaciones.length === 0) {
       return new Response(JSON.stringify({ error: 'Faltan datos' }), { status: 400 });
     }
@@ -33,7 +33,13 @@ export const POST: APIRoute = async ({ request }) => {
         model: "deepseek-chat",
         response_format: { type: "json_object" },
         messages: [
-          { role: "system", content: `Eres un verificador de hechos. Analiza: ${JSON.stringify(afirmaciones)}. Usa la evidencia externa. Devuelve un JSON con: 'ideas' (array de objetos con 'enunciado', 'estado_evidencia' (CON EVIDENCIA A FAVOR, EN CONTRA, SIN EVIDENCIA), 'explicacion', 'fuentes').` },
+          { 
+            role: "system", 
+            content: `Eres un verificador de hechos crítico. Tema: "${tema_principal}".
+            Analiza estas afirmaciones: ${JSON.stringify(afirmaciones)}.
+            REGLA DE CONFIABILIDAD: Evalúa cada fuente basándote en el TEMA. Un sitio .gob es confiable para censos, pero puede ser sesgado en política. Un blog es confiable en videojuegos.
+            Devuelve un JSON con: 'ideas' (array de objetos con 'enunciado', 'estado_evidencia' (CON EVIDENCIA A FAVOR, EN CONTRA, SIN EVIDENCIA), 'explicacion', y 'fuentes_evaluadas' (array con 'url', 'nivel_confianza' (ALTA, MEDIA, BAJA) y 'razon_confianza')).` 
+          },
           { role: "user", content: `EVIDENCIA:\n${evidenciaExterna}` }
         ]
       })
@@ -53,11 +59,13 @@ export const POST: APIRoute = async ({ request }) => {
 
     const notaFinal = {
       id: 'local-' + Date.now(),
-      url, fecha: new Date().toISOString(), resumen, tema_principal, figuras, ideas: ideasEvaluadas, monopolio: esMonopolio
+      url, fecha: new Date().toISOString(), resumen, tema_principal, figuras, ideas: ideasEvaluadas, monopolio: esMonopolio,
+      wayback_url: wayback_url || null,
+      fact_check: fact_check || null
     };
 
     const { error: dbError } = await supabase.from('notas').insert([notaFinal]);
-    if (dbError) console.error("DB Error:", dbError.message); // No bloqueamos si falla la DB
+    if (dbError) console.error("DB Error:", dbError.message);
 
     return new Response(JSON.stringify({ success: true, data: notaFinal }), { status: 200 });
   } catch (error: any) {

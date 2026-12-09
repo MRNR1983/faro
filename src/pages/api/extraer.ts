@@ -7,9 +7,22 @@ export const POST: APIRoute = async ({ request }) => {
     const body = await request.json();
     let textoOriginal = '';
     let urlOriginal = '';
+    let waybackUrl = null;
+    let factCheckWarning = null;
 
     if (body.url) {
         urlOriginal = body.url;
+        
+        // 1. Wayback Machine
+        try {
+            const wbRes = await fetch(`http://archive.org/wayback/available?url=${encodeURIComponent(body.url)}`);
+            const wbData = await wbRes.json();
+            if (wbData.archived_snapshots && wbData.archived_snapshots.closest) {
+                waybackUrl = wbData.archived_snapshots.closest.url;
+            }
+        } catch(e) { console.log("Error Wayback", e); }
+
+        // 2. Extraer texto con Tavily
         const tavilyRes = await fetch('https://api.tavily.com/search', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -25,6 +38,24 @@ export const POST: APIRoute = async ({ request }) => {
         return new Response(JSON.stringify({ error: 'Falta URL o Texto' }), { status: 400 });
     }
 
+    // 3. Google Fact Check API
+    if (import.meta.env.GOOGLE_FACT_CHECK_API_KEY && textoOriginal.length > 20) {
+        try {
+            const query = textoOriginal.substring(0, 100);
+            const fcRes = await fetch(`https://factchecktools.googleapis.com/v1alpha1/claims:search?query=${encodeURIComponent(query)}&key=${import.meta.env.GOOGLE_FACT_CHECK_API_KEY}`);
+            const fcData = await fcRes.json();
+            if (fcData.claims && fcData.claims.length > 0) {
+                const claim = fcData.claims[0];
+                factCheckWarning = {
+                    publisher: claim.claimReview[0].publisher.name,
+                    rating: claim.claimReview[0].textualRating,
+                    url: claim.claimReview[0].url
+                };
+            }
+        } catch(e) { console.log("Error FactCheck", e); }
+    }
+
+    // 4. Extraer afirmaciones con DeepSeek
     const dsRes = await fetch('https://api.deepseek.com/chat/completions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${import.meta.env.DEEPSEEK_API_KEY}` },
@@ -41,6 +72,9 @@ export const POST: APIRoute = async ({ request }) => {
     const dsData = await dsRes.json();
     if (!dsData.choices || !dsData.choices[0]) throw new Error(`DeepSeek API Error`);
     const resultado = JSON.parse(dsData.choices[0].message.content);
+
+    resultado.wayback_url = waybackUrl;
+    resultado.fact_check = factCheckWarning;
 
     return new Response(JSON.stringify({ success: true, data: resultado }), { status: 200 });
   } catch (error: any) {

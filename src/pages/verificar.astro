@@ -5,7 +5,7 @@ export const prerender = false;
 <Base title="Faro // Extraer y Verificar">
   <header style="padding: 1rem 1.5rem; border-bottom: 1px solid #eaeaea; background: #fff; box-sizing: border-box;">
     <div style="max-width: 1100px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center;">
-      <a href="/" style="font-family: var(--fuente-sans); font-size: 0.95rem; font-weight: 600; color: #111 !important; text-decoration: none; text-transform: uppercase; letter-spacing: 0.5px;">← Inicio</a>
+      <a href="/" style="font-family: var(--fuente-sans); font-size: 0.95rem; font-weight: 600; color: #111 !important; text-decoration: none; text-transform: uppercase;">← Inicio</a>
       <a href="/" style="display: flex; align-items: center; gap: 6px; text-decoration: none; color: #111 !important;">
         <div style="width: 12px; height: 12px; background-color: #111; border-radius: 50%;"></div>
         <div style="width: 24px; height: 12px; background: linear-gradient(90deg, rgba(17,17,17,0.15) 0%, rgba(17,17,17,0) 100%); clip-path: polygon(0 35%, 100% 0, 100% 100%, 0 65%); margin-left: -2px;"></div>
@@ -17,6 +17,12 @@ export const prerender = false;
   </header>
 
   <main style="max-width: 800px; margin: 0 auto; padding: 3rem 1.5rem; box-sizing: border-box;">
+    
+    <div id="alerta-factcheck-early" style="display: none; background: #fff3e0; border-left: 4px solid #f57c00; padding: 1rem; margin-bottom: 1.5rem; box-sizing: border-box;">
+      <h3 style="font-family: var(--fuente-mono); color: #f57c00; font-size: 0.9rem;">[VERIFICACIÓN PREVIA ENCONTRADA]</h3>
+      <p id="factcheck-text-early" style="font-size: 0.85rem;"></p>
+    </div>
+
     <div id="loader" style="text-align: center;">
       <h2 style="font-family: var(--fuente-periodico); font-size: 2rem; margin-bottom: 2rem; color: #111;">EXTRAYENDO AFIRMACIONES</h2>
       <div id="consola" style="background: #111; color: #0f0; font-family: var(--fuente-mono); padding: 1.5rem; border-radius: 4px; text-align: left; font-size: 0.9rem; line-height: 1.5; box-sizing: border-box;"></div>
@@ -53,21 +59,23 @@ export const prerender = false;
       if (!inputData.url && !inputData.text) { alert('No se proporcionó información válida.'); window.location.href = '/'; return; }
       
       const consola = document.getElementById('consola');
-      consola.innerHTML = '> Analizando fuente...<br>> Extrayendo afirmaciones con IA...';
+      consola.innerHTML = '> Analizando fuente...<br>> Consultando archivos y verificaciones previas...';
       
       try {
         const res = await fetch('/api/extraer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(inputData) });
         const data = await res.json();
         
         if (!res.ok) throw new Error(data.error);
-        
-        if (!data.data.afirmaciones || data.data.afirmaciones.length === 0) {
-            throw new Error("No se encontraron afirmaciones válidas. Asegúrate de que el texto sea lo suficientemente largo.");
-        }
+        if (!data.data.afirmaciones || data.data.afirmaciones.length === 0) throw new Error("No se encontraron afirmaciones válidas.");
 
         datosExtraidos = data.data;
         consola.innerHTML += '<br>[OK] Afirmaciones extraídas.';
         
+        if (datosExtraidos.fact_check) {
+            document.getElementById('alerta-factcheck-early').style.display = 'block';
+            document.getElementById('factcheck-text-early').innerHTML = `La agencia <strong>${datosExtraidos.fact_check.publisher}</strong> ya calificó esta afirmación como: <strong>${datosExtraidos.fact_check.rating}</strong>. <a href="${datosExtraidos.fact_check.url}" target="_blank" class="enlace-real">Ver análisis</a>`;
+        }
+
         setTimeout(() => {
           document.getElementById('loader').style.display = 'none';
           document.getElementById('seleccion-box').style.display = 'block';
@@ -84,7 +92,6 @@ export const prerender = false;
       datosExtraidos.afirmaciones.forEach((afirmacion, index) => {
         const label = document.createElement('label');
         label.style.cssText = "display: flex; align-items: flex-start; gap: 1rem; background: #fafafa; border: 1px solid #eaeaea; padding: 1.2rem; border-radius: 6px; cursor: pointer; box-sizing: border-box; width: 100%;";
-        
         label.innerHTML = `
             <input type="checkbox" class="chk" value="${index}" checked style="display:none;">
             <div class="custom-check" style="width:20px; height:20px; border:2px solid #111; border-radius:4px; display:flex; justify-content:center; align-items:center; flex-shrink:0; margin-top:2px; background:#111;">
@@ -102,9 +109,7 @@ export const prerender = false;
 
       document.getElementById('seleccion-box').style.display = 'none';
       document.getElementById('resultado-box').style.display = 'block';
-      
-      const consolaFinal = document.getElementById('consola-final');
-      consolaFinal.innerHTML = '> Buscando evidencia...<br>> Evaluando fuentes...';
+      document.getElementById('consola-final').innerHTML = '> Buscando evidencia...<br>> Evaluando confiabilidad contextual...';
 
       try {
         const res = await fetch('/api/verificar', {
@@ -114,20 +119,22 @@ export const prerender = false;
               afirmaciones: seleccionadas, 
               resumen: datosExtraidos.resumen, 
               tema_principal: datosExtraidos.tema_principal, 
-              figuras: datosExtraidos.figuras 
+              figuras: datosExtraidos.figuras,
+              wayback_url: datosExtraidos.wayback_url,
+              fact_check: datosExtraidos.fact_check
           })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error);
 
-        consolaFinal.innerHTML += '<br>[OK] Guardando nota...';
+        document.getElementById('consola-final').innerHTML += '<br>[OK] Guardando nota...';
         
         const localNotes = JSON.parse(localStorage.getItem('faro_local_notes') || '[]');
         localNotes.push(data.data);
         localStorage.setItem('faro_local_notes', JSON.stringify(localNotes));
 
         setTimeout(() => { window.location.href = `/nota/${data.data.id}`; }, 1000);
-      } catch (err) { consolaFinal.innerHTML += `<br><span style="color:#ff5555">[ERROR] ${err.message}</span>`; }
+      } catch (err) { document.getElementById('consola-final').innerHTML += `<br><span style="color:#ff5555">[ERROR] ${err.message}</span>`; }
     });
 
     document.addEventListener('DOMContentLoaded', iniciarExtraccion);
