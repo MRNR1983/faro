@@ -1,41 +1,59 @@
 ---
 import Base from '../layouts/Base.astro';
 ---
-<Base title="Faro // El Manifiesto">
-  <header style="padding: 1.5rem 0; border-bottom: 1px solid #eaeaea; background: #fff;">
-    <div class="container" style="display: flex; justify-content: space-between; align-items: center;">
-      <a href="/" style="font-family: var(--fuente-sans); font-weight: 600; font-size: 0.9rem;">← PRIMERA PLANA</a>
-      <a href="/" class="faro-logo">
-        <svg class="logo-svg" viewBox="0 0 160 40" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="15" cy="20" r="8" fill="#111" />
-          <polygon points="20,15 160,0 160,40 20,25" fill="rgba(17,17,17,0.06)" />
-          <text x="35" y="28" font-family="'Helvetica Neue', Arial, sans-serif" font-weight="900" font-size="24" fill="#111" letter-spacing="-1">DS</text>
-          <circle cx="78" cy="25" r="3.5" fill="#d32f2f" />
-        </svg>
+
+<Base title="Faro // Teoría de la Comunicación">
+  <header style="padding: 1rem 1.5rem; border-bottom: 1px solid #eaeaea; background: #fff; box-sizing: border-box;">
+    <div style="max-width: 1100px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center;">
+      <a href="/" style="font-family: var(--fuente-sans); font-size: 0.95rem; font-weight: 600; color: #111 !important; text-decoration: none; text-transform: uppercase; letter-spacing: 0.5px;">← Inicio</a>
+      
+      <a href="/" style="display: flex; align-items: center; gap: 6px; text-decoration: none; color: #111 !important;">
+        <div style="width: 12px; height: 12px; background-color: #111; border-radius: 50%;"></div>
+        <div style="width: 24px; height: 12px; background: linear-gradient(90deg, rgba(17,17,17,0.15) 0%, rgba(17,17,17,0) 100%); clip-path: polygon(0 35%, 100% 0, 100% 100%, 0 65%); margin-left: -2px;"></div>
+        <div style="font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 1.6rem; font-weight: 900; letter-spacing: -1px; line-height: 1; margin-left: 4px; color: #111 !important;">
+          <span style="color: #fff; text-shadow: -1px -1px 1px rgba(255,255,255,1), 1px 1px 1px rgba(0,0,0,0.25);">DS</span><span style="color: #d32f2f;">.</span>
+        </div>
       </a>
     </div>
   </header>
 
-  <main class="container" style="max-width: 800px; padding: 5rem 2rem;">
-    <h1 style="font-family: var(--fuente-periodico); font-size: clamp(2.5rem, 6vw, 4rem); margin: 0 0 2rem 0; font-weight: 900; line-height: 1.1; color: #111;">EL PROBLEMA NO ES LA MENTIRA, ES EL CONSENSO.</h1>
-    <p style="font-family: var(--fuente-sans); font-size: 1.2rem; line-height: 1.8; color: #333; margin-bottom: 2rem;">Faro no nació para decirte si un sismo fue de magnitud 4.0 o 4.1. Nació para mostrarte cómo los grandes medios construyen la realidad. Cuando 20 periódicos publican exactamente el mismo encuadre, no estás leyendo noticias; estás leyendo un <strong>monopolio informativo</strong>.</p>
+  <main style="max-width: 800px; margin: 0 auto; padding: 4rem 1.5rem; box-sizing: border-box;">
+    <h1 style="font-family: var(--fuente-periodico); font-size: clamp(2rem, 5vw, 3.5rem); margin: 0 0 2rem 0; font-weight: 900; line-height: 1.1; color: #111;">LA CONSTRUCCIÓN DEL CONSENSO</h1>
     
-    <div style="border-left: 4px solid #111; padding-left: 2rem; margin: 3rem 0;">
-      <h2 style="font-family: var(--fuente-periodico); font-size: 1.5rem; margin-bottom: 1rem;">El Modelo de Propaganda (TMoC)</h2>
-      <p style="font-family: var(--fuente-sans); color: #555; line-height: 1.7;">En 1988, <a href="https://es.wikipedia.org/wiki/Edward_S._Herman" target="_blank" class="enlace-real">Edward S. Herman</a> y <a href="https://es.wikipedia.org/wiki/Noam_Chomsky" target="_blank" class="enlace-real">Noam Chomsky</a> publicaron <em>"Los guardianes de la libertad"</em>. Describen cómo los medios filtran la información basándose en la propiedad y las fuentes oficiales. Faro usa este marco para alertarte cuando una noticia tiene el mismo "ADN" que otra ya analizada.</p>
+    <p style="font-family: var(--fuente-sans); font-size: 1.1rem; line-height: 1.8; color: #333; margin-bottom: 2rem;">
+      El análisis de medios no se limita a verificar si un dato es verdadero o falso. Existen marcos teóricos que estudian cómo se selecciona, filtra y presenta la información para influir en la opinión pública.
+    </p>
+
+    <div style="border-left: 4px solid #111; padding-left: 1.5rem; margin: 3rem 0;">
+      <h2 style="font-family: var(--fuente-periodico); font-size: 1.5rem; margin-bottom: 1rem; color: #111;">El Modelo de Propaganda</h2>
+      <p style="font-family: var(--fuente-sans); color: #555; line-height: 1.7; margin-bottom: 1rem;">
+        En 1988, <a href="https://es.wikipedia.org/wiki/Edward_S._Herman" target="_blank" class="enlace-real">Edward S. Herman</a> y <a href="https://es.wikipedia.org/wiki/Noam_Chomsky" target="_blank" class="enlace-real">Noam Chomsky</a> publicaron el libro <em>"Los guardianes de la libertad"</em>. En él, proponen el Modelo de Propaganda, que describe cinco filtros por los que pasa la información antes de ser publicada:
+      </p>
+      <ul style="font-family: var(--fuente-sans); color: #555; line-height: 1.7; padding-left: 1.5rem; margin-bottom: 1rem;">
+        <li><strong>Propiedad:</strong> Los medios pertenecen a grandes corporaciones.</li>
+        <li><strong>Publicidad:</strong> Dependen de los ingresos de anunciantes.</li>
+        <li><strong>Fuentes:</strong> Dependen de información gubernamental o corporativa.</li>
+        <li><strong>Flak:</strong> Presión y críticas si se desvían de la línea editorial.</li>
+        <li><strong>Anticomunismo / Miedo:</strong> Un enemigo común que unifica a la audiencia.</li>
+      </ul>
     </div>
 
-    <div style="border-left: 4px solid #d32f2f; padding-left: 2rem; margin: 3rem 0;">
-      <h2 style="font-family: var(--fuente-periodico); font-size: 1.5rem; margin-bottom: 1rem;">La Manipulación de la Conciencia</h2>
-      <p style="font-family: var(--fuente-sans); color: #555; line-height: 1.7;">El filósofo ruso <a href="https://es.wikipedia.org/wiki/Sergu%C3%A9i_Kara-Murz%C3%A1" target="_blank" class="enlace-real">Serguéi Kara-Murzá</a> escribió sobre cómo se crean las ilusiones de consenso. Cuando un tema es repetido hasta la saciedad, el cerebro deja de cuestionarlo. Faro busca romper ese bucle mostrándote la evidencia cruda.</p>
+    <div style="border-left: 4px solid #d32f2f; padding-left: 1.5rem; margin: 3rem 0;">
+      <h2 style="font-family: var(--fuente-periodico); font-size: 1.5rem; margin-bottom: 1rem; color: #111;">La Manipulación de la Conciencia</h2>
+      <p style="font-family: var(--fuente-sans); color: #555; line-height: 1.7;">
+        El filósofo ruso <a href="https://es.wikipedia.org/wiki/Sergu%C3%A9i_Kara-Murz%C3%A1" target="_blank" class="enlace-real">Serguéi Kara-Murzá</a> analizó en sus obras cómo la repetición constante de narrativas y la saturación de información pueden generar ilusiones de consenso. Cuando un mismo mensaje es difundido simultáneamente por múltiples canales, la audiencia tiende a percibirlo como una verdad establecida, lo que dificulta el pensamiento crítico.
+      </p>
     </div>
 
-    <div style="margin-top: 4rem; padding: 2rem; background: #fafafa; border: 1px solid #eaeaea; border-radius: 6px;">
-      <h3 style="font-family: var(--fuente-mono); font-size: 1rem; margin-bottom: 1rem;">Nuestra Promesa</h3>
-      <p style="font-family: var(--fuente-sans); color: #555; font-size: 0.95rem;">Extraemos afirmaciones, buscamos evidencia y la evaluamos. Si algo no tiene evidencia, te lo decimos. Si los medios están copiando el mismo guion, te lo advertimos.</p>
+    <div style="margin-top: 3rem; padding: 1.5rem; background: #fafafa; border: 1px solid #eaeaea;">
+      <h3 style="font-family: var(--fuente-mono); font-size: 0.9rem; margin-bottom: 0.5rem; text-transform: uppercase; color: #111;">Monopolios Informativos</h3>
+      <p style="font-family: var(--fuente-sans); color: #555; font-size: 0.95rem; margin: 0;">
+        El término "monopolio informativo" hace referencia a la concentración de medios. Cuando pocas empresas controlan la mayoría de los canales de difusión, la diversidad de perspectivas se reduce, y los encuadres de las noticias tienden a estandarizarse.
+      </p>
     </div>
-    <div style="margin-top: 4rem; border-top: 1px solid #eaeaea; padding-top: 2rem;">
-      <a href="/" style="display: inline-block; font-family: var(--fuente-mono); font-weight: bold; background: #111; color: #fff; padding: 1rem 2rem; border-radius: 4px;">ENTRAR A PRIMERA PLANA →</a>
+
+    <div style="margin-top: 3rem; border-top: 1px solid #eaeaea; padding-top: 1.5rem;">
+      <a href="/" style="display: inline-block; font-family: var(--fuente-mono); font-weight: bold; background: #111; color: #fff; padding: 0.8rem 1.5rem; text-decoration: none;">← Inicio</a>
     </div>
   </main>
 </Base>

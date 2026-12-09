@@ -10,7 +10,10 @@ const nota = isLocal ? null : loadNota(id as string);
 if (!isLocal && !nota) return Astro.redirect('/404');
 
 const resumenTexto = nota ? (typeof nota.resumen === 'string' ? nota.resumen : (nota.resumen?.es || '')) : '';
-const getHost = (url: string) => { try { return new URL(url).hostname; } catch(e) { return 'fuente-local'; } };
+const getHost = (url: string) => { 
+    if (!url || !url.startsWith('http')) return 'Extracto de texto';
+    try { return new URL(url).hostname; } catch(e) { return 'fuente-local'; } 
+};
 
 const ideasFavor = nota ? nota.ideas.filter((i: any) => i.estado_evidencia?.includes('A FAVOR')) : [];
 const ideasContra = nota ? nota.ideas.filter((i: any) => i.estado_evidencia?.includes('EN CONTRA')) : [];
@@ -18,61 +21,61 @@ const ideasSinEv = nota ? nota.ideas.filter((i: any) => !i.estado_evidencia?.inc
 ---
 
 <Base title="Faro // Análisis" description={resumenTexto.slice(0, 100)} image={`/og/${id}`}>
-  <header style="padding: 1rem 0; border-bottom: 1px solid #eaeaea; background: #fff;">
-    <div class="container" style="display: flex; justify-content: space-between; align-items: center;">
-      <a href="/" style="font-family: var(--fuente-sans); font-weight: 600; font-size: 0.9rem; color: #111 !important;">← PRIMERA PLANA</a>
+  <header style="padding: 1rem 1.5rem; border-bottom: 1px solid #eaeaea; background: #fff; box-sizing: border-box;">
+    <div style="max-width: 1100px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center;">
+      <a href="/" style="font-family: var(--fuente-sans); font-size: 0.95rem; font-weight: 600; color: #111 !important; text-decoration: none; text-transform: uppercase; letter-spacing: 0.5px;">← Inicio</a>
       
-      <a href="/" style="display: flex; align-items: center; gap: 8px; text-decoration: none;">
-        <div style="width: 16px; height: 16px; background-color: #111; border-radius: 50%; flex-shrink: 0;"></div>
-        <div style="width: 35px; height: 16px; background: linear-gradient(90deg, rgba(17,17,17,0.15) 0%, rgba(17,17,17,0) 100%); clip-path: polygon(0 35%, 100% 0, 100% 100%, 0 65%); margin-left: -4px; flex-shrink: 0;"></div>
-        <div style="font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 2rem; font-weight: 900; letter-spacing: -1px; line-height: 1;">
+      <a href="/" style="display: flex; align-items: center; gap: 6px; text-decoration: none; color: #111 !important;">
+        <div style="width: 12px; height: 12px; background-color: #111; border-radius: 50%;"></div>
+        <div style="width: 24px; height: 12px; background: linear-gradient(90deg, rgba(17,17,17,0.15) 0%, rgba(17,17,17,0) 100%); clip-path: polygon(0 35%, 100% 0, 100% 100%, 0 65%); margin-left: -2px;"></div>
+        <div style="font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 1.6rem; font-weight: 900; letter-spacing: -1px; line-height: 1; margin-left: 4px; color: #111 !important;">
           <span style="color: #fff; text-shadow: -1px -1px 1px rgba(255,255,255,1), 1px 1px 1px rgba(0,0,0,0.25);">DS</span><span style="color: #d32f2f;">.</span>
         </div>
       </a>
     </div>
   </header>
 
-  <main class="container" style="padding: 2rem 0;">
+  <main style="max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem; box-sizing: border-box;">
     
-    <div id="alerta-monopolio" style="display: none; background: #ffebee; border-left: 4px solid #d32f2f; padding: 1rem; margin-bottom: 1.5rem; border-radius: 4px;">
-      <h3 style="font-family: var(--fuente-mono); color: #d32f2f; margin: 0 0 0.5rem 0; font-size: 1rem;">🚨 ALERTA DE MONOPOLIO INFORMATIVO (TMoC)</h3>
-      <p style="font-family: var(--fuente-sans); color: #b71c1c; margin: 0; font-size: 0.95rem;">Este tema ya había sido analizado en Faro. Los medios están replicando el mismo encuadre y las mismas fuentes.</p>
+    <div id="alerta-monopolio" style="display: none; background: #ffebee; border-left: 4px solid #d32f2f; padding: 1rem; margin-bottom: 1.5rem; box-sizing: border-box;">
+      <h3 style="font-family: var(--fuente-mono); color: #d32f2f; font-size: 0.9rem;">🚨 ALERTA TMoC</h3>
+      <p style="font-size: 0.85rem;">Este tema ya había sido analizado. Los medios replican el mismo encuadre.</p>
     </div>
 
-    <div style="display: flex; gap: 1rem; font-family: var(--fuente-mono); font-size: 0.8rem; color: #666; margin-bottom: 1rem; text-transform: uppercase;">
+    <div style="display: flex; flex-wrap: wrap; gap: 1rem; font-family: var(--fuente-mono); font-size: 0.75rem; color: #666; margin-bottom: 1rem;">
       <span>ID: {id}</span>
       <span id="fecha-nota">{nota ? fechaHumana(nota.fecha) : ''}</span>
     </div>
 
-    <h1 style="font-family: var(--fuente-periodico); font-size: clamp(2rem, 6vw, 3.5rem); margin: 0 0 1rem 0; font-weight: 900; color: #111; line-height: 1.1;">RESUMEN EJECUTIVO</h1>
+    <h1 style="font-family: var(--fuente-periodico); font-size: clamp(1.8rem, 6vw, 3rem); margin-bottom: 1rem; font-weight: 900;">RESUMEN EJECUTIVO</h1>
 
-    <div style="border-left: 4px solid #111; background: #fafafa; padding: 1rem 1.5rem; margin-bottom: 1.5rem;">
-      <p id="resumen-nota" style="font-family: var(--fuente-sans); font-size: 1.1rem; line-height: 1.7; margin: 0; color: #222;">{resumenTexto}</p>
+    <div style="border-left: 4px solid #111; background: #fafafa; padding: 1rem; margin-bottom: 1.5rem;">
+      <p id="resumen-nota" style="font-size: 1rem; line-height: 1.6;">{resumenTexto}</p>
     </div>
 
-    <div id="fuente-original" style="font-family: var(--fuente-mono); font-weight: bold; margin-bottom: 2rem; font-size: 0.85rem; color: #111; {nota ? '' : 'display:none;'}">
-      FUENTE ORIGINAL: <a href={nota?.url} target="_blank" rel="noopener" class="enlace-real">{nota ? getHost(nota.url) : ''} ↗</a>
+    <div id="fuente-original" style="font-family: var(--fuente-mono); font-weight: bold; margin-bottom: 2rem; font-size: 0.8rem; {nota ? '' : 'display:none;'}">
+      FUENTE: <a href={nota?.url?.startsWith('http') ? nota?.url : '#'} target="_blank" class="enlace-real">{nota ? getHost(nota.url) : ''} ↗</a>
     </div>
 
-    <div style="background: #f0f0f0; padding: 1rem; border-radius: 6px; margin-bottom: 2rem; border: 1px solid #eaeaea;">
-      <h2 style="font-family: var(--fuente-mono); font-size: 0.9rem; margin: 0 0 1rem 0; color: #666; text-transform: uppercase;">Previsualización de Tarjeta para Redes</h2>
-      <img src={`/og/${id}`} alt="Tarjeta de compartir" style="width: 100%; height: auto; border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); margin-bottom: 1rem;" />
-      <div style="display: flex; gap: 1rem;">
-        <button id="btn-compartir-tarjeta" style="padding: 0.8rem 1.5rem; background: #111; color: #fff; border: none; font-family: var(--fuente-mono); font-weight: bold; cursor: pointer; border-radius: 4px; flex: 1;">COMPARTIR TARJETA</button>
-        <button id="btn-copiar-tarjeta" style="padding: 0.8rem 1.5rem; background: #fff; color: #111; border: 1px solid #111; font-family: var(--fuente-mono); font-weight: bold; cursor: pointer; border-radius: 4px; flex: 1;">COPIAR LINK DE TARJETA</button>
+    <div style="background: #f0f0f0; padding: 1rem; margin-bottom: 2rem; box-sizing: border-box;">
+      <h2 style="font-family: var(--fuente-mono); font-size: 0.8rem; color: #666; margin-bottom: 1rem;">PREVISUALIZACIÓN</h2>
+      <img src={`/og/${id}`} alt="Tarjeta" style="width: 100%; height: auto; margin-bottom: 1rem; box-sizing: border-box;" />
+      <div style="display: flex; flex-direction: column; gap: 0.8rem;">
+        <button id="btn-compartir-tarjeta" style="padding: 0.8rem; background: #111; color: #fff; border: none; font-family: var(--fuente-mono); width: 100%; box-sizing: border-box;">COMPARTIR TARJETA</button>
+        <button id="btn-copiar-tarjeta" style="padding: 0.8rem; background: #fff; color: #111; border: 1px solid #111; font-family: var(--fuente-mono); width: 100%; box-sizing: border-box;">COPIAR LINK</button>
       </div>
     </div>
 
     <div style="display: grid; grid-template-columns: 1fr; gap: 1.5rem;" id="columnas-evidencia">
       <div>
-        <h2 style="font-family: var(--fuente-periodico); font-size: 1.2rem; margin: 0 0 1rem 0; font-weight: 700; border-bottom: 2px solid #2e7d32; padding-bottom: 0.5rem; color: #2e7d32;">A FAVOR</h2>
+        <h2 style="font-family: var(--fuente-periodico); font-size: 1.1rem; border-bottom: 2px solid #2e7d32; padding-bottom: 0.5rem; color: #2e7d32; margin-bottom: 1rem;">A FAVOR</h2>
         <div id="lista-favor" style="display: flex; flex-direction: column; gap: 1rem;">
           {ideasFavor.map((idea: any) => (
-            <div style="background: #fff; border: 1px solid #eaeaea; padding: 1rem; border-radius: 6px;">
-              <p style="font-family: var(--fuente-sans); font-size: 1rem; font-weight: 700; line-height: 1.5; margin: 0 0 0.8rem 0; color: #111;">"{idea.enunciado}"</p>
-              {idea.explicacion && <p style="font-family: var(--fuente-sans); font-size: 0.9rem; color: #555; line-height: 1.6; margin: 0 0 0.8rem 0;">{idea.explicacion}</p>}
+            <div style="background: #fff; border: 1px solid #eaeaea; padding: 1rem; width: 100%; overflow: hidden; box-sizing: border-box;">
+              <p style="font-size: 0.95rem; font-weight: 700; margin-bottom: 0.8rem;">"{idea.enunciado}"</p>
+              {idea.explicacion && <p style="font-size: 0.85rem; color: #555; margin-bottom: 0.8rem;">{idea.explicacion}</p>}
               {idea.fuentes && idea.fuentes.length > 0 && (
-                <div style="margin-top: 0.8rem; font-size: 0.75rem; font-family: var(--fuente-mono); color: #888;">FUENTES: {idea.fuentes.map((f: string) => (<a href={f} target="_blank" class="enlace-real" style="margin-right: 0.5rem;">{getHost(f)}</a>))}</div>
+                <div style="font-size: 0.7rem; font-family: var(--fuente-mono); color: #888; word-break: break-all;">FUENTES: {idea.fuentes.map((f: string) => (<a href={f} target="_blank" class="enlace-real" style="margin-right: 0.5rem;">{getHost(f)}</a>))}</div>
               )}
             </div>
           ))}
@@ -80,14 +83,14 @@ const ideasSinEv = nota ? nota.ideas.filter((i: any) => !i.estado_evidencia?.inc
       </div>
 
       <div>
-        <h2 style="font-family: var(--fuente-periodico); font-size: 1.2rem; margin: 0 0 1rem 0; font-weight: 700; border-bottom: 2px solid #d32f2f; padding-bottom: 0.5rem; color: #d32f2f;">EN CONTRA</h2>
+        <h2 style="font-family: var(--fuente-periodico); font-size: 1.1rem; border-bottom: 2px solid #d32f2f; padding-bottom: 0.5rem; color: #d32f2f; margin-bottom: 1rem;">EN CONTRA</h2>
         <div id="lista-contra" style="display: flex; flex-direction: column; gap: 1rem;">
           {ideasContra.map((idea: any) => (
-            <div style="background: #fff; border: 1px solid #eaeaea; padding: 1rem; border-radius: 6px;">
-              <p style="font-family: var(--fuente-sans); font-size: 1rem; font-weight: 700; line-height: 1.5; margin: 0 0 0.8rem 0; color: #111;">"{idea.enunciado}"</p>
-              {idea.explicacion && <p style="font-family: var(--fuente-sans); font-size: 0.9rem; color: #555; line-height: 1.6; margin: 0 0 0.8rem 0;">{idea.explicacion}</p>}
+            <div style="background: #fff; border: 1px solid #eaeaea; padding: 1rem; width: 100%; overflow: hidden; box-sizing: border-box;">
+              <p style="font-size: 0.95rem; font-weight: 700; margin-bottom: 0.8rem;">"{idea.enunciado}"</p>
+              {idea.explicacion && <p style="font-size: 0.85rem; color: #555; margin-bottom: 0.8rem;">{idea.explicacion}</p>}
               {idea.fuentes && idea.fuentes.length > 0 && (
-                <div style="margin-top: 0.8rem; font-size: 0.75rem; font-family: var(--fuente-mono); color: #888;">FUENTES: {idea.fuentes.map((f: string) => (<a href={f} target="_blank" class="enlace-real" style="margin-right: 0.5rem;">{getHost(f)}</a>))}</div>
+                <div style="font-size: 0.7rem; font-family: var(--fuente-mono); color: #888; word-break: break-all;">FUENTES: {idea.fuentes.map((f: string) => (<a href={f} target="_blank" class="enlace-real" style="margin-right: 0.5rem;">{getHost(f)}</a>))}</div>
               )}
             </div>
           ))}
@@ -95,12 +98,12 @@ const ideasSinEv = nota ? nota.ideas.filter((i: any) => !i.estado_evidencia?.inc
       </div>
 
       <div>
-        <h2 style="font-family: var(--fuente-periodico); font-size: 1.2rem; margin: 0 0 1rem 0; font-weight: 700; border-bottom: 2px solid #757575; padding-bottom: 0.5rem; color: #757575;">SIN EVIDENCIA</h2>
+        <h2 style="font-family: var(--fuente-periodico); font-size: 1.1rem; border-bottom: 2px solid #757575; padding-bottom: 0.5rem; color: #757575; margin-bottom: 1rem;">SIN EVIDENCIA</h2>
         <div id="lista-sin-ev" style="display: flex; flex-direction: column; gap: 1rem;">
           {ideasSinEv.map((idea: any) => (
-            <div style="background: #fff; border: 1px solid #eaeaea; padding: 1rem; border-radius: 6px;">
-              <p style="font-family: var(--fuente-sans); font-size: 1rem; font-weight: 700; line-height: 1.5; margin: 0 0 0.8rem 0; color: #111;">"{idea.enunciado}"</p>
-              {idea.explicacion && <p style="font-family: var(--fuente-sans); font-size: 0.9rem; color: #555; line-height: 1.6; margin: 0;">{idea.explicacion}</p>}
+            <div style="background: #fff; border: 1px solid #eaeaea; padding: 1rem; width: 100%; overflow: hidden; box-sizing: border-box;">
+              <p style="font-size: 0.95rem; font-weight: 700; margin-bottom: 0.8rem;">"{idea.enunciado}"</p>
+              {idea.explicacion && <p style="font-size: 0.85rem; color: #555;">{idea.explicacion}</p>}
             </div>
           ))}
         </div>
@@ -108,25 +111,27 @@ const ideasSinEv = nota ? nota.ideas.filter((i: any) => !i.estado_evidencia?.inc
     </div>
 
     <div style="margin-top: 2rem; border-top: 1px solid #eaeaea; padding-top: 1rem;">
-      <a href="/" style="display: inline-block; font-family: var(--fuente-mono); font-weight: bold; background: #111; color: #fff; padding: 0.8rem 1.5rem; border-radius: 4px;">← PRIMERA PLANA</a>
+      <a href="/" style="display: inline-block; font-family: var(--fuente-mono); font-weight: bold; background: #111; color: #fff; padding: 0.8rem 1.5rem; text-decoration: none;">← INICIO</a>
     </div>
   </main>
 
   <style>
-    @media (min-width: 768px) { #columnas-evidencia { grid-template-columns: repeat(3, 1fr) !important; } }
+    @media (min-width: 768px) { 
+      #columnas-evidencia { grid-template-columns: repeat(3, 1fr) !important; } 
+    }
   </style>
 
   <script define:vars={{ id, isLocal }}>
     const ogUrl = window.location.origin + `/og/${id}`;
     document.getElementById('btn-compartir-tarjeta')?.addEventListener('click', () => {
-        if (navigator.share) { navigator.share({ title: 'Faro // Análisis', text: 'Mira el análisis de evidencia en Faro.', url: ogUrl }).catch(console.error); }
-        else { alert('Tu navegador no soporta compartir directo. Usa copiar.'); }
+        if (navigator.share) { navigator.share({ title: 'Faro', text: 'Análisis de Faro', url: ogUrl }).catch(console.error); }
+        else { alert('Usa copiar.'); }
     });
     document.getElementById('btn-copiar-tarjeta')?.addEventListener('click', () => {
         navigator.clipboard.writeText(ogUrl);
         const btn = document.getElementById('btn-copiar-tarjeta');
         btn.innerText = '¡COPIADO!';
-        setTimeout(() => btn.innerText = 'COPIAR LINK DE TARJETA', 2000);
+        setTimeout(() => btn.innerText = 'COPIAR LINK', 2000);
     });
 
     if (isLocal) {
@@ -139,7 +144,7 @@ const ideasSinEv = nota ? nota.ideas.filter((i: any) => !i.estado_evidencia?.inc
           document.getElementById('fecha-nota').innerText = new Date(nota.fecha).toLocaleDateString();
           const fuente = document.getElementById('fuente-original');
           fuente.style.display = 'block';
-          fuente.innerHTML = `FUENTE ORIGINAL: <a href="${nota.url}" target="_blank" class="enlace-real">${new URL(nota.url).hostname} ↗</a>`;
+          fuente.innerHTML = `FUENTE: <a href="${nota.url.startsWith('http') ? nota.url : '#'}" target="_blank" class="enlace-real">${nota.url.startsWith('http') ? new URL(nota.url).hostname : 'Extracto de texto'} ↗</a>`;
 
           const renderIdea = (i) => {
             let fuentesHtml = '';
@@ -148,12 +153,12 @@ const ideasSinEv = nota ? nota.ideas.filter((i: any) => !i.estado_evidencia?.inc
                 try { return `<a href="${f}" target="_blank" class="enlace-real" style="margin-right: 0.5rem;">${new URL(f).hostname}</a>`; }
                 catch(e) { return `<a href="${f}" target="_blank" class="enlace-real" style="margin-right: 0.5rem;">Fuente</a>`; }
               }).join('');
-              fuentesHtml = `<div style="margin-top: 0.8rem; font-size: 0.75rem; font-family: var(--fuente-mono); color: #888;">FUENTES: ${links}</div>`;
+              fuentesHtml = `<div style="margin-top: 0.8rem; font-size: 0.7rem; font-family: var(--fuente-mono); color: #888; word-break: break-all;">FUENTES: ${links}</div>`;
             }
             return `
-              <div style="background: #fff; border: 1px solid #eaeaea; padding: 1rem; border-radius: 6px;">
-                <p style="font-family: var(--fuente-sans); font-size: 1rem; font-weight: 700; line-height: 1.5; margin: 0 0 0.8rem 0; color: #111;">"${i.enunciado}"</p>
-                ${i.explicacion ? `<p style="font-family: var(--fuente-sans); font-size: 0.9rem; color: #555; line-height: 1.6; margin: 0 0 0.8rem 0;">${i.explicacion}</p>` : ''}
+              <div style="background: #fff; border: 1px solid #eaeaea; padding: 1rem; width: 100%; overflow: hidden; box-sizing: border-box;">
+                <p style="font-size: 0.95rem; font-weight: 700; margin-bottom: 0.8rem;">"${i.enunciado}"</p>
+                ${i.explicacion ? `<p style="font-size: 0.85rem; color: #555; margin-bottom: 0.8rem;">${i.explicacion}</p>` : ''}
                 ${fuentesHtml}
               </div>
             `;
@@ -163,9 +168,9 @@ const ideasSinEv = nota ? nota.ideas.filter((i: any) => !i.estado_evidencia?.inc
           const con = nota.ideas.filter(i => i.estado_evidencia?.includes('EN CONTRA'));
           const sin = nota.ideas.filter(i => !i.estado_evidencia?.includes('A FAVOR') && !i.estado_evidencia?.includes('EN CONTRA'));
 
-          document.getElementById('lista-favor').innerHTML = fav.map(renderIdea).join('') || '<p style="color: #666; font-size: 0.9rem;">No hay evidencias a favor.</p>';
-          document.getElementById('lista-contra').innerHTML = con.map(renderIdea).join('') || '<p style="color: #666; font-size: 0.9rem;">No hay evidencias en contra.</p>';
-          document.getElementById('lista-sin-ev').innerHTML = sin.map(renderIdea).join('') || '<p style="color: #666; font-size: 0.9rem;">Todas las afirmaciones tienen evidencia.</p>';
+          document.getElementById('lista-favor').innerHTML = fav.map(renderIdea).join('') || '<p style="color: #666; font-size: 0.9rem;">Sin evidencias.</p>';
+          document.getElementById('lista-contra').innerHTML = con.map(renderIdea).join('') || '<p style="color: #666; font-size: 0.9rem;">Sin evidencias.</p>';
+          document.getElementById('lista-sin-ev').innerHTML = sin.map(renderIdea).join('') || '<p style="color: #666; font-size: 0.9rem;">Sin evidencias.</p>';
         }
       });
     }

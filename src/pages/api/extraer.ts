@@ -4,18 +4,26 @@ export const prerender = false;
 
 export const POST: APIRoute = async ({ request }) => {
   try {
-    const { url } = await request.json();
-    if (!url) return new Response(JSON.stringify({ error: 'Falta URL' }), { status: 400 });
+    const body = await request.json();
+    let textoOriginal = '';
+    let urlOriginal = '';
 
-    const tavilyRes = await fetch('https://api.tavily.com/search', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ api_key: import.meta.env.TAVILY_API_KEY, query: `Verificar noticia: ${url}`, search_depth: "advanced", include_raw_content: true })
-    });
-    
-    const tavilyData = await tavilyRes.json();
-    const notaOriginal = tavilyData.results?.find((r: any) => r.url.includes(new URL(url).hostname));
-    const textoOriginal = notaOriginal && notaOriginal.raw_content ? notaOriginal.raw_content : "No se pudo extraer el texto original.";
+    if (body.url) {
+        urlOriginal = body.url;
+        const tavilyRes = await fetch('https://api.tavily.com/search', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ api_key: import.meta.env.TAVILY_API_KEY, query: `Verificar noticia: ${body.url}`, search_depth: "advanced", include_raw_content: true })
+        });
+        const tavilyData = await tavilyRes.json();
+        const notaOriginal = tavilyData.results?.find((r: any) => r.url.includes(new URL(body.url).hostname));
+        textoOriginal = notaOriginal && notaOriginal.raw_content ? notaOriginal.raw_content : "No se pudo extraer el texto original.";
+    } else if (body.text) {
+        textoOriginal = body.text;
+        urlOriginal = 'Extracto de texto';
+    } else {
+        return new Response(JSON.stringify({ error: 'Falta URL o Texto' }), { status: 400 });
+    }
 
     const dsRes = await fetch('https://api.deepseek.com/chat/completions', {
       method: 'POST',
@@ -25,7 +33,7 @@ export const POST: APIRoute = async ({ request }) => {
         response_format: { type: "json_object" },
         messages: [
           { role: "system", content: `Eres un editor de verificación. Extrae entre 3 y 7 afirmaciones factuales verificables ÚNICAMENTE del texto. Devuelve un JSON con: 'resumen', 'tema_principal', 'figuras', 'afirmaciones' (array de strings).` },
-          { role: "user", content: `URL: ${url}\n\nTEXTO ORIGINAL:\n${textoOriginal}` }
+          { role: "user", content: `Origen: ${urlOriginal}\n\nTEXTO:\n${textoOriginal}` }
         ]
       })
     });

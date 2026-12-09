@@ -7,67 +7,156 @@ const notasData = JSON.stringify(notas);
 ---
 
 <Base title="Faro // Centro de Inteligencia">
-  <header style="padding: 1rem 0; border-bottom: 1px solid #eaeaea; background: #fff;">
-    <div class="container" style="display: flex; justify-content: space-between; align-items: center;">
+  <!-- Cargar Tesseract.js para OCR en el navegador -->
+  <script src="https://unpkg.com/tesseract.js@v5.0.4/dist/tesseract.min.js" is:inline></script>
+
+  <header style="padding: 1rem 1.5rem; border-bottom: 1px solid #eaeaea; background: #fff; box-sizing: border-box;">
+    <div style="max-width: 1100px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center;">
       
-      <!-- LOGO RECONSTRUIDO CON PUROS DIVS (Imposible que falle) -->
-      <a href="/" style="display: flex; align-items: center; gap: 8px; text-decoration: none;">
-        <!-- El Faro (Punto) -->
-        <div style="width: 16px; height: 16px; background-color: #111; border-radius: 50%; flex-shrink: 0;"></div>
-        <!-- El Haz de luz -->
-        <div style="width: 35px; height: 16px; background: linear-gradient(90deg, rgba(17,17,17,0.15) 0%, rgba(17,17,17,0) 100%); clip-path: polygon(0 35%, 100% 0, 100% 100%, 0 65%); margin-left: -4px; flex-shrink: 0;"></div>
-        <!-- El DS. -->
-        <div style="font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 2rem; font-weight: 900; letter-spacing: -1px; line-height: 1;">
+      <a href="/" style="display: flex; align-items: center; gap: 6px; text-decoration: none; color: #111 !important;">
+        <div style="width: 12px; height: 12px; background-color: #111; border-radius: 50%; flex-shrink: 0;"></div>
+        <div style="width: 24px; height: 12px; background: linear-gradient(90deg, rgba(17,17,17,0.15) 0%, rgba(17,17,17,0) 100%); clip-path: polygon(0 35%, 100% 0, 100% 100%, 0 65%); margin-left: -2px; flex-shrink: 0;"></div>
+        <div style="font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 1.6rem; font-weight: 900; letter-spacing: -1px; line-height: 1; margin-left: 4px; color: #111 !important;">
           <span style="color: #fff; text-shadow: -1px -1px 1px rgba(255,255,255,1), 1px 1px 1px rgba(0,0,0,0.25);">DS</span><span style="color: #d32f2f;">.</span>
         </div>
       </a>
       
-      <!-- ENLACE FORZADO A NEGRO -->
-      <a href="/manifiesto" style="color: #111 !important; font-family: var(--fuente-mono); font-size: 0.8rem; font-weight: bold; text-transform: uppercase;">EL MANIFIESTO</a>
+      <a href="/manifiesto" style="font-family: var(--fuente-sans); font-size: 0.95rem; font-weight: 600; color: #111 !important; text-decoration: none; text-transform: uppercase; letter-spacing: 0.5px;">Teoría</a>
     </div>
   </header>
 
-  <section style="padding: 3rem 0 4rem 0; text-align: center;">
-    <div class="container">
-      <h2 style="font-family: var(--fuente-periodico); font-size: clamp(2rem, 4vw, 3rem); margin: 0 0 1rem 0; font-weight: 900; color: #111;">ANALIZAR NOTICIA</h2>
-      <p style="font-family: var(--fuente-sans); color: #666; margin-bottom: 2rem; font-size: 1.1rem; max-width: 600px; margin-left: auto; margin-right: auto;">Pega un link. La IA extraerá las afirmaciones, tú elegirás qué investigar, y el sistema buscará la evidencia.</p>
-      <div style="display: flex; flex-direction: column; max-width: 600px; margin: 0 auto; border: 2px solid #111;">
-        <input type="text" id="url-input" placeholder="https://elfinanciero.com.mx/..." style="padding: 1rem; font-size: 1.1rem; border: none; outline: none; font-family: var(--fuente-mono); background: transparent; color: #111;" />
-        <button id="btn-extraer" style="padding: 1rem; background: #111; color: #fff; border: none; font-family: var(--fuente-mono); font-weight: bold; cursor: pointer;">EXTRAER →</button>
+  <section style="padding: 3rem 1.5rem; text-align: center; box-sizing: border-box;">
+    <div style="max-width: 1100px; margin: 0 auto;">
+      <h2 style="font-family: var(--fuente-periodico); font-size: clamp(1.8rem, 5vw, 2.5rem); margin-bottom: 1rem; font-weight: 900; color: #111;">ANALIZAR INFORMACIÓN</h2>
+      <p style="color: #666; margin-bottom: 2rem; font-size: 1rem; max-width: 600px; margin-left: auto; margin-right: auto;">Pega un link, escribe un extracto o sube una imagen con texto para extraer y verificar las afirmaciones.</p>
+      
+      <!-- PESTAÑAS -->
+      <div style="max-width: 600px; margin: 0 auto;">
+        <div style="display: flex; border: 2px solid #111; border-bottom: none; background: #f0f0f0;">
+          <button class="tab-btn active" data-target="tab-link" style="flex: 1; padding: 0.8rem; border: none; border-right: 1px solid #111; background: #111; color: #fff; font-family: var(--fuente-mono); font-weight: bold; cursor: pointer;">LINK</button>
+          <button class="tab-btn" data-target="tab-text" style="flex: 1; padding: 0.8rem; border: none; border-right: 1px solid #111; background: #f0f0f0; color: #111; font-family: var(--fuente-mono); font-weight: bold; cursor: pointer;">TEXTO</button>
+          <button class="tab-btn" data-target="tab-image" style="flex: 1; padding: 0.8rem; border: none; background: #f0f0f0; color: #111; font-family: var(--fuente-mono); font-weight: bold; cursor: pointer;">IMAGEN</button>
+        </div>
+
+        <div style="border: 2px solid #111; padding: 1rem; background: #fff;">
+          
+          <!-- TAB LINK -->
+          <div id="tab-link" class="tab-content" style="display: block;">
+            <input type="text" id="url-input" placeholder="Pega tu link" style="width: 100%; padding: 1rem; font-size: 1rem; border: 1px solid #ccc; outline: none; font-family: var(--fuente-mono); box-sizing: border-box;" />
+          </div>
+
+          <!-- TAB TEXTO -->
+          <div id="tab-text" class="tab-content" style="display: none;">
+            <textarea id="text-input" placeholder="Pega el extracto de texto aquí..." rows="5" style="width: 100%; padding: 1rem; font-size: 1rem; border: 1px solid #ccc; outline: none; font-family: var(--fuente-sans); box-sizing: border-box; resize: vertical;"></textarea>
+          </div>
+
+          <!-- TAB IMAGEN -->
+          <div id="tab-image" class="tab-content" style="display: none; text-align: left;">
+            <input type="file" id="image-input" accept="image/*" style="width: 100%; padding: 0.8rem; border: 1px dashed #111; font-family: var(--fuente-sans); cursor: pointer;" />
+            <p id="ocr-status" style="font-family: var(--fuente-mono); font-size: 0.85rem; color: #666; margin-top: 1rem;">Esperando imagen...</p>
+          </div>
+
+        </div>
+        
+        <button id="btn-extraer" style="margin-top: 1.5rem; padding: 1rem; background: #111; color: #fff; border: none; font-family: var(--fuente-mono); font-weight: bold; cursor: pointer; width: 100%; font-size: 1rem;">EXTRAER AFIRMACIONES →</button>
       </div>
     </div>
   </section>
 
-  <section style="padding: 3rem 0; background: #fafafa; border-top: 1px solid #eaeaea; border-bottom: 1px solid #eaeaea;">
-    <div class="container">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
-        <h2 id="contador-notas" style="font-family: var(--fuente-periodico); font-size: 1.5rem; margin: 0; font-weight: 700; color: #111;">01 / ARCHIVO DE VERIFICACIONES [{notas.length}]</h2>
-        <input type="text" id="buscador-notas" placeholder="Buscar por tema o figura..." style="padding: 0.8rem 1rem; border: 1px solid #ccc; font-family: var(--fuente-sans); width: 100%; max-width: 300px; outline: none; border-radius: 4px;" />
+  <section style="padding: 3rem 1.5rem; background: #fafafa; border-top: 1px solid #eaeaea; border-bottom: 1px solid #eaeaea; box-sizing: border-box;">
+    <div style="max-width: 1100px; margin: 0 auto;">
+      
+      <div style="display: flex; flex-direction: column; gap: 1rem; margin-bottom: 2rem; width: 100%;">
+        <h2 id="contador-notas" style="font-family: var(--fuente-periodico); font-size: 1.3rem; font-weight: 700; color: #111;">01 / ARCHIVO DE VERIFICACIONES [{notas.length}]</h2>
+        <input type="text" id="buscador-notas" placeholder="Buscar por tema o figura..." style="padding: 0.8rem; border: 1px solid #ccc; font-family: var(--fuente-sans); width: 100%; max-width: 400px; outline: none; box-sizing: border-box;" />
       </div>
-      <div id="grid-notas" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.5rem;"></div>
+
+      <div id="grid-notas" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem; width: 100%;"></div>
     </div>
   </section>
 
   <script define:vars={{ notasData }}>
     const btnExtraer = document.getElementById('btn-extraer');
-    const urlInput = document.getElementById('url-input');
     const serverNotes = JSON.parse(notasData);
     const getHost = (url) => { try { return new URL(url).hostname; } catch(e) { return 'fuente-local'; } };
 
-    urlInput?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); btnExtraer.click(); } });
-
-    btnExtraer?.addEventListener('click', () => {
-      const url = urlInput?.value.trim();
-      if (!url) { alert('Por favor, pega un link válido.'); return; }
-      const localNotes = JSON.parse(localStorage.getItem('faro_local_notes') || '[]');
-      const isDuplicate = localNotes.some(n => n.url === url) || serverNotes.some(n => n.url === url);
-      if (isDuplicate) {
-        const proceed = confirm("Esta noticia ya ha sido analizada.\n\n¿Deseas actualizar el análisis existente?");
-        if (!proceed) return;
-      }
-      window.location.href = `/verificar?url=${encodeURIComponent(url)}`;
+    // --- Lógica de Pestañas ---
+    let activeTab = 'link';
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            document.querySelectorAll('.tab-btn').forEach(b => {
+                b.style.background = '#f0f0f0'; b.style.color = '#111';
+            });
+            document.querySelectorAll('.tab-content').forEach(c => c.style.display = 'none');
+            
+            e.target.style.background = '#111'; e.target.style.color = '#fff';
+            activeTab = e.target.dataset.target;
+            document.getElementById(activeTab).style.display = 'block';
+        });
     });
 
+    // --- Lógica de OCR (Imagen a Texto) ---
+    let extractedImageText = '';
+    const imageInput = document.getElementById('image-input');
+    const ocrStatus = document.getElementById('ocr-status');
+
+    imageInput?.addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        ocrStatus.innerText = 'Iniciando motor OCR...';
+        try {
+            const worker = await Tesseract.createWorker('spa');
+            ocrStatus.innerText = 'Leyendo texto de la imagen (esto puede tardar unos segundos)...';
+            
+            const ret = await worker.recognize(file);
+            extractedImageText = ret.data.text.trim();
+            await worker.terminate();
+            
+            if (extractedImageText.length > 10) {
+                ocrStatus.innerText = `✅ Texto extraído: "${extractedImageText.slice(0, 80)}..."`;
+                ocrStatus.style.color = '#2e7d32';
+            } else {
+                ocrStatus.innerText = '⚠️ No se detectó texto suficiente en la imagen.';
+                ocrStatus.style.color = '#d32f2f';
+            }
+        } catch (error) {
+            ocrStatus.innerText = '❌ Error al leer la imagen.';
+            ocrStatus.style.color = '#d32f2f';
+        }
+    });
+
+    // --- Lógica del Botón Extraer ---
+    btnExtraer?.addEventListener('click', () => {
+        if (activeTab === 'tab-link') {
+            const url = document.getElementById('url-input')?.value.trim();
+            if (!url) { alert('Por favor, pega un link válido.'); return; }
+            
+            // Validación de duplicados
+            const localNotes = JSON.parse(localStorage.getItem('faro_local_notes') || '[]');
+            const isDuplicate = localNotes.some(n => n.url === url) || serverNotes.some(n => n.url === url);
+            if (isDuplicate) {
+                const proceed = confirm("Esta noticia ya ha sido analizada.\n\n¿Deseas actualizar el análisis existente?");
+                if (!proceed) return;
+            }
+            window.location.href = `/verificar?url=${encodeURIComponent(url)}`;
+            
+        } else if (activeTab === 'tab-text') {
+            const text = document.getElementById('text-input')?.value.trim();
+            if (!text || text.length < 20) { alert('Por favor, pega un texto más largo.'); return; }
+            
+            localStorage.setItem('faro_input_text', text);
+            window.location.href = `/verificar?source=text`;
+
+        } else if (activeTab === 'tab-image') {
+            if (!extractedImageText) { alert('Por favor, sube una imagen y espera a que se extraiga el texto.'); return; }
+            
+            localStorage.setItem('faro_input_text', extractedImageText);
+            window.location.href = `/verificar?source=text`;
+        }
+    });
+
+    // --- Lógica del Grid de Notas ---
     document.addEventListener('DOMContentLoaded', () => {
       const localNotes = JSON.parse(localStorage.getItem('faro_local_notes') || '[]');
       const grid = document.getElementById('grid-notas');
@@ -92,9 +181,7 @@ const notasData = JSON.stringify(notas);
          const resumenTexto = typeof n.resumen === 'string' ? n.resumen : (n.resumen?.es || 'Sin resumen.');
 
          const card = document.createElement('div');
-         card.style.cssText = "display: flex; flex-direction: column; background: #fff; border: 1px solid #eaeaea; border-radius: 6px; transition: transform 0.2s; cursor: pointer; color: #111;";
-         card.onmouseover = () => card.style.transform = 'translateY(-2px)';
-         card.onmouseout = () => card.style.transform = 'translateY(0)';
+         card.style.cssText = "display: flex; flex-direction: column; background: #fff; border: 1px solid #eaeaea; border-radius: 6px; cursor: pointer; width: 100%; box-sizing: border-box;";
          card.dataset.search = `${resumenTexto} ${n.id}`.toLowerCase();
          
          card.onclick = (e) => {
@@ -102,17 +189,17 @@ const notasData = JSON.stringify(notas);
          };
          
          card.innerHTML = `
-            <div style="padding: 1rem 1.5rem; border-bottom: 1px solid #eaeaea; display: flex; justify-content: space-between; font-size: 0.85rem; color: #666; font-family: var(--fuente-mono);">
+            <div style="padding: 1rem; border-bottom: 1px solid #eaeaea; display: flex; justify-content: space-between; font-size: 0.8rem; color: #666; font-family: var(--fuente-mono);">
               <span>${new Date(n.fecha).toLocaleDateString()}</span>
-              <a href="${n.url}" target="_blank" onclick="event.stopPropagation()" style="color: #666 !important; text-decoration: underline;">${getHost(n.url)} ↗</a>
+              <a href="${n.url.startsWith('http') ? n.url : '#'}" target="_blank" onclick="event.stopPropagation()" style="text-decoration: underline;">${getHost(n.url)} ↗</a>
             </div>
-            <div style="padding: 1.5rem; flex-grow: 1;"><p style="margin: 0; font-size: 1rem; color: #333;">${resumenTexto.slice(0, 140)}...</p></div>
+            <div style="padding: 1.2rem; flex-grow: 1;"><p style="margin: 0; font-size: 0.95rem; color: #333;">${resumenTexto.slice(0, 140)}...</p></div>
             <div style="display: flex; height: 4px; background: #f0f0f0;">
               ${conEv > 0 ? `<div style="width: ${pctVerde}%; background: #2e7d32;"></div>` : ''}
               ${sinEv > 0 ? `<div style="width: ${pctRojo}%; background: #d32f2f;"></div>` : ''}
               ${sinPruebas > 0 ? `<div style="width: ${pctGris}%; background: #757575;"></div>` : ''}
             </div>
-            <div style="padding: 1rem 1.5rem; border-top: 1px solid #eaeaea; display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; font-family: var(--fuente-mono);">
+            <div style="padding: 1rem; border-top: 1px solid #eaeaea; display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; font-family: var(--fuente-mono);">
                <div><span style="color: #2e7d32; margin-right: 0.5rem; font-weight: bold;">${conEv}✓</span><span style="color: #d32f2f; margin-right: 0.5rem; font-weight: bold;">${sinEv}✗</span><span style="color: #757575; font-weight: bold;">${sinPruebas}?</span></div>
                <span style="font-weight: bold; text-decoration: underline;">VER →</span>
             </div>
