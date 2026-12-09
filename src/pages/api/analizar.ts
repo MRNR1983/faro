@@ -4,7 +4,9 @@ export const prerender = false;
 
 export const POST: APIRoute = async ({ request }) => {
   try {
-    const { url } = await request.json();
+    const body = await request.json();
+    const url = body.url;
+    
     if (!url) return new Response(JSON.stringify({ error: 'Falta URL' }), { status: 400 });
 
     // 1. Buscar evidencia en Tavily
@@ -18,7 +20,11 @@ export const POST: APIRoute = async ({ request }) => {
         include_raw_content: false
       })
     });
+    
     const tavilyData = await tavilyRes.json();
+    if (!tavilyData.results) {
+       throw new Error(`Tavily API Error: ${JSON.stringify(tavilyData)}`);
+    }
     const contexto = tavilyData.results.map((r: any) => `${r.title}: ${r.content}`).join('\n\n');
 
     // 2. Clasificar con DeepSeek API
@@ -45,6 +51,12 @@ export const POST: APIRoute = async ({ request }) => {
     });
 
     const dsData = await dsRes.json();
+    
+    // Validar si DeepSeek devolvió un error (ej. falta de saldo o API key mala)
+    if (!dsData.choices || !dsData.choices[0]) {
+      throw new Error(`DeepSeek API Error: ${JSON.stringify(dsData)}`);
+    }
+
     const resultado = JSON.parse(dsData.choices[0].message.content);
 
     return new Response(JSON.stringify({ success: true, data: resultado }), { status: 200 });
