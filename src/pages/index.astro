@@ -7,10 +7,8 @@ const notasData = JSON.stringify(notas);
 ---
 
 <Base title="Faro // Centro de Inteligencia">
-  <header style="padding: 1.5rem 0; border-bottom: 1px solid #eaeaea; background: #fff;">
+  <header style="padding: 1rem 0; border-bottom: 1px solid #eaeaea; background: #fff;">
     <div class="container" style="display: flex; justify-content: space-between; align-items: center;">
-      
-      <!-- LOGO ARREGLADO CON ANCHO Y ALTO EXPLÍCITOS -->
       <a href="/" class="faro-logo">
         <svg width="160" height="40" viewBox="0 0 160 40" xmlns="http://www.w3.org/2000/svg">
           <circle cx="15" cy="20" r="8" fill="#111" />
@@ -19,16 +17,15 @@ const notasData = JSON.stringify(notas);
           <circle cx="78" cy="25" r="3.5" fill="#d32f2f" />
         </svg>
       </a>
-      
-      <!-- ENLACE ARREGLADO FORZANDO EL COLOR NEGRO -->
       <a href="/manifiesto" style="font-family: var(--fuente-mono); font-size: 0.8rem; font-weight: bold; text-transform: uppercase; color: #111 !important;">El Manifiesto</a>
     </div>
   </header>
 
-  <section style="padding: 4rem 0 5rem 0; text-align: center;">
+  <!-- Menos espacio arriba y abajo -->
+  <section style="padding: 3rem 0 4rem 0; text-align: center;">
     <div class="container">
       <h2 style="font-family: var(--fuente-periodico); font-size: clamp(2rem, 4vw, 3rem); margin: 0 0 1rem 0; font-weight: 900; color: #111;">ANALIZAR NOTICIA</h2>
-      <p style="font-family: var(--fuente-sans); color: #666; margin-bottom: 3rem; font-size: 1.1rem; max-width: 600px; margin-left: auto; margin-right: auto;">Pega un link. La IA extraerá las afirmaciones, tú elegirás qué investigar, y el sistema buscará la evidencia.</p>
+      <p style="font-family: var(--fuente-sans); color: #666; margin-bottom: 2rem; font-size: 1.1rem; max-width: 600px; margin-left: auto; margin-right: auto;">Pega un link. La IA extraerá las afirmaciones, tú elegirás qué investigar, y el sistema buscará la evidencia.</p>
       <div style="display: flex; flex-direction: column; max-width: 600px; margin: 0 auto; border: 2px solid #111;">
         <input type="text" id="url-input" placeholder="https://elfinanciero.com.mx/..." style="padding: 1rem; font-size: 1.1rem; border: none; outline: none; font-family: var(--fuente-mono); background: transparent; color: #111;" />
         <button id="btn-extraer" style="padding: 1rem; background: #111; color: #fff; border: none; font-family: var(--fuente-mono); font-weight: bold; cursor: pointer;">EXTRAER →</button>
@@ -36,13 +33,14 @@ const notasData = JSON.stringify(notas);
     </div>
   </section>
 
-  <section style="padding: 5rem 0; background: #fafafa; border-top: 1px solid #eaeaea; border-bottom: 1px solid #eaeaea;">
+  <!-- Menos espacio en la sección de archivo -->
+  <section style="padding: 3rem 0; background: #fafafa; border-top: 1px solid #eaeaea; border-bottom: 1px solid #eaeaea;">
     <div class="container">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 3rem; flex-wrap: wrap; gap: 1rem;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
         <h2 id="contador-notas" style="font-family: var(--fuente-periodico); font-size: 1.5rem; margin: 0; font-weight: 700; color: #111;">01 / ARCHIVO DE VERIFICACIONES [{notas.length}]</h2>
         <input type="text" id="buscador-notas" placeholder="Buscar por tema o figura..." style="padding: 0.8rem 1rem; border: 1px solid #ccc; font-family: var(--fuente-sans); width: 100%; max-width: 300px; outline: none; border-radius: 4px;" />
       </div>
-      <div id="grid-notas" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 2rem;"></div>
+      <div id="grid-notas" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.5rem;"></div>
     </div>
   </section>
 
@@ -50,7 +48,6 @@ const notasData = JSON.stringify(notas);
     const btnExtraer = document.getElementById('btn-extraer');
     const urlInput = document.getElementById('url-input');
     const serverNotes = JSON.parse(notasData);
-
     const getHost = (url) => { try { return new URL(url).hostname; } catch(e) { return 'fuente-local'; } };
 
     urlInput?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); btnExtraer.click(); } });
@@ -58,10 +55,8 @@ const notasData = JSON.stringify(notas);
     btnExtraer?.addEventListener('click', () => {
       const url = urlInput?.value.trim();
       if (!url) { alert('Por favor, pega un link válido.'); return; }
-
       const localNotes = JSON.parse(localStorage.getItem('faro_local_notes') || '[]');
       const isDuplicate = localNotes.some(n => n.url === url) || serverNotes.some(n => n.url === url);
-
       if (isDuplicate) {
         const proceed = confirm("Esta noticia ya ha sido analizada.\n\n¿Deseas actualizar el análisis existente?");
         if (!proceed) return;
@@ -77,7 +72,6 @@ const notasData = JSON.stringify(notas);
       const allNotesMap = new Map();
       serverNotes.forEach(n => allNotesMap.set(n.url, n));
       localNotes.forEach(n => allNotesMap.set(n.url, n));
-      
       const allNotes = Array.from(allNotesMap.values()).sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
       
       if (header) header.innerText = `01 / ARCHIVO DE VERIFICACIONES [${allNotes.length}]`;
