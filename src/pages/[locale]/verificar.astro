@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Header from '../../components/Header.astro';
-import { isLang, useTranslations, localePath, clientDict } from '../../i18n/utils';
+import { isLang, useTranslations, clientDict } from '../../i18n/utils';
 
 export const prerender = false;
 const { locale } = Astro.params;
@@ -9,7 +9,7 @@ if (!isLang(locale)) return new Response(null, { status: 404 });
 const lang = locale;
 const t = useTranslations(lang);
 const dict = clientDict(lang, ['verify.log.connect', 'verify.log.extract', 'verify.log.ok', 'verify.log.search', 'verify.log.eval', 'verify.log.save', 'verify.none', 'verify.missingUrl', 'verify.select.min']);
-const ctx = { dict, base: localePath(lang, '') };
+const ctx = { dict, base: `/${lang}` };
 ---
 
 <Base title={t('verify.meta')}>

@@ -15,7 +15,7 @@ const notas = await obtenerNotas();
 const temas = loadTemas();
 const figuras = loadFiguras();
 const dict = clientDict(lang, ['home.archive', 'home.empty', 'home.view', 'home.local', 'home.alert.url', 'home.alert.duplicate', 'home.alert.image', 'home.alert.ocr', 'home.alert.text']);
-const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: localePath(lang, '') };
+const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
 ---
 
 <Base>
