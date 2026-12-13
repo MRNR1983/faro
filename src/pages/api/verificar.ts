@@ -46,18 +46,19 @@ export const POST: APIRoute = async ({ request }) => {
     if (ideasEvaluadas.length === 0) throw new Error('La IA no devolvió afirmaciones evaluadas.');
 
     const previas = await obtenerNotas();
-    const esMonopolio = Boolean(tema_principal) && previas.some(n => n.tema_principal === tema_principal);
+    const esMonopolio = Boolean(tema_principal) && previas.some(n => n.tema_principal === tema_principal && n.url !== url);
 
     const sello = Date.now();
+    const existente = previas.find(n => n.url === url && n.url !== 'texto');
     const notaFinal = {
-      id: (supabaseServer() ? 'n-' : 'local-') + sello,
+      id: existente?.id ?? (supabaseServer() ? 'n-' : 'local-') + sello,
       url, fecha: new Date().toISOString(), resumen, tema_principal, figuras, idioma, ideas: ideasEvaluadas, monopolio: esMonopolio
     };
 
     const errorGuardado = await guardarNota(notaFinal);
     if (errorGuardado) console.error('[faro] Guardado:', errorGuardado);
     const guardado = !errorGuardado;
-    if (!guardado) notaFinal.id = 'local-' + sello;
+    if (!guardado && !existente) notaFinal.id = 'local-' + sello;
 
     return new Response(JSON.stringify({ success: true, guardado, data: notaFinal }), { status: 200 });
   } catch (error: any) {
