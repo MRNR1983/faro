@@ -1,0 +1,109 @@
+---
+import Base from '../../layouts/Base.astro';
+import Header from '../../components/Header.astro';
+import { isLang, useTranslations, localePath, clientDict } from '../../i18n/utils';
+
+export const prerender = false;
+const { locale } = Astro.params;
+if (!isLang(locale)) return new Response(null, { status: 404 });
+const lang = locale;
+const t = useTranslations(lang);
+const dict = clientDict(lang, ['verify.log.connect', 'verify.log.extract', 'verify.log.ok', 'verify.log.search', 'verify.log.eval', 'verify.log.save', 'verify.none', 'verify.missingUrl', 'verify.select.min']);
+const ctx = { dict, base: localePath(lang, '') };
+---
+
+<Base title={t('verify.meta')}>
+  <Header back />
+
+  <main class="wrap">
+    <div id="cargando">
+      <h1>{t('verify.extracting')}</h1>
+      <div id="consola" class="consola"></div>
+    </div>
+
+    <div id="seleccion" class="oculto">
+      <h1>{t('verify.select.title')}</h1>
+      <p class="sub">{t('verify.select.subtitle')}</p>
+      <div id="lista" class="lista"></div>
+      <button id="btn-verificar" class="btn">{t('verify.button')}</button>
+    </div>
+
+    <div id="resultado" class="oculto">
+      <h1>{t('verify.result')}</h1>
+      <div id="consola-final" class="consola"></div>
+    </div>
+  </main>
+
+  <script define:vars={{ ctx }}>
+    const { dict, base } = ctx;
+    const $ = (x) => document.getElementById(x);
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const log = (el, txt, error) => { const d = document.createElement('div'); d.textContent = txt; if (error) d.className = 'err'; $(el).appendChild(d); };
+    const params = new URLSearchParams(location.search);
+    const url = params.get('url');
+    const texto = params.get('modo') === 'texto' ? sessionStorage.getItem('faro_texto') : null;
+    let datos = null;
+
+    async function extraer() {
+      if (!url && !texto) { alert(dict['verify.missingUrl']); location.href = `${base}/`; return; }
+      log('consola', dict['verify.log.connect']);
+      log('consola', dict['verify.log.extract']);
+      try {
+        const res = await fetch('/api/extraer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(url ? { url } : { text: texto }) });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        if (!data.data?.afirmaciones?.length) throw new Error(dict['verify.none']);
+        datos = data.data;
+        log('consola', dict['verify.log.ok']);
+        $('cargando').classList.add('oculto');
+        $('seleccion').classList.remove('oculto');
+        $('lista').innerHTML = datos.afirmaciones.map((a, i) => `
+          <label class="chk"><input type="checkbox" value="${i}" checked><span class="caja"></span><span class="txt">${esc(a)}</span></label>`).join('');
+      } catch (e) { log('consola', `[ERROR] ${e.message}`, true); }
+    }
+
+    $('btn-verificar').addEventListener('click', async () => {
+      const elegidas = [...document.querySelectorAll('#lista input:checked')].map(c => datos.afirmaciones[c.value]);
+      if (!elegidas.length) { alert(dict['verify.select.min']); return; }
+      $('seleccion').classList.add('oculto');
+      $('resultado').classList.remove('oculto');
+      log('consola-final', dict['verify.log.search']);
+      log('consola-final', dict['verify.log.eval']);
+      try {
+        const res = await fetch('/api/verificar', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: url || 'texto', afirmaciones: elegidas, resumen: datos.resumen, tema_principal: datos.tema_principal, figuras: datos.figuras, idioma: datos.idioma })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        log('consola-final', dict['verify.log.save']);
+        const guardadas = JSON.parse(localStorage.getItem('faro_local_notes') || '[]');
+        guardadas.push(data.data);
+        localStorage.setItem('faro_local_notes', JSON.stringify(guardadas));
+        sessionStorage.removeItem('faro_texto');
+        setTimeout(() => { location.href = `${base}/nota/${encodeURIComponent(data.data.id)}`; }, 800);
+      } catch (e) { log('consola-final', `[ERROR] ${e.message}`, true); }
+    });
+
+    extraer();
+  </script>
+
+  <style>
+    .wrap { max-width: 800px; margin: 0 auto; padding: 4rem 1.5rem; }
+    .oculto { display: none !important; }
+    h1 { font-family: var(--fuente-periodico); font-size: 2rem; text-align: center; margin: 0 0 1.5rem; text-transform: uppercase; }
+    .sub { color: #666; text-align: center; margin: 0 0 2rem; }
+    .consola { background: #111; color: #e0e0e0; font-family: var(--fuente-mono); padding: 1.5rem; font-size: 0.9rem; line-height: 1.6; }
+    .consola :global(.err) { color: #ff8a80; }
+    .lista { display: flex; flex-direction: column; gap: 1rem; margin-bottom: 2rem; }
+    .lista :global(.chk) { display: flex; align-items: flex-start; gap: 1rem; background: #fafafa; border: 1px solid #eaeaea; padding: 1.25rem; border-radius: 6px; cursor: pointer; }
+    .lista :global(.chk input) { position: absolute; opacity: 0; pointer-events: none; }
+    .lista :global(.caja) { width: 20px; height: 20px; border: 2px solid #111; border-radius: 4px; flex-shrink: 0; margin-top: 0.2rem; display: flex; align-items: center; justify-content: center; background: #fff; }
+    .lista :global(.caja::after) { content: ''; width: 5px; height: 10px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); margin-bottom: 2px; opacity: 0; }
+    .lista :global(.chk input:checked + .caja) { background: #111; }
+    .lista :global(.chk input:checked + .caja::after) { opacity: 1; }
+    .lista :global(.chk input:focus-visible + .caja) { outline: 2px solid #d32f2f; outline-offset: 2px; }
+    .lista :global(.txt) { font-size: 1.05rem; line-height: 1.5; }
+    .btn { width: 100%; padding: 1.1rem; background: #111; color: #fff; border: none; font-family: var(--fuente-mono); font-weight: 700; font-size: 1rem; text-transform: uppercase; cursor: pointer; }
+  </style>
+</Base>

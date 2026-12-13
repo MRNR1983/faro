@@ -1,18 +1,180 @@
 ---
-import Layout from '../../layouts/Layout.astro';
-import { useTranslations, getLangFromUrl } from '../../i18n/utils';
+import Base from '../../layouts/Base.astro';
+import Header from '../../components/Header.astro';
+import { isLang, useTranslations, localePath, clientDict } from '../../i18n/utils';
+import { dateLocale } from '../../i18n/ui';
+import { obtenerNotas } from '../../lib/notas';
+import { loadTemas, loadFiguras } from '../../lib/data';
 
-const lang = Astro.currentLocale || 'es';
+export const prerender = false;
+const { locale } = Astro.params;
+if (!isLang(locale)) return new Response(null, { status: 404 });
+const lang = locale;
 const t = useTranslations(lang);
+const notas = await obtenerNotas();
+const temas = loadTemas();
+const figuras = loadFiguras();
+const dict = clientDict(lang, ['home.archive', 'home.empty', 'home.view', 'home.local', 'home.alert.url', 'home.alert.duplicate', 'home.alert.image', 'home.alert.ocr', 'home.alert.text']);
+const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: localePath(lang, '') };
 ---
 
-<Layout title={`Inicio - FARO (${lang.toUpperCase()})`} lang={lang}>
-  <div style="padding: 4rem 2rem; max-width: 800px; margin: 0 auto;">
-    <h1>{t('nav.home')} - FARO</h1>
-    <p>Este es el inicio en idioma: <strong>{lang.toUpperCase()}</strong>.</p>
-    
-    <div style="margin-top: 2rem; padding: 1rem; background: #f9f9f9; border-left: 4px solid #d32f2f;">
-      <p style="margin: 0;">Prueba a cambiar de idioma usando el selector en la esquina superior derecha (ES | EN | PT).</p>
+<Base>
+  <Header />
+
+  <section class="ingesta">
+    <div class="wrap">
+      <h1>{t('home.title')}</h1>
+      <p class="sub">{t('home.subtitle')}</p>
+
+      <div class="caja">
+        <div class="tabs" role="tablist">
+          <button class="tab activa" data-tab="link" role="tab">{t('home.tab.link')}</button>
+          <button class="tab" data-tab="texto" role="tab">{t('home.tab.text')}</button>
+          <button class="tab" data-tab="imagen" role="tab">{t('home.tab.image')}</button>
+        </div>
+        <div class="panel" data-panel="link">
+          <input type="url" id="url-input" placeholder="https://..." />
+          <button class="btn" id="btn-link">{t('home.extract')}</button>
+        </div>
+        <div class="panel oculto" data-panel="texto">
+          <textarea id="texto-input" placeholder={t('home.placeholder.text')}></textarea>
+          <button class="btn" id="btn-texto">{t('home.extract')}</button>
+        </div>
+        <div class="panel oculto" data-panel="imagen">
+          <input type="file" id="file-input" accept="image/*" />
+          <button class="btn" id="btn-imagen">{t('home.extract')}</button>
+        </div>
+      </div>
     </div>
-  </div>
-</Layout>
+  </section>
+
+  <section class="archivo">
+    <div class="wrap">
+      <div class="archivo-top">
+        <h2 id="contador">{t('home.archive')} [{notas.length}]</h2>
+        <input type="search" id="buscador" placeholder={t('home.search')} />
+      </div>
+      <div id="grid"></div>
+      <p id="vacio" class="vacio oculto">{t('home.empty')}</p>
+    </div>
+  </section>
+
+  {(temas.length > 0 || figuras.length > 0) && (
+    <section class="contexto wrap">
+      <div>
+        <h2>{t('home.topics')} [{temas.length}]</h2>
+        <ul>{temas.map(tm => <li><a href={localePath(lang, `/tema/${tm.slug}`)}>{tm.titulo} <span>→</span></a></li>)}</ul>
+      </div>
+      <div>
+        <h2>{t('home.figures')} [{figuras.length}]</h2>
+        <ul>{figuras.map(f => <li><a href={localePath(lang, `/figura/${f.slug}`)}>{f.nombre} <span class="nivel">[{f.nivel}]</span></a></li>)}</ul>
+      </div>
+    </section>
+  )}
+
+  <script define:vars={{ ctx }}>
+    const { dict, base, dateLoc } = ctx;
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const host = (u) => { try { return new URL(u).hostname; } catch { return ''; } };
+    const locales = () => { try { return JSON.parse(localStorage.getItem('faro_local_notes') || '[]'); } catch { return []; } };
+
+    document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(x => x.classList.toggle('activa', x === tab));
+      document.querySelectorAll('.panel').forEach(p => p.classList.toggle('oculto', p.dataset.panel !== tab.dataset.tab));
+    }));
+
+    const irAVerificar = (url) => {
+      const dup = [...ctx.notas, ...locales()].some(n => n.url === url);
+      if (dup && !confirm(dict['home.alert.duplicate'])) return;
+      location.href = `${base}/verificar?url=${encodeURIComponent(url)}`;
+    };
+    $('btn-link').addEventListener('click', () => {
+      const url = $('url-input').value.trim();
+      if (!/^https?:\/\/\S+\.\S+/.test(url)) { alert(dict['home.alert.url']); return; }
+      irAVerificar(url);
+    });
+    $('url-input').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('btn-link').click(); } });
+    $('btn-texto').addEventListener('click', () => {
+      const texto = $('texto-input').value.trim();
+      if (texto.length < 40) { alert(dict['home.alert.text']); return; }
+      sessionStorage.setItem('faro_texto', texto);
+      location.href = `${base}/verificar?modo=texto`;
+    });
+    $('btn-imagen').addEventListener('click', () => {
+      alert($('file-input').files[0] ? dict['home.alert.ocr'] : dict['home.alert.image']);
+    });
+
+    const porId = new Map();
+    ctx.notas.forEach(n => porId.set(n.id, { ...n, soloLocal: false }));
+    locales().forEach(n => { if (!porId.has(n.id)) porId.set(n.id, { ...n, soloLocal: true }); });
+    const todas = [...porId.values()].sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+
+    $('contador').textContent = `${dict['home.archive']} [${todas.length}]`;
+    $('vacio').classList.toggle('oculto', todas.length > 0);
+
+    const grid = $('grid');
+    todas.forEach(n => {
+      const ideas = Array.isArray(n.ideas) ? n.ideas : [];
+      const fav = ideas.filter(i => i.estado_evidencia?.includes('A FAVOR')).length;
+      const con = ideas.filter(i => i.estado_evidencia?.includes('EN CONTRA')).length;
+      const sin = ideas.length - fav - con;
+      const total = ideas.length || 1;
+      const resumen = typeof n.resumen === 'string' ? n.resumen : (n.resumen?.es || '');
+      const fecha = new Date(n.fecha);
+      const card = document.createElement('a');
+      card.className = 'tarjeta';
+      card.href = `${base}/nota/${encodeURIComponent(n.id)}`;
+      card.dataset.search = `${resumen} ${n.tema_principal || ''} ${(n.figuras || []).join(' ')}`.toLowerCase();
+      card.innerHTML = `
+        <div class="t-top"><span>${isNaN(fecha) ? '' : fecha.toLocaleDateString(dateLoc)}</span><span>${n.soloLocal ? esc(dict['home.local']) : esc(host(n.url))}</span></div>
+        <p class="t-res">${esc(resumen.length > 160 ? resumen.slice(0, 160) + '…' : resumen)}</p>
+        <div class="t-barra"><i style="width:${fav / total * 100}%;background:#2e7d32"></i><i style="width:${con / total * 100}%;background:#d32f2f"></i><i style="width:${sin / total * 100}%;background:#757575"></i></div>
+        <div class="t-pie"><span><b class="v">${fav}✓</b> <b class="r">${con}✗</b> <b class="g">${sin}?</b></span><span class="ver">${esc(dict['home.view'])}</span></div>`;
+      grid.appendChild(card);
+    });
+
+    $('buscador').addEventListener('input', e => {
+      const q = e.target.value.toLowerCase();
+      grid.querySelectorAll('.tarjeta').forEach(c => { c.style.display = c.dataset.search.includes(q) ? '' : 'none'; });
+    });
+  </script>
+
+  <style>
+    .wrap { max-width: 1300px; margin: 0 auto; padding: 0 1.5rem; }
+    .oculto { display: none !important; }
+    .ingesta { padding: 3rem 0 4rem; text-align: center; }
+    .ingesta h1 { font-family: var(--fuente-periodico); font-size: clamp(2rem, 4vw, 3rem); margin: 0 0 1rem; font-weight: 900; text-transform: uppercase; }
+    .sub { color: #666; font-size: 1.1rem; max-width: 600px; margin: 0 auto 2rem; }
+    .caja { max-width: 800px; margin: 0 auto; border: 2px solid #111; background: #fff; text-align: left; }
+    .tabs { display: flex; border-bottom: 2px solid #111; }
+    .tab { flex: 1; padding: 1rem; background: #fff; border: none; border-right: 1px solid #111; font-family: var(--fuente-mono); font-weight: 700; text-transform: uppercase; cursor: pointer; color: #111; }
+    .tab:last-child { border-right: none; }
+    .tab.activa { background: #eee; }
+    .panel { padding: 2rem; display: flex; flex-direction: column; gap: 1rem; }
+    .panel input, .panel textarea { width: 100%; padding: 1rem; font-size: 1rem; border: 1px solid #ccc; font-family: var(--fuente-mono); color: #111; outline: none; }
+    .panel textarea { min-height: 140px; resize: vertical; }
+    .btn { width: 100%; padding: 1rem; background: #111; color: #fff; border: none; font-family: var(--fuente-mono); font-weight: 700; text-transform: uppercase; cursor: pointer; }
+    .archivo { padding: 3rem 0; background: #fafafa; border-top: 1px solid #eaeaea; border-bottom: 1px solid #eaeaea; }
+    .archivo-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem; }
+    .archivo-top h2 { font-family: var(--fuente-periodico); font-size: 1.5rem; margin: 0; text-transform: uppercase; }
+    #buscador { padding: 0.8rem 1rem; border: 1px solid #ccc; width: 100%; max-width: 300px; border-radius: 4px; font-family: var(--fuente-sans); }
+    #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem; }
+    .vacio { font-family: var(--fuente-mono); color: #666; }
+    #grid :global(.tarjeta) { display: flex; flex-direction: column; background: #fff; border: 1px solid #eaeaea; border-radius: 6px; transition: transform 0.2s; }
+    #grid :global(.tarjeta:hover) { transform: translateY(-2px); }
+    #grid :global(.t-top) { padding: 1rem 1.5rem; border-bottom: 1px solid #eaeaea; display: flex; justify-content: space-between; gap: 1rem; font-size: 0.8rem; color: #666; font-family: var(--fuente-mono); }
+    #grid :global(.t-res) { padding: 1.5rem; margin: 0; flex-grow: 1; color: #333; }
+    #grid :global(.t-barra) { display: flex; height: 4px; background: #f0f0f0; }
+    #grid :global(.t-pie) { padding: 1rem 1.5rem; border-top: 1px solid #eaeaea; display: flex; justify-content: space-between; font-family: var(--fuente-mono); font-size: 0.9rem; }
+    #grid :global(.v) { color: #2e7d32; } #grid :global(.r) { color: #d32f2f; } #grid :global(.g) { color: #757575; }
+    #grid :global(.ver) { font-weight: 700; text-decoration: underline; text-transform: uppercase; }
+    .contexto { display: grid; grid-template-columns: 1fr; gap: 3rem; padding-top: 4rem; padding-bottom: 4rem; }
+    @media (min-width: 768px) { .contexto { grid-template-columns: 1fr 1fr; } }
+    .contexto h2 { font-family: var(--fuente-periodico); font-size: 1.3rem; border-bottom: 2px solid #111; padding-bottom: 0.5rem; display: inline-block; text-transform: uppercase; }
+    .contexto ul { list-style: none; padding: 0; margin: 0; }
+    .contexto li { border-bottom: 1px solid #eaeaea; }
+    .contexto a { display: flex; justify-content: space-between; padding: 1rem 0; font-weight: 600; text-transform: uppercase; font-size: 0.9rem; }
+    .nivel { color: #888; font-family: var(--fuente-mono); font-size: 0.8rem; }
+  </style>
+</Base>

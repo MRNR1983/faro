@@ -1,0 +1,25 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Header from '../../../components/Header.astro';
+import ListaNotas from '../../../components/ListaNotas.astro';
+import { isLang, useTranslations } from '../../../i18n/utils';
+import { loadTemas } from '../../../lib/data';
+import { obtenerNotas } from '../../../lib/notas';
+
+export const prerender = false;
+const { locale, slug } = Astro.params;
+if (!isLang(locale)) return new Response(null, { status: 404 });
+const tema = loadTemas().find(x => x.slug === slug);
+if (!tema) return new Response(null, { status: 404 });
+const t = useTranslations(locale);
+const notas = (await obtenerNotas()).filter(n => n.tema_principal === tema.titulo || n.tema_principal === tema.slug || n.ideas.some((i: any) => i.tema === tema.slug));
+---
+<Base title={`Faro // ${tema.titulo}`}>
+  <Header back />
+  <main style="max-width: 1000px; margin: 0 auto; padding: 3rem 1.5rem;">
+    <p style="font-family: var(--fuente-mono); font-size: 0.85rem; color: #666; text-transform: uppercase;">{t('topic.label')} · {tema.snapshot}</p>
+    <h1 style="font-family: var(--fuente-periodico); font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 900; margin: 0 0 2.5rem; text-transform: uppercase;">{tema.titulo}</h1>
+    <h2 style="font-family: var(--fuente-mono); font-size: 1rem; text-transform: uppercase; border-bottom: 2px solid #111; padding-bottom: 0.5rem;">{t('topic.notes')} [{notas.length}]</h2>
+    <ListaNotas notas={notas} vacio={t('topic.empty')} />
+  </main>
+</Base>

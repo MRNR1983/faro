@@ -1,0 +1,17 @@
+---
+import Base from '../../layouts/Base.astro';
+import Header from '../../components/Header.astro';
+import { isLang, useTranslations } from '../../i18n/utils';
+
+export const prerender = false;
+const { locale } = Astro.params;
+if (!isLang(locale)) return new Response(null, { status: 404 });
+const t = useTranslations(locale);
+---
+<Base title={`Faro // ${t('method.title')}`}>
+  <Header back />
+  <main style="max-width: 800px; margin: 0 auto; padding: 4rem 1.5rem;">
+    <h1 style="font-family: var(--fuente-periodico); text-transform: uppercase;">{t('method.title')}</h1>
+    <p>{t('method.body')}</p>
+  </main>
+</Base>

@@ -1,0 +1,37 @@
+---
+import type { NotaFaro } from '../lib/notas';
+import { getLangFromUrl, localePath, useTranslations, fechaHumana } from '../i18n/utils';
+
+interface Props { notas: NotaFaro[]; vacio: string; }
+const { notas, vacio } = Astro.props;
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const host = (u: string) => { try { return new URL(u).hostname; } catch { return ''; } };
+---
+{notas.length === 0 ? <p class="ln-vacio">{vacio}</p> : (
+  <div class="ln">
+    {notas.map(n => {
+      const fav = n.ideas.filter(i => i.estado_evidencia?.includes('A FAVOR') || i.estado_evidencia === 'SI').length;
+      const con = n.ideas.filter(i => i.estado_evidencia?.includes('EN CONTRA') || i.estado_evidencia === 'NO').length;
+      const sin = n.ideas.length - fav - con;
+      return (
+        <a class="ln-item" href={localePath(lang, `/nota/${encodeURIComponent(n.id)}`)}>
+          <span class="ln-meta">{fechaHumana(n.fecha, lang)}{host(n.url) && ` · ${host(n.url)}`}</span>
+          <span class="ln-res">{n.resumen.length > 160 ? n.resumen.slice(0, 160) + '…' : n.resumen}</span>
+          <span class="ln-pie"><b class="v">{fav}✓</b> <b class="r">{con}✗</b> <b class="g">{sin}?</b><span class="ln-ver">{t('home.view')}</span></span>
+        </a>
+      );
+    })}
+  </div>
+)}
+<style>
+  .ln { display: flex; flex-direction: column; gap: 1rem; }
+  .ln-item { display: flex; flex-direction: column; gap: 0.6rem; border: 1px solid #eaeaea; border-radius: 6px; padding: 1.25rem; }
+  .ln-item:hover { border-color: #111; }
+  .ln-meta { font-family: var(--fuente-mono); font-size: 0.8rem; color: #666; }
+  .ln-res { font-size: 1.05rem; }
+  .ln-pie { display: flex; gap: 0.75rem; font-family: var(--fuente-mono); font-size: 0.9rem; align-items: center; }
+  .ln-ver { margin-left: auto; font-weight: 700; text-decoration: underline; text-transform: uppercase; }
+  .v { color: #2e7d32; } .r { color: #d32f2f; } .g { color: #757575; }
+  .ln-vacio { font-family: var(--fuente-mono); color: #666; }
+</style>

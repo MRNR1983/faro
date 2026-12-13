@@ -1,20 +1,22 @@
 ---
 import '../styles/global.css';
+import { getLangFromUrl, useTranslations } from '../i18n/utils';
 interface Props { title?: string; description?: string; image?: string; }
-const { 
-  title = "Faro // Inteligencia Ciudadana", 
-  description = "Verificador de hechos que desenmascara la manipulación mediática.",
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const {
+  title = t('meta.title'),
+  description = t('meta.description'),
   image = "/logo-disrupthings.png"
 } = Astro.props;
 ---
 <!doctype html>
-<html lang="es">
+<html lang={lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     
-    <!-- FAVICON GENERADO EN CÓDIGO (Círculo negro con punto rojo) -->
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='40' fill='%23111'/><circle cx='75' cy='50' r='12' fill='%23d32f2f'/></svg>" />
     
     <meta property="og:title" content={title} />
@@ -26,7 +28,7 @@ const {
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Merriweather:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
     
-    <style>
+    <style is:global>
       :root {
         --negro: #111111; --blanco: #ffffff; --bg: #fcfcfc;
         --verde: #2e7d32; --rojo: #d32f2f; --gris: #757575;

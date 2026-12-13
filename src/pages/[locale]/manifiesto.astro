@@ -1,0 +1,33 @@
+---
+import Base from '../../layouts/Base.astro';
+import Header from '../../components/Header.astro';
+import { isLang, useTranslations, localePath } from '../../i18n/utils';
+
+export const prerender = false;
+const { locale } = Astro.params;
+if (!isLang(locale)) return new Response(null, { status: 404 });
+const t = useTranslations(locale);
+---
+<Base title={t('manifesto.meta')}>
+  <Header back />
+  <main class="wrap">
+    <h1>{t('manifesto.title')}</h1>
+    <p class="intro">{t('manifesto.intro')}</p>
+    <section class="bloque"><h2>{t('manifesto.tmoc.title')}</h2><p>{t('manifesto.tmoc.body')}</p></section>
+    <section class="bloque rojo"><h2>{t('manifesto.consc.title')}</h2><p>{t('manifesto.consc.body')}</p></section>
+    <section class="promesa"><h3>{t('manifesto.promise.title')}</h3><p>{t('manifesto.promise.body')}</p></section>
+    <a class="btn" href={localePath(locale)}>{t('nav.home')} →</a>
+  </main>
+  <style>
+    .wrap { max-width: 800px; margin: 0 auto; padding: 4rem 1.5rem; }
+    h1 { font-family: var(--fuente-periodico); font-size: clamp(2.2rem, 6vw, 3.6rem); font-weight: 900; line-height: 1.1; margin: 0 0 2rem; text-transform: uppercase; }
+    .intro { font-size: 1.2rem; line-height: 1.8; color: #333; }
+    .bloque { border-left: 4px solid #111; padding-left: 2rem; margin: 3rem 0; }
+    .bloque.rojo { border-left-color: #d32f2f; }
+    .bloque h2 { font-family: var(--fuente-periodico); font-size: 1.4rem; }
+    .bloque p, .promesa p { color: #555; line-height: 1.7; }
+    .promesa { margin-top: 3rem; padding: 2rem; background: #fafafa; border: 1px solid #eaeaea; border-radius: 6px; }
+    .promesa h3 { font-family: var(--fuente-mono); text-transform: uppercase; margin-top: 0; }
+    .btn { display: inline-block; margin-top: 3rem; background: #111; color: #fff !important; padding: 1rem 2rem; font-family: var(--fuente-mono); font-weight: 700; text-transform: uppercase; }
+  </style>
+</Base>

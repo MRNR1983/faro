@@ -63,7 +63,7 @@ export const POST: APIRoute = async ({ request }) => {
         model: "deepseek-chat",
         response_format: { type: "json_object" },
         messages: [
-          { role: "system", content: `Eres un editor de verificación. Extrae entre 3 y 7 afirmaciones factuales verificables ÚNICAMENTE del texto. Devuelve un JSON con: 'resumen', 'tema_principal', 'figuras', 'afirmaciones' (array de strings).` },
+          { role: "system", content: `Eres un editor de verificación. Extrae entre 3 y 7 afirmaciones factuales verificables ÚNICAMENTE del texto. Escribe 'resumen' y 'afirmaciones' en el mismo idioma del texto original. Devuelve un JSON con: 'resumen', 'tema_principal', 'figuras', 'idioma' (código de dos letras del texto original, por ejemplo es, en, pt), 'afirmaciones' (array de strings).` },
           { role: "user", content: `Origen: ${urlOriginal}\n\nTEXTO:\n${textoOriginal}` }
         ]
       })

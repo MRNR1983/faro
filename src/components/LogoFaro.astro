@@ -1,12 +1,17 @@
----
-const lang = Astro.currentLocale || 'es';
----
-<a href="/" style="text-decoration: none; display: flex; align-items: center; width: fit-content;" title="Ir al inicio">
-  <div style="position: relative; display: flex; align-items: center;">
-    <div style="width: 18px; height: 18px; background-color: #111; border-radius: 50%; flex-shrink: 0; z-index: 2;"></div>
-    <div style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 140px; height: 35px; background: linear-gradient(90deg, rgba(17,17,17,0.15) 0%, rgba(17,17,17,0) 100%); clip-path: polygon(0 40%, 100% 0, 100% 100%, 0 60%); z-index: 1;"></div>
-    <div style="font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 2.2rem; font-weight: 900; letter-spacing: -1px; margin-left: 10px; z-index: 2; display: flex; align-items: baseline;">
-      <span style="color: #fff; text-shadow: -1px -1px 1px rgba(255,255,255,1), 1px 1px 1px rgba(0,0,0,0.25);">DS</span><span style="color: #d32f2f;">.</span>
-    </div>
-  </div>
+<a href="/" class="logo-faro" title="Faro">
+  <span class="lf-wrap">
+    <span class="lf-punto"></span>
+    <span class="lf-haz"></span>
+    <span class="lf-letras"><span class="lf-ds">DS</span><span class="lf-dot">.</span></span>
+  </span>
 </a>
+
+<style>
+  .logo-faro { display: inline-flex; align-items: center; width: fit-content; flex-shrink: 0; }
+  .lf-wrap { position: relative; display: flex; align-items: center; }
+  .lf-punto { width: 18px; height: 18px; background: #111; border-radius: 50%; flex-shrink: 0; z-index: 2; }
+  .lf-haz { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 140px; height: 35px; background: linear-gradient(90deg, rgba(17,17,17,0.15) 0%, rgba(17,17,17,0) 100%); clip-path: polygon(0 40%, 100% 0, 100% 100%, 0 60%); z-index: 1; pointer-events: none; }
+  .lf-letras { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 2.2rem; line-height: 1; font-weight: 900; letter-spacing: -1px; margin-left: 10px; z-index: 2; display: flex; align-items: baseline; }
+  .lf-ds { color: #fff; text-shadow: -1px -1px 1px rgba(255,255,255,1), 1px 1px 1px rgba(0,0,0,0.25); }
+  .lf-dot { color: #d32f2f; }
+</style>

@@ -1,143 +1,168 @@
 ---
-import LogoFaro from '../../../components/LogoFaro.astro';
 import Base from '../../../layouts/Base.astro';
-import { useTranslations } from '../../../i18n/utils';
-import { type Lang } from '../../../i18n/ui';
+import Header from '../../../components/Header.astro';
+import { isLang, useTranslations, localePath, clientDict } from '../../../i18n/utils';
+import { dateLocale } from '../../../i18n/ui';
+import { obtenerNota } from '../../../lib/notas';
+import QRCode from 'qrcode';
 
-const lang = Astro.currentLocale || 'es';
-const t = useTranslations(lang as Lang);
-const { id } = Astro.params;
+export const prerender = false;
+const { locale, id = '' } = Astro.params;
+if (!isLang(locale)) return new Response(null, { status: 404 });
+const lang = locale;
+const t = useTranslations(lang);
+const nota = id.startsWith('local-') ? null : await obtenerNota(id);
+const resumen = nota?.resumen ?? '';
+const noteUrl = new URL(localePath(lang, `/nota/${encodeURIComponent(id)}`), Astro.url).href;
+const qrSvg = await QRCode.toString(noteUrl, { type: 'svg', margin: 0, color: { dark: '#111111', light: '#ffffff' } });
+const dict = clientDict(lang, ['note.empty.favor', 'note.empty.against', 'note.empty.none', 'note.sources', 'note.notFound', 'card.copied', 'card.copy', 'card.shareText', 'card.noShare', 'card.claims', 'note.favor', 'note.against', 'note.noEvidence']);
+const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], lang };
 ---
 
-<Base title="Faro // Análisis">
-  <header style="padding: 1.5rem 0; border-bottom: 1px solid #eaeaea; background: #fff; width: 100%;">
-    <div style="max-width: 1300px; margin: 0 auto; padding: 0 1.5rem; display: flex; justify-content: space-between; align-items: center;">
-      <LogoFaro />
-      <a href={`/${lang}/`} style="color: #111 !important; font-family: var(--fuente-mono); font-size: 0.9rem; font-weight: bold; text-transform: uppercase; text-decoration: none;">← PRIMERA PLANA</a>
-    </div>
-  </header>
+<Base title={`${t('note.meta')}${nota?.tema_principal ? ' // ' + nota.tema_principal : ''}`} description={resumen.slice(0, 150)} image={`/og/${id}`}>
+  <Header back />
 
-  <main style="max-width: 1300px; margin: 0 auto; padding: 2rem 1.5rem;">
-    
-    <div id="alerta-monopolio" style="display: none; background: #ffebee; border-left: 4px solid #d32f2f; padding: 1rem; margin-bottom: 1.5rem; border-radius: 4px;">
-      <h3 style="font-family: var(--fuente-mono); color: #d32f2f; margin: 0 0 0.5rem 0; font-size: 1rem;">🚨 ALERTA DE MONOPOLIO INFORMATIVO (TMoC)</h3>
-      <p style="font-family: var(--fuente-sans); color: #b71c1c; margin: 0; font-size: 0.95rem;">Este tema ya había sido analizado en Faro. Los medios están replicando el mismo encuadre y las mismas fuentes.</p>
+  <main class="wrap">
+    <div id="monopolio" class="monopolio oculto">
+      <h3>{t('note.monopoly.title')}</h3>
+      <p>{t('note.monopoly.body')}</p>
     </div>
 
-    <div style="display: flex; gap: 1rem; font-family: var(--fuente-mono); font-size: 0.8rem; color: #666; margin-bottom: 1rem; text-transform: uppercase;">
-      <span>ID: {id}</span>
-      <span id="fecha-nota"></span>
+    <p id="no-encontrada" class="aviso oculto">{t('note.notFound')}</p>
+
+    <div class="meta"><span id="fecha"></span><span id="tema"></span></div>
+    <h1>{t('note.summary')}</h1>
+    <div class="resumen"><p id="resumen"></p></div>
+    <p id="fuente" class="fuente oculto">{t('note.source')}: <a id="fuente-link" class="enlace-real" target="_blank" rel="noopener"></a></p>
+
+    <div class="columnas">
+      <section><h2 class="h-v">{t('note.favor')}</h2><div id="lista-favor" class="lista"></div></section>
+      <section><h2 class="h-r">{t('note.against')}</h2><div id="lista-contra" class="lista"></div></section>
+      <section><h2 class="h-g">{t('note.noEvidence')}</h2><div id="lista-sin" class="lista"></div></section>
     </div>
 
-    <h1 style="font-family: var(--fuente-periodico); font-size: clamp(2rem, 6vw, 3.5rem); margin: 0 0 1rem 0; font-weight: 900; color: #111; line-height: 1.1;">RESUMEN EJECUTIVO</h1>
-    
-    <div style="border-left: 4px solid #111; background: #fafafa; padding: 1rem 1.5rem; margin-bottom: 1.5rem;">
-      <p id="resumen-nota" style="font-family: var(--fuente-sans); font-size: 1.1rem; line-height: 1.7; margin: 0; color: #222;"></p>
-    </div>
-
-    <div id="fuente-original" style="font-family: var(--fuente-mono); font-weight: bold; margin-bottom: 2rem; font-size: 0.85rem; color: #111; display:none;">
-      FUENTE ORIGINAL: <a target="_blank" rel="noopener" class="enlace-real" id="link-fuente" href="#"> ↗</a>
-    </div>
-
-    <div style="display: grid; grid-template-columns: 1fr; gap: 1.5rem; margin-bottom: 2rem;" id="columnas-evidencia">
-      <div>
-        <h2 style="font-family: var(--fuente-periodico); font-size: 1.2rem; margin: 0 0 1rem 0; font-weight: 700; border-bottom: 2px solid #2e7d32; padding-bottom: 0.5rem; color: #2e7d32;">A FAVOR</h2>
-        <div id="lista-favor" style="display: flex; flex-direction: column; gap: 1rem;"></div>
-      </div>
-      <div>
-        <h2 style="font-family: var(--fuente-periodico); font-size: 1.2rem; margin: 0 0 1rem 0; font-weight: 700; border-bottom: 2px solid #d32f2f; padding-bottom: 0.5rem; color: #d32f2f;">EN CONTRA</h2>
-        <div id="lista-contra" style="display: flex; flex-direction: column; gap: 1rem;"></div>
-      </div>
-      <div>
-        <h2 style="font-family: var(--fuente-periodico); font-size: 1.2rem; margin: 0 0 1rem 0; font-weight: 700; border-bottom: 2px solid #757575; padding-bottom: 0.5rem; color: #757575;">SIN EVIDENCIA</h2>
-        <div id="lista-sin-ev" style="display: flex; flex-direction: column; gap: 1rem;"></div>
-      </div>
-    </div>
-
-    <!-- LÍNEA DE TIEMPO EN LA PÁGINA -->
-    <div style="background: #fafafa; border: 1px solid #eaeaea; padding: 1.5rem; border-radius: 6px; margin-bottom: 2rem;">
-      <h2 style="font-family: var(--fuente-mono); font-size: 0.9rem; margin: 0 0 1rem 0; color: #666; text-transform: uppercase;">Línea de Tiempo (Control de Versiones)</h2>
-      <div style="border-left: 2px solid #d32f2f; padding-left: 1rem;">
-        <div style="margin-bottom: 1rem; position: relative;">
-          <div style="position: absolute; left: -21px; top: 4px; width: 8px; height: 8px; background: #d32f2f; border-radius: 50%;"></div>
-          <div style="font-family: var(--fuente-mono); font-size: 0.7rem; color: #d32f2f; font-weight: bold;">Hace 5 minutos</div>
-          <div style="font-size: 0.9rem; color: #000; font-weight: bold;">Se actualizó el resumen ejecutivo y se añadieron fuentes.</div>
-          <ul style="margin: 0.5rem 0 0 0; padding-left: 1rem; font-size: 0.85rem; color: #555;">
-            <li>Se corrigió la cifra de heridos de 300 a 309.</li>
-            <li>Se añadió enlace a Reuters.</li>
-          </ul>
+    <section class="compartir">
+      <h2>{t('card.title')}</h2>
+      <a id="tarjeta" class="tarjeta" href={noteUrl}>
+        <div class="tj-top">
+          <span class="tj-marca"><i class="tj-punto"></i>DS<b>.</b> FARO</span>
+          <span class="tj-lang">[{lang.toUpperCase()}]</span>
         </div>
-        <div style="margin-bottom: 1rem; position: relative;">
-          <div style="position: absolute; left: -21px; top: 4px; width: 8px; height: 8px; background: #d32f2f; border-radius: 50%;"></div>
-          <div style="font-family: var(--fuente-mono); font-size: 0.7rem; color: #d32f2f; font-weight: bold;">Hace 1 hora</div>
-          <div style="font-size: 0.9rem; color: #000;">Verificación inicial.</div>
+        <p id="tj-tema" class="tj-tema"></p>
+        <p id="tj-resumen" class="tj-resumen"></p>
+        <div id="tj-barra" class="tj-barra"></div>
+        <div id="tj-conteo" class="tj-conteo"></div>
+        <div class="tj-qr">
+          <div class="tj-qr-img" role="img" aria-label={t('qr.aria')} set:html={qrSvg} />
+          <div><p>{t('qr.text')}</p><span id="tj-fecha" class="tj-fecha"></span></div>
         </div>
-        <div style="position: relative;">
-          <div style="position: absolute; left: -21px; top: 4px; width: 8px; height: 8px; background: #d32f2f; border-radius: 50%;"></div>
-          <div style="font-family: var(--fuente-mono); font-size: 0.7rem; color: #d32f2f; font-weight: bold;">Hace 2 horas</div>
-          <div style="font-size: 0.9rem; color: #000;">Nota original publicada.</div>
-        </div>
+      </a>
+      <div class="botones">
+        <button id="btn-compartir" class="btn">{t('card.share')}</button>
+        <button id="btn-copiar" class="btn btn-b">{t('card.copy')}</button>
       </div>
-    </div>
-
-    <div style="margin-top: 2rem; border-top: 1px solid #eaeaea; padding-top: 1rem;">
-      <a href={`/${lang}/`} style="display: inline-block; font-family: var(--fuente-mono); font-weight: bold; background: #111; color: #fff; padding: 0.8rem 1.5rem; border-radius: 4px; text-decoration: none;">← PRIMERA PLANA</a>
-    </div>
+    </section>
   </main>
 
-  <script>
-    (function(){
-      const id = "{id}";
-      const isLocal = true;
-      
-      if (isLocal) {
-        document.addEventListener('DOMContentLoaded', () => {
-          const localNotes = JSON.parse(localStorage.getItem('faro_local_notes') || '[]');
-          const nota = localNotes.find(n => n.id === id);
-          if (nota) {
-            if (nota.monopolio) document.getElementById('alerta-monopolio').style.display = 'block';
-            document.getElementById('resumen-nota').innerText = nota.resumen;
-            document.getElementById('fecha-nota').innerText = new Date(nota.fecha).toLocaleDateString();
-            const fuenteDiv = document.getElementById('fuente-original');
-            const linkFuente = document.getElementById('link-fuente');
-            fuenteDiv.style.display = 'block';
-            linkFuente.href = nota.url;
-            linkFuente.innerText = new URL(nota.url).hostname + ' ↗';
-
-            const renderIdea = (i) => {
-              let fuentesHtml = '';
-              if (i.fuentes && i.fuentes.length > 0) {
-                const links = i.fuentes.map(f => {
-                  try { return `<a href="${f}" target="_blank" class="enlace-real" style="margin-right: 0.5rem;">${new URL(f).hostname}</a>`; }
-                  catch(e) { return `<a href="${f}" target="_blank" class="enlace-real" style="margin-right: 0.5rem;">Fuente</a>`; }
-                }).join('');
-                fuentesHtml = `<div style="margin-top: 0.8rem; font-size: 0.75rem; font-family: var(--fuente-mono); color: #888;">FUENTES: ${links}</div>`;
-              }
-              return `
-                <div style="background: #fff; border: 1px solid #eaeaea; padding: 1rem; border-radius: 6px;">
-                  <p style="font-family: var(--fuente-sans); font-size: 1rem; font-weight: 700; line-height: 1.5; margin: 0 0 0.8rem 0; color: #111;">"${i.enunciado}"</p>
-                  ${i.explicacion ? `<p style="font-family: var(--fuente-sans); font-size: 0.9rem; color: #555; line-height: 1.6; margin: 0 0 0.8rem 0;">${i.explicacion}</p>` : ''}
-                  ${fuentesHtml}
-                </div>
-              `;
-            };
-
-            const fav = nota.ideas.filter(i => i.estado_evidencia?.includes('A FAVOR'));
-            const con = nota.ideas.filter(i => i.estado_evidencia?.includes('EN CONTRA'));
-            const sin = nota.ideas.filter(i => !i.estado_evidencia?.includes('A FAVOR') && !i.estado_evidencia?.includes('EN CONTRA'));
-
-            document.getElementById('lista-favor').innerHTML = fav.map(renderIdea).join('') || '<p style="color: #666; font-size: 0.9rem;">No hay evidencias a favor.</p>';
-            document.getElementById('lista-contra').innerHTML = con.map(renderIdea).join('') || '<p style="color: #666; font-size: 0.9rem;">No hay evidencias en contra.</p>';
-            document.getElementById('lista-sin-ev').innerHTML = sin.map(renderIdea).join('') || '<p style="color: #666; font-size: 0.9rem;">Todas las afirmaciones tienen evidencia.</p>';
-          }
-        });
+  <script define:vars={{ ctx }}>
+    const { id, dict, dateLoc, noteUrl } = ctx;
+    const $ = (x) => document.getElementById(x);
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const host = (u) => { try { return new URL(u).hostname; } catch { return ''; } };
+    let nota = ctx.nota;
+    if (!nota) {
+      try { nota = JSON.parse(localStorage.getItem('faro_local_notes') || '[]').find(n => n.id === id) || null; } catch { nota = null; }
+    }
+    if (!nota) {
+      $('no-encontrada').classList.remove('oculto');
+      document.querySelector('.compartir').classList.add('oculto');
+    } else {
+      const resumen = typeof nota.resumen === 'string' ? nota.resumen : (nota.resumen?.es || '');
+      const fecha = new Date(nota.fecha);
+      const fechaTxt = isNaN(fecha) ? '' : fecha.toLocaleString(dateLoc, { dateStyle: 'medium', timeStyle: 'short' });
+      $('fecha').textContent = fechaTxt;
+      $('tema').textContent = nota.tema_principal || '';
+      $('resumen').textContent = resumen;
+      if (nota.monopolio) $('monopolio').classList.remove('oculto');
+      if (host(nota.url)) {
+        $('fuente').classList.remove('oculto');
+        $('fuente-link').href = nota.url;
+        $('fuente-link').textContent = host(nota.url) + ' ↗';
       }
-    })();
+      const ideas = (Array.isArray(nota.ideas) ? nota.ideas : []).map(i => ({ ...i, enunciado: i.enunciado || i.idea_es || '', explicacion: i.explicacion || i.cotejo_resumen || '', fuentes: i.fuentes || i.fuentes_links || [] }));
+      const fav = ideas.filter(i => i.estado_evidencia?.includes('A FAVOR'));
+      const con = ideas.filter(i => i.estado_evidencia?.includes('EN CONTRA'));
+      const sin = ideas.filter(i => !fav.includes(i) && !con.includes(i));
+      const render = (i) => {
+        const links = (i.fuentes || []).filter(host).map(f => `<a href="${esc(f)}" target="_blank" rel="noopener" class="enlace-real">${esc(host(f))}</a>`).join(' ');
+        return `<article class="idea"><p class="en">“${esc(i.enunciado)}”</p>${i.explicacion ? `<p class="ex">${esc(i.explicacion)}</p>` : ''}${links ? `<p class="fu">${esc(dict['note.sources'])}: ${links}</p>` : ''}</article>`;
+      };
+      const vacio = (k) => `<p class="vacio">${esc(dict[k])}</p>`;
+      $('lista-favor').innerHTML = fav.map(render).join('') || vacio('note.empty.favor');
+      $('lista-contra').innerHTML = con.map(render).join('') || vacio('note.empty.against');
+      $('lista-sin').innerHTML = sin.map(render).join('') || vacio('note.empty.none');
+
+      const total = ideas.length || 1;
+      $('tj-tema').textContent = nota.tema_principal || '';
+      $('tj-resumen').textContent = resumen.length > 220 ? resumen.slice(0, 220) + '…' : resumen;
+      $('tj-barra').innerHTML = `<i style="width:${fav.length / total * 100}%;background:#2e7d32"></i><i style="width:${con.length / total * 100}%;background:#d32f2f"></i><i style="width:${sin.length / total * 100}%;background:#757575"></i>`;
+      $('tj-conteo').innerHTML = `<span class="v">${fav.length} ${esc(dict['note.favor'])}</span><span class="r">${con.length} ${esc(dict['note.against'])}</span><span class="g">${sin.length} ${esc(dict['note.noEvidence'])}</span>`;
+      $('tj-fecha').textContent = fechaTxt;
+    }
+
+    $('btn-compartir').addEventListener('click', () => {
+      if (navigator.share) navigator.share({ title: 'Faro', text: dict['card.shareText'], url: noteUrl }).catch(() => {});
+      else alert(dict['card.noShare']);
+    });
+    $('btn-copiar').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(noteUrl); } catch {}
+      const b = $('btn-copiar'); b.textContent = dict['card.copied'];
+      setTimeout(() => { b.textContent = dict['card.copy']; }, 2000);
+    });
   </script>
 
   <style>
-    @media (min-width: 768px) {
-      #columnas-evidencia { grid-template-columns: repeat(3, 1fr) !important; }
-    }
+    .wrap { max-width: 1300px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+    .oculto { display: none !important; }
+    .monopolio { background: #fafafa; border-left: 4px solid #d32f2f; padding: 1rem 1.25rem; margin-bottom: 1.5rem; }
+    .monopolio h3 { font-family: var(--fuente-mono); font-size: 0.95rem; margin: 0 0 0.4rem; text-transform: uppercase; }
+    .monopolio p { margin: 0; color: #444; }
+    .aviso { font-family: var(--fuente-mono); color: #666; border: 1px dashed #ccc; padding: 1rem; }
+    .meta { display: flex; gap: 1.5rem; flex-wrap: wrap; font-family: var(--fuente-mono); font-size: 0.8rem; color: #666; text-transform: uppercase; margin-bottom: 1rem; }
+    h1 { font-family: var(--fuente-periodico); font-size: clamp(2rem, 6vw, 3.5rem); margin: 0 0 1rem; font-weight: 900; line-height: 1.1; text-transform: uppercase; }
+    .resumen { border-left: 4px solid #111; background: #fafafa; padding: 1rem 1.5rem; margin-bottom: 1.5rem; }
+    .resumen p { margin: 0; font-size: 1.1rem; line-height: 1.7; color: #222; }
+    .fuente { font-family: var(--fuente-mono); font-weight: 700; font-size: 0.85rem; text-transform: uppercase; margin-bottom: 2rem; }
+    .columnas { display: grid; grid-template-columns: 1fr; gap: 1.5rem; margin-bottom: 3rem; }
+    @media (min-width: 768px) { .columnas { grid-template-columns: repeat(3, 1fr); } }
+    .columnas h2 { font-family: var(--fuente-periodico); font-size: 1.2rem; margin: 0 0 1rem; padding-bottom: 0.5rem; text-transform: uppercase; }
+    .h-v { color: #2e7d32; border-bottom: 2px solid #2e7d32; } .h-r { color: #d32f2f; border-bottom: 2px solid #d32f2f; } .h-g { color: #757575; border-bottom: 2px solid #757575; }
+    .lista { display: flex; flex-direction: column; gap: 1rem; }
+    .lista :global(.idea) { border: 1px solid #eaeaea; border-radius: 6px; padding: 1rem; }
+    .lista :global(.en) { font-weight: 700; margin: 0 0 0.6rem; }
+    .lista :global(.ex) { color: #555; font-size: 0.92rem; margin: 0 0 0.6rem; }
+    .lista :global(.fu) { font-family: var(--fuente-mono); font-size: 0.75rem; color: #888; margin: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .lista :global(.vacio) { color: #666; font-size: 0.9rem; margin: 0; }
+    .compartir { border-top: 1px solid #eaeaea; padding-top: 2rem; }
+    .compartir > h2 { font-family: var(--fuente-mono); font-size: 0.9rem; color: #666; text-transform: uppercase; margin: 0 0 1rem; }
+    .tarjeta { display: block; max-width: 460px; border: 1px solid #111; background: #fff; padding: 1.5rem; }
+    .tj-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; font-family: var(--fuente-mono); font-size: 0.8rem; }
+    .tj-marca { display: flex; align-items: center; gap: 0.4rem; font-weight: 900; letter-spacing: 0.05em; }
+    .tj-marca b { color: #d32f2f; }
+    .tj-punto { width: 10px; height: 10px; border-radius: 50%; background: #111; display: inline-block; }
+    .tj-lang { color: #d32f2f; font-weight: 700; }
+    .tj-tema { font-family: var(--fuente-periodico); font-weight: 900; font-size: 1.25rem; line-height: 1.3; margin: 0 0 0.6rem; }
+    .tj-resumen { color: #444; font-size: 0.92rem; margin: 0 0 1rem; }
+    .tj-barra { display: flex; height: 6px; background: #f0f0f0; margin-bottom: 0.6rem; }
+    .tj-conteo { display: flex; gap: 1rem; flex-wrap: wrap; font-family: var(--fuente-mono); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; margin-bottom: 1rem; }
+    .tarjeta :global(.v) { color: #2e7d32; } .tarjeta :global(.r) { color: #d32f2f; } .tarjeta :global(.g) { color: #757575; }
+    .tj-qr { display: flex; gap: 1rem; align-items: center; background: #f9f9f9; border: 1px solid #eaeaea; padding: 0.8rem; }
+    .tj-qr-img { width: 88px; height: 88px; flex-shrink: 0; }
+    .tj-qr-img :global(svg) { width: 100%; height: 100%; display: block; }
+    .tj-qr p { font-family: var(--fuente-mono); font-size: 0.72rem; line-height: 1.4; margin: 0 0 0.3rem; }
+    .tj-fecha { font-family: var(--fuente-mono); font-size: 0.68rem; color: #888; }
+    .botones { display: flex; gap: 1rem; max-width: 460px; margin-top: 1rem; }
+    .btn { flex: 1; padding: 0.8rem 1rem; background: #111; color: #fff; border: 1px solid #111; font-family: var(--fuente-mono); font-weight: 700; text-transform: uppercase; cursor: pointer; }
+    .btn-b { background: #fff; color: #111; }
   </style>
 </Base>

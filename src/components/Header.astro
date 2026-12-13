@@ -1,0 +1,28 @@
+---
+import LogoFaro from './LogoFaro.astro';
+import LanguageSwitcher from './LanguageSwitcher.astro';
+import { getLangFromUrl, localePath, useTranslations } from '../i18n/utils';
+
+interface Props { back?: boolean; }
+const { back = false } = Astro.props;
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+---
+<header class="faro-header">
+  <div class="fh-inner">
+    <LogoFaro />
+    <nav class="fh-nav">
+      <LanguageSwitcher />
+      {back
+        ? <a href={localePath(lang)} class="fh-link">{t('nav.back')}</a>
+        : <a href={localePath(lang, '/manifiesto')} class="fh-link">{t('nav.manifesto')}</a>}
+    </nav>
+  </div>
+</header>
+
+<style>
+  .faro-header { padding: 1.5rem 0; border-bottom: 1px solid #eaeaea; background: #fff; width: 100%; }
+  .fh-inner { max-width: 1300px; margin: 0 auto; padding: 0 1.5rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+  .fh-nav { display: flex; align-items: center; gap: 1.5rem; }
+  .fh-link { font-family: var(--fuente-mono); font-size: 0.9rem; font-weight: 700; text-transform: uppercase; }
+</style>

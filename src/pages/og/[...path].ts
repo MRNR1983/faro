@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { loadNota } from '../../lib/data';
+import { obtenerNota } from '../../lib/notas';
 import QRCode from 'qrcode';
 
 export const prerender = false;
@@ -11,9 +11,9 @@ export const GET: APIRoute = async ({ params, url }) => {
   let fuentesTxt = "faro.com";
   
   if (id && !id.startsWith('local-')) {
-    const nota = loadNota(id);
+    const nota = await obtenerNota(id);
     if (nota) {
-      const resumen = typeof nota.resumen === 'string' ? nota.resumen : nota.resumen?.es;
+      const resumen = nota.resumen;
       titulo = resumen.slice(0, 80) + '...';
       
       const conEv = nota.ideas.filter(i => i.estado_evidencia?.includes('A FAVOR')).length;
@@ -23,7 +23,7 @@ export const GET: APIRoute = async ({ params, url }) => {
       subtitulo = `${conEv} A FAVOR // ${sinEv} EN CONTRA // ${sinPruebas} SIN EVIDENCIA`;
       
       const fuentesSet = new Set<string>();
-      nota.ideas.forEach(i => i.fuentes?.forEach((f: string) => {
+      nota.ideas.forEach(i => (i.fuentes ?? []).forEach((f: string) => {
           try { fuentesSet.add(new URL(f).hostname.replace('www.', '')); } catch(e){}
       }));
       fuentesTxt = Array.from(fuentesSet).slice(0, 3).join(' | ') || 'Sin fuentes externas';
@@ -33,7 +33,8 @@ export const GET: APIRoute = async ({ params, url }) => {
     subtitulo = "Analiza las afirmaciones y descubre la evidencia.";
   }
 
-  // Generar QR (sin modificarlo después)
+  const xml = (v: string) => v.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c] as string));
+  titulo = xml(titulo); subtitulo = xml(subtitulo); fuentesTxt = xml(fuentesTxt);
   const targetUrl = `${url.origin}/nota/${id}`;
   const qrSvg = await QRCode.toString(targetUrl, { type: 'svg', margin: 0, width: 120 });
 
