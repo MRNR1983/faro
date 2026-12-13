@@ -28,9 +28,18 @@ let client: SupabaseClient | null | undefined;
 
 export function supabaseServer(): SupabaseClient | null {
   if (client !== undefined) return client;
-  const url = import.meta.env.SUPABASE_URL;
-  const key = import.meta.env.SUPABASE_SERVICE_ROLE_KEY || import.meta.env.SUPABASE_ANON_KEY;
-  client = url && key ? createClient(url, key, { auth: { persistSession: false } }) : null;
+  const url = String(import.meta.env.SUPABASE_URL ?? '').trim();
+  const key = String(import.meta.env.SUPABASE_SERVICE_ROLE_KEY || import.meta.env.SUPABASE_ANON_KEY || '').trim();
+  client = null;
+  if (!/^https:\/\/\S+$/.test(url) || !key || key.startsWith('[')) {
+    if (url || key) console.error('[faro] Supabase mal configurado: revisa SUPABASE_URL y las llaves.');
+    return client;
+  }
+  try {
+    client = createClient(url, key, { auth: { persistSession: false } });
+  } catch (e: any) {
+    console.error('[faro] Supabase:', e.message);
+  }
   return client;
 }
 
