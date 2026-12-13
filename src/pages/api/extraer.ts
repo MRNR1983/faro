@@ -101,6 +101,8 @@ export const POST: APIRoute = async ({ request }) => {
     const dsData = await dsRes.json();
     if (!dsData.choices || !dsData.choices[0]) throw new Error(`DeepSeek API Error`);
     const resultado = JSON.parse(dsData.choices[0].message.content);
+    resultado.resumen = resultado.resumen ?? resultado.resumo ?? resultado.summary ?? '';
+    resultado.tema_principal = resultado.tema_principal ?? resultado.tema ?? resultado.main_topic ?? '';
     if (!Array.isArray(resultado.afirmaciones)) {
       const lista = Object.values(resultado).find((v: any) => Array.isArray(v) && v.length > 0 && v.every((x: any) => typeof x === 'string') && v !== resultado.figuras);
       resultado.afirmaciones = Array.isArray(lista) ? lista : [];
