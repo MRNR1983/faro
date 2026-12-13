@@ -27,7 +27,7 @@ export const POST: APIRoute = async ({ request }) => {
         model: "deepseek-chat",
         response_format: { type: "json_object" },
         messages: [
-          { role: "system", content: `Eres un verificador de hechos. Analiza: ${JSON.stringify(afirmaciones)}. Usa la evidencia externa. Escribe 'enunciado' y 'explicacion' en el mismo idioma de las afirmaciones. 'estado_evidencia' debe ser exactamente uno de estos valores, sin traducir: CON EVIDENCIA A FAVOR, EN CONTRA, SIN EVIDENCIA. Devuelve un JSON con: 'ideas' (array de objetos con 'enunciado', 'estado_evidencia' (CON EVIDENCIA A FAVOR, EN CONTRA, SIN EVIDENCIA), 'explicacion', 'fuentes').` },
+          { role: "system", content: `Eres un verificador de hechos. Analiza: ${JSON.stringify(afirmaciones)}. Usa la evidencia externa. Escribe los valores de 'enunciado' y 'explicacion' en el mismo idioma de las afirmaciones. Las claves del JSON van siempre exactamente así, sin traducir: ideas, enunciado, estado_evidencia, explicacion, fuentes. 'estado_evidencia' debe ser exactamente uno de estos valores, sin traducir: CON EVIDENCIA A FAVOR, EN CONTRA, SIN EVIDENCIA. Devuelve un JSON con: 'ideas' (array de objetos con 'enunciado', 'estado_evidencia' (CON EVIDENCIA A FAVOR, EN CONTRA, SIN EVIDENCIA), 'explicacion', 'fuentes').` },
           { role: "user", content: `EVIDENCIA:\n${evidenciaExterna}` }
         ]
       })
@@ -35,7 +35,15 @@ export const POST: APIRoute = async ({ request }) => {
 
     const dsData = await dsRes.json();
     if (!dsData.choices || !dsData.choices[0]) throw new Error(`DeepSeek Error`);
-    const ideasEvaluadas = JSON.parse(dsData.choices[0].message.content).ideas;
+    const crudo = JSON.parse(dsData.choices[0].message.content);
+    const lista = Array.isArray(crudo.ideas) ? crudo.ideas : (Object.values(crudo).find((v: any) => Array.isArray(v)) as any[] ?? []);
+    const ideasEvaluadas = lista.map((i: any) => ({
+      enunciado: i.enunciado ?? i.afirmacion ?? i.claim ?? '',
+      estado_evidencia: i.estado_evidencia ?? i.estado ?? 'SIN EVIDENCIA',
+      explicacion: i.explicacion ?? i.explicação ?? i.explanation ?? '',
+      fuentes: Array.isArray(i.fuentes) ? i.fuentes : (i.fontes ?? i.sources ?? []),
+    }));
+    if (ideasEvaluadas.length === 0) throw new Error('La IA no devolvió afirmaciones evaluadas.');
 
     const previas = await obtenerNotas();
     const esMonopolio = Boolean(tema_principal) && previas.some(n => n.tema_principal === tema_principal);

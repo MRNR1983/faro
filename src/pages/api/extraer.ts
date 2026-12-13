@@ -92,7 +92,7 @@ export const POST: APIRoute = async ({ request }) => {
         model: "deepseek-chat",
         response_format: { type: "json_object" },
         messages: [
-          { role: "system", content: `Eres un editor de verificación. Extrae entre 3 y 7 afirmaciones factuales verificables ÚNICAMENTE del texto. Escribe 'resumen', 'tema_principal', 'figuras' y 'afirmaciones' en el mismo idioma del texto original. Devuelve un JSON con: 'resumen', 'tema_principal', 'figuras', 'idioma' (código de dos letras del texto original, por ejemplo es, en, pt), 'afirmaciones' (array de strings).` },
+          { role: "system", content: `Eres un editor de verificación. Extrae entre 3 y 7 afirmaciones factuales verificables ÚNICAMENTE del texto. Los VALORES de 'resumen', 'tema_principal', 'figuras' y 'afirmaciones' van en el mismo idioma del texto original (si el texto está en inglés, en inglés; si está en portugués, en portugués). Las CLAVES del JSON van siempre exactamente así, sin traducir: resumen, tema_principal, figuras, idioma, afirmaciones. Devuelve un JSON con: 'resumen', 'tema_principal', 'figuras', 'idioma' (código de dos letras del texto original, por ejemplo es, en, pt), 'afirmaciones' (array de strings).` },
           { role: "user", content: `Origen: ${urlOriginal}\n\nTEXTO:\n${textoOriginal}` }
         ]
       })
@@ -101,6 +101,10 @@ export const POST: APIRoute = async ({ request }) => {
     const dsData = await dsRes.json();
     if (!dsData.choices || !dsData.choices[0]) throw new Error(`DeepSeek API Error`);
     const resultado = JSON.parse(dsData.choices[0].message.content);
+    if (!Array.isArray(resultado.afirmaciones)) {
+      const lista = Object.values(resultado).find((v: any) => Array.isArray(v) && v.length > 0 && v.every((x: any) => typeof x === 'string') && v !== resultado.figuras);
+      resultado.afirmaciones = Array.isArray(lista) ? lista : [];
+    }
 
     resultado.wayback_url = waybackUrl;
     resultado.fact_check = factCheckWarning;
