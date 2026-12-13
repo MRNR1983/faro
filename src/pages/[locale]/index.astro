@@ -1,0 +1,18 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { useTranslations, getLangFromUrl } from '../../i18n/utils';
+
+const lang = Astro.currentLocale || 'es';
+const t = useTranslations(lang);
+---
+
+<Layout title={`Inicio - FARO (${lang.toUpperCase()})`} lang={lang}>
+  <div style="padding: 4rem 2rem; max-width: 800px; margin: 0 auto;">
+    <h1>{t('nav.home')} - FARO</h1>
+    <p>Este es el inicio en idioma: <strong>{lang.toUpperCase()}</strong>.</p>
+    
+    <div style="margin-top: 2rem; padding: 1rem; background: #f9f9f9; border-left: 4px solid #d32f2f;">
+      <p style="margin: 0;">Prueba a cambiar de idioma usando el selector en la esquina superior derecha (ES | EN | PT).</p>
+    </div>
+  </div>
+</Layout>

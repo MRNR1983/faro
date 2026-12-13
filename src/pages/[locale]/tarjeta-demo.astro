@@ -1,0 +1,10 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import TarjetaSM from '../../components/TarjetaSM.astro';
+const lang = Astro.currentLocale || 'es';
+---
+<Layout title="Demo Tarjeta" lang={lang}>
+  <div style="padding: 2rem;">
+    <TarjetaSM lang={lang} id="local-123" />
+  </div>
+</Layout>

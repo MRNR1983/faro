@@ -1,0 +1,143 @@
+---
+import LogoFaro from '../../../components/LogoFaro.astro';
+import Base from '../../../layouts/Base.astro';
+import { useTranslations } from '../../../i18n/utils';
+import { type Lang } from '../../../i18n/ui';
+
+const lang = Astro.currentLocale || 'es';
+const t = useTranslations(lang as Lang);
+const { id } = Astro.params;
+---
+
+<Base title="Faro // Análisis">
+  <header style="padding: 1.5rem 0; border-bottom: 1px solid #eaeaea; background: #fff; width: 100%;">
+    <div style="max-width: 1300px; margin: 0 auto; padding: 0 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+      <LogoFaro />
+      <a href={`/${lang}/`} style="color: #111 !important; font-family: var(--fuente-mono); font-size: 0.9rem; font-weight: bold; text-transform: uppercase; text-decoration: none;">← PRIMERA PLANA</a>
+    </div>
+  </header>
+
+  <main style="max-width: 1300px; margin: 0 auto; padding: 2rem 1.5rem;">
+    
+    <div id="alerta-monopolio" style="display: none; background: #ffebee; border-left: 4px solid #d32f2f; padding: 1rem; margin-bottom: 1.5rem; border-radius: 4px;">
+      <h3 style="font-family: var(--fuente-mono); color: #d32f2f; margin: 0 0 0.5rem 0; font-size: 1rem;">🚨 ALERTA DE MONOPOLIO INFORMATIVO (TMoC)</h3>
+      <p style="font-family: var(--fuente-sans); color: #b71c1c; margin: 0; font-size: 0.95rem;">Este tema ya había sido analizado en Faro. Los medios están replicando el mismo encuadre y las mismas fuentes.</p>
+    </div>
+
+    <div style="display: flex; gap: 1rem; font-family: var(--fuente-mono); font-size: 0.8rem; color: #666; margin-bottom: 1rem; text-transform: uppercase;">
+      <span>ID: {id}</span>
+      <span id="fecha-nota"></span>
+    </div>
+
+    <h1 style="font-family: var(--fuente-periodico); font-size: clamp(2rem, 6vw, 3.5rem); margin: 0 0 1rem 0; font-weight: 900; color: #111; line-height: 1.1;">RESUMEN EJECUTIVO</h1>
+    
+    <div style="border-left: 4px solid #111; background: #fafafa; padding: 1rem 1.5rem; margin-bottom: 1.5rem;">
+      <p id="resumen-nota" style="font-family: var(--fuente-sans); font-size: 1.1rem; line-height: 1.7; margin: 0; color: #222;"></p>
+    </div>
+
+    <div id="fuente-original" style="font-family: var(--fuente-mono); font-weight: bold; margin-bottom: 2rem; font-size: 0.85rem; color: #111; display:none;">
+      FUENTE ORIGINAL: <a target="_blank" rel="noopener" class="enlace-real" id="link-fuente" href="#"> ↗</a>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr; gap: 1.5rem; margin-bottom: 2rem;" id="columnas-evidencia">
+      <div>
+        <h2 style="font-family: var(--fuente-periodico); font-size: 1.2rem; margin: 0 0 1rem 0; font-weight: 700; border-bottom: 2px solid #2e7d32; padding-bottom: 0.5rem; color: #2e7d32;">A FAVOR</h2>
+        <div id="lista-favor" style="display: flex; flex-direction: column; gap: 1rem;"></div>
+      </div>
+      <div>
+        <h2 style="font-family: var(--fuente-periodico); font-size: 1.2rem; margin: 0 0 1rem 0; font-weight: 700; border-bottom: 2px solid #d32f2f; padding-bottom: 0.5rem; color: #d32f2f;">EN CONTRA</h2>
+        <div id="lista-contra" style="display: flex; flex-direction: column; gap: 1rem;"></div>
+      </div>
+      <div>
+        <h2 style="font-family: var(--fuente-periodico); font-size: 1.2rem; margin: 0 0 1rem 0; font-weight: 700; border-bottom: 2px solid #757575; padding-bottom: 0.5rem; color: #757575;">SIN EVIDENCIA</h2>
+        <div id="lista-sin-ev" style="display: flex; flex-direction: column; gap: 1rem;"></div>
+      </div>
+    </div>
+
+    <!-- LÍNEA DE TIEMPO EN LA PÁGINA -->
+    <div style="background: #fafafa; border: 1px solid #eaeaea; padding: 1.5rem; border-radius: 6px; margin-bottom: 2rem;">
+      <h2 style="font-family: var(--fuente-mono); font-size: 0.9rem; margin: 0 0 1rem 0; color: #666; text-transform: uppercase;">Línea de Tiempo (Control de Versiones)</h2>
+      <div style="border-left: 2px solid #d32f2f; padding-left: 1rem;">
+        <div style="margin-bottom: 1rem; position: relative;">
+          <div style="position: absolute; left: -21px; top: 4px; width: 8px; height: 8px; background: #d32f2f; border-radius: 50%;"></div>
+          <div style="font-family: var(--fuente-mono); font-size: 0.7rem; color: #d32f2f; font-weight: bold;">Hace 5 minutos</div>
+          <div style="font-size: 0.9rem; color: #000; font-weight: bold;">Se actualizó el resumen ejecutivo y se añadieron fuentes.</div>
+          <ul style="margin: 0.5rem 0 0 0; padding-left: 1rem; font-size: 0.85rem; color: #555;">
+            <li>Se corrigió la cifra de heridos de 300 a 309.</li>
+            <li>Se añadió enlace a Reuters.</li>
+          </ul>
+        </div>
+        <div style="margin-bottom: 1rem; position: relative;">
+          <div style="position: absolute; left: -21px; top: 4px; width: 8px; height: 8px; background: #d32f2f; border-radius: 50%;"></div>
+          <div style="font-family: var(--fuente-mono); font-size: 0.7rem; color: #d32f2f; font-weight: bold;">Hace 1 hora</div>
+          <div style="font-size: 0.9rem; color: #000;">Verificación inicial.</div>
+        </div>
+        <div style="position: relative;">
+          <div style="position: absolute; left: -21px; top: 4px; width: 8px; height: 8px; background: #d32f2f; border-radius: 50%;"></div>
+          <div style="font-family: var(--fuente-mono); font-size: 0.7rem; color: #d32f2f; font-weight: bold;">Hace 2 horas</div>
+          <div style="font-size: 0.9rem; color: #000;">Nota original publicada.</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top: 2rem; border-top: 1px solid #eaeaea; padding-top: 1rem;">
+      <a href={`/${lang}/`} style="display: inline-block; font-family: var(--fuente-mono); font-weight: bold; background: #111; color: #fff; padding: 0.8rem 1.5rem; border-radius: 4px; text-decoration: none;">← PRIMERA PLANA</a>
+    </div>
+  </main>
+
+  <script>
+    (function(){
+      const id = "{id}";
+      const isLocal = true;
+      
+      if (isLocal) {
+        document.addEventListener('DOMContentLoaded', () => {
+          const localNotes = JSON.parse(localStorage.getItem('faro_local_notes') || '[]');
+          const nota = localNotes.find(n => n.id === id);
+          if (nota) {
+            if (nota.monopolio) document.getElementById('alerta-monopolio').style.display = 'block';
+            document.getElementById('resumen-nota').innerText = nota.resumen;
+            document.getElementById('fecha-nota').innerText = new Date(nota.fecha).toLocaleDateString();
+            const fuenteDiv = document.getElementById('fuente-original');
+            const linkFuente = document.getElementById('link-fuente');
+            fuenteDiv.style.display = 'block';
+            linkFuente.href = nota.url;
+            linkFuente.innerText = new URL(nota.url).hostname + ' ↗';
+
+            const renderIdea = (i) => {
+              let fuentesHtml = '';
+              if (i.fuentes && i.fuentes.length > 0) {
+                const links = i.fuentes.map(f => {
+                  try { return `<a href="${f}" target="_blank" class="enlace-real" style="margin-right: 0.5rem;">${new URL(f).hostname}</a>`; }
+                  catch(e) { return `<a href="${f}" target="_blank" class="enlace-real" style="margin-right: 0.5rem;">Fuente</a>`; }
+                }).join('');
+                fuentesHtml = `<div style="margin-top: 0.8rem; font-size: 0.75rem; font-family: var(--fuente-mono); color: #888;">FUENTES: ${links}</div>`;
+              }
+              return `
+                <div style="background: #fff; border: 1px solid #eaeaea; padding: 1rem; border-radius: 6px;">
+                  <p style="font-family: var(--fuente-sans); font-size: 1rem; font-weight: 700; line-height: 1.5; margin: 0 0 0.8rem 0; color: #111;">"${i.enunciado}"</p>
+                  ${i.explicacion ? `<p style="font-family: var(--fuente-sans); font-size: 0.9rem; color: #555; line-height: 1.6; margin: 0 0 0.8rem 0;">${i.explicacion}</p>` : ''}
+                  ${fuentesHtml}
+                </div>
+              `;
+            };
+
+            const fav = nota.ideas.filter(i => i.estado_evidencia?.includes('A FAVOR'));
+            const con = nota.ideas.filter(i => i.estado_evidencia?.includes('EN CONTRA'));
+            const sin = nota.ideas.filter(i => !i.estado_evidencia?.includes('A FAVOR') && !i.estado_evidencia?.includes('EN CONTRA'));
+
+            document.getElementById('lista-favor').innerHTML = fav.map(renderIdea).join('') || '<p style="color: #666; font-size: 0.9rem;">No hay evidencias a favor.</p>';
+            document.getElementById('lista-contra').innerHTML = con.map(renderIdea).join('') || '<p style="color: #666; font-size: 0.9rem;">No hay evidencias en contra.</p>';
+            document.getElementById('lista-sin-ev').innerHTML = sin.map(renderIdea).join('') || '<p style="color: #666; font-size: 0.9rem;">Todas las afirmaciones tienen evidencia.</p>';
+          }
+        });
+      }
+    })();
+  </script>
+
+  <style>
+    @media (min-width: 768px) {
+      #columnas-evidencia { grid-template-columns: repeat(3, 1fr) !important; }
+    }
+  </style>
+</Base>

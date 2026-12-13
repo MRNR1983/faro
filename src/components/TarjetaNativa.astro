@@ -1,0 +1,145 @@
+---
+interface Props {
+  title?: string;
+  body?: string;
+  sources?: { title: string; url: string }[];
+  lang?: string;
+  date?: string;
+}
+
+const { 
+  title = "Análisis de la Reforma Energética", 
+  body = "<p>Este es un ejemplo de cómo se verá el cuerpo de la nota generada por la IA. El texto utiliza la tipografía Inter para una lectura clara y sin distracciones.</p><p>La tarjeta nativa está diseñada para previsualizar el contenido en local antes de guardarlo definitivamente en Supabase.</p>", 
+  sources = [
+    { title: "El Financiero", url: "https://elfinanciero.com.mx" },
+    { title: "Reuters Latam", url: "https://reuters.com" }
+  ], 
+  lang = "es",
+  date = new Date().toLocaleDateString()
+} = Astro.props;
+---
+
+<article class="tarjeta-nativa">
+  <header class="tarjeta-header">
+    <span class="tarjeta-lang">[{lang.toUpperCase()}]</span>
+    <span class="tarjeta-date">{date}</span>
+  </header>
+  
+  <h2 class="tarjeta-title">{title}</h2>
+  
+  <div class="tarjeta-body" set:html={body}></div>
+  
+  {sources.length > 0 && (
+    <div class="tarjeta-sources">
+      <h3>FUENTES VERIFICADAS</h3>
+      <ul>
+        {sources.map(s => (
+          <li><a href={s.url} target="_blank" rel="noopener">{s.title} ↗</a></li>
+        ))}
+      </ul>
+    </div>
+  )}
+  
+  <footer class="tarjeta-footer">
+    <button class="btn-update" type="button">ACTUALIZAR NOTA</button>
+  </footer>
+</article>
+
+<style>
+  .tarjeta-nativa {
+    border: 1px solid #000;
+    padding: 2rem;
+    background: #fff;
+    max-width: 700px;
+    margin: 2rem auto;
+    font-family: 'Inter', sans-serif;
+    color: #000;
+  }
+
+  .tarjeta-header {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    margin-bottom: 1.5rem;
+    color: #555;
+  }
+
+  .tarjeta-lang {
+    font-weight: bold;
+    color: #d32f2f;
+  }
+
+  .tarjeta-title {
+    font-family: 'Merriweather', serif;
+    font-size: 1.8rem;
+    margin-top: 0;
+    margin-bottom: 1rem;
+    line-height: 1.2;
+  }
+
+  .tarjeta-body {
+    font-size: 1rem;
+    line-height: 1.6;
+    margin-bottom: 2rem;
+  }
+
+  .tarjeta-sources {
+    border-top: 1px solid #eaeaea;
+    padding-top: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .tarjeta-sources h3 {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #555;
+    margin-bottom: 0.5rem;
+  }
+
+  .tarjeta-sources ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .tarjeta-sources li {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem;
+    margin-bottom: 0.5rem;
+  }
+
+  /* Anulamos colores azules/morados por defecto */
+  .tarjeta-sources a {
+    color: #000;
+    text-decoration: none;
+    border-bottom: 1px solid #d32f2f;
+  }
+  .tarjeta-sources a:hover {
+    color: #d32f2f;
+  }
+
+  .tarjeta-footer {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .btn-update {
+    background: #000;
+    color: #fff;
+    border: none;
+    padding: 0.8rem 1.5rem;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.85rem;
+    font-weight: bold;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+
+  .btn-update:hover {
+    background: #d32f2f;
+  }
+</style>

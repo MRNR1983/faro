@@ -1,0 +1,65 @@
+---
+import { getRelativeLocaleUrl } from 'astro:i18n';
+import { languages, type Lang } from '../i18n/ui';
+
+const currentLang = (Astro.currentLocale ?? 'es') as Lang;
+
+// Limpiamos la URL actual para quitarle el prefijo del idioma (ej: /es/nota/1 -> /nota/1)
+// Así, al cambiar de idioma, te mantienes en la misma página.
+const cleanPath = Astro.url.pathname.replace(/^\/(es|en|pt)/, '') || '/';
+---
+
+<nav class="lang-switcher" aria-label="Selector de idioma">
+  {Object.entries(languages).map(([code, label], index) => (
+    <Fragment>
+      <a
+        href={getRelativeLocaleUrl(code, cleanPath)}
+        class:list={[{ active: code === currentLang }]}
+        hreflang={code}
+        title={`Cambiar a ${label}`}
+      >
+        {code.toUpperCase()}
+      </a>
+      {index < Object.keys(languages).length - 1 && <span class="divider">|</span>}
+    </Fragment>
+  ))}
+</nav>
+
+<style>
+  .lang-switcher {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 0.85rem;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+  }
+
+  .lang-switcher a {
+    color: #000000;
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+
+  /* Anulamos el morado/azul por defecto */
+  .lang-switcher a:visited {
+    color: #000000;
+  }
+
+  .lang-switcher a:hover {
+    color: #d32f2f;
+  }
+
+  .lang-switcher a.active {
+    color: #d32f2f;
+    font-weight: 700;
+    pointer-events: none; /* No se puede clickear el idioma en el que ya estás */
+  }
+
+  .divider {
+    color: #000000;
+    opacity: 0.3;
+    font-size: 0.75rem;
+  }
+</style>
