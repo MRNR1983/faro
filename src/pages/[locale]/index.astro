@@ -107,7 +107,8 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
 
     const porId = new Map();
     ctx.notas.forEach(n => porId.set(n.id, { ...n, soloLocal: false }));
-    locales().forEach(n => { if (!porId.has(n.id)) porId.set(n.id, { ...n, soloLocal: true }); });
+    const urlsServidor = new Set(ctx.notas.map(n => n.url));
+    locales().forEach(n => { if (!porId.has(n.id) && !urlsServidor.has(n.url)) porId.set(n.id, { ...n, soloLocal: true }); });
     const todas = [...porId.values()].sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
 
     $('contador').textContent = `${dict['home.archive']} [${todas.length}]`;

@@ -91,9 +91,11 @@ export async function obtenerNota(id: string): Promise<NotaFaro | null> {
 export async function guardarNota(nota: Record<string, unknown>): Promise<string | null> {
   const sb = supabaseServer();
   if (!sb) return 'supabase_no_configurado';
-  const { error } = await sb.from('notas').upsert([nota]);
+  const { idioma, ...resto } = nota as any;
+  const fila = idioma ? { ...resto, language: idioma } : resto;
+  const { error } = await sb.from('notas').upsert([fila]);
   if (!error) return null;
-  const { ideas, resumen, url, fecha, id, tema_principal } = nota as any;
+  const { ideas, resumen, url, fecha, id, tema_principal } = fila;
   const minimo = await sb.from('notas').upsert([{ id, url, fecha, resumen, tema_principal, ideas }]);
   return minimo.error ? `${error.message} | ${minimo.error.message}` : null;
 }
