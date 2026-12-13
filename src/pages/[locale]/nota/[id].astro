@@ -136,6 +136,8 @@ const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang
     const slug = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
     const fechaTxt = (iso: string | Date) => { const d = new Date(iso); return isNaN(+d) ? '' : d.toLocaleString(dateLoc, { dateStyle: 'medium', timeStyle: 'short' }); };
     const tipoTxt = (u: string) => { const f = clasificarFuente(u); return `${dict['src.' + f.tipo] ?? f.tipo} · ${f.pais === 'sin_dato' ? dict['src.sin_dato'] : f.pais}`; };
+    const palabras = (s: string) => new Set(String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^a-z0-9]+/).filter(w => w.length > 3));
+    const parecido = (a: string, b: string) => { const x = palabras(a), y = palabras(b); let c = 0; x.forEach(w => { if (y.has(w)) c++; }); return x.size + y.size ? (2 * c) / (x.size + y.size) : 0; };
     const ahora = () => document.querySelectorAll('.t-ahora').forEach(e => { e.textContent = fechaTxt(new Date()); });
     ahora();
     setInterval(ahora, 30000);
@@ -215,7 +217,7 @@ const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang
       }
       const citasDichas: any[] = Array.isArray(analisis.citas) ? analisis.citas : [];
       $('citas').innerHTML = citasDichas.map((c: any) => {
-        const en = (c.confirmada_en ?? []).filter(dominioDe);
+        const en = [...new Map((c.confirmada_en ?? []).filter(dominioDe).map((u: string) => [dominioDe(u), u])).values()] as string[];
         const estado = en.length ? `${esc(dict['quotes.found'].replace('{n}', String(en.length)))}: ${en.map((u: string) => `<a class="enlace-real" href="${esc(u)}" target="_blank" rel="noopener">${esc(dominioDe(u))}</a>`).join(' ')}` : esc(dict['quotes.only']);
         return `<li><a class="quien" href="${base}/entidad/${slug(c.quien)}">${esc(c.quien)}</a><q>${esc(c.cita)}</q><span class="mono">${esc(fechaTxt(nota.fecha))} · ${estado}</span></li>`;
       }).join('') || `<li class="vacio">${esc(dict['quotes.none'])}</li>`;
@@ -230,11 +232,17 @@ const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang
         const copiaV = v.copia ? ` <a class="enlace-real mono" href="${esc(v.copia)}" target="_blank" rel="noopener">${esc(dict['tl.copy'])}</a>` : '';
         const cambioTexto = v.cambio ? `<div class="cambio"><b>${esc(dict['tl.textChanged'].replace('{p}', String(Math.round(v.cambio.similitud * 100))))}</b>${(v.cambio.agregadas ?? []).map((o: string) => `<p class="mas">${esc(dict['tl.textAdded'])}: ${esc(o)}</p>`).join('')}${(v.cambio.quitadas ?? []).map((o: string) => `<p class="menos">${esc(dict['tl.textRemoved'])}: ${esc(o)}</p>`).join('')}</div>` : '';
         if (k === 0) return `<li><time>${esc(fechaTxt(v.fecha))}</time><b>${esc(dict['tl.first'])}</b><span class="mono">${esc(String(v.huella).slice(0, 12))}</span>${copiaV}</li>`;
-        const antes = new Map(versiones[k - 1].ideas.map((i: any) => [i.enunciado, i.estado_evidencia]));
-        const ahoraV = new Map(v.ideas.map((i: any) => [i.enunciado, i.estado_evidencia]));
+        const previas: any[] = [...versiones[k - 1].ideas];
         const cambios: string[] = [];
-        ahoraV.forEach((e, en) => { if (!antes.has(en)) cambios.push(`${dict['tl.added']}: ${en}`); else if (antes.get(en) !== e) cambios.push(`${dict['tl.changed']}: ${en}`); });
-        antes.forEach((_, en) => { if (!ahoraV.has(en)) cambios.push(`${dict['tl.removed']}: ${en}`); });
+        for (const i of v.ideas) {
+          let mejor = -1, puntaje = 0;
+          previas.forEach((p, x) => { const s = parecido(p.enunciado, i.enunciado); if (s > puntaje) { puntaje = s; mejor = x; } });
+          if (mejor >= 0 && puntaje >= 0.5) {
+            const p = previas.splice(mejor, 1)[0];
+            if (p.estado_evidencia !== i.estado_evidencia) cambios.push(`${dict['tl.changed']}: ${i.enunciado}`);
+          } else cambios.push(`${dict['tl.added']}: ${i.enunciado}`);
+        }
+        previas.forEach(p => cambios.push(`${dict['tl.removed']}: ${p.enunciado}`));
         return `<li><time>${esc(fechaTxt(v.fecha))}</time><b>v${k + 1}</b><span class="mono">${esc(String(v.huella).slice(0, 12))}</span>${copiaV}${cambioTexto}${cambios.length ? `<ul>${cambios.slice(0, 8).map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : `<p class="vacio">${esc(dict['tl.same'])}</p>`}</li>`;
       });
       $('linea').innerHTML = pasos.reverse().join('') || `<li class="vacio">${esc(dict['hash.none'])}</li>`;
