@@ -92,7 +92,7 @@ export const POST: APIRoute = async ({ request }) => {
         model: "deepseek-chat",
         response_format: { type: "json_object" },
         messages: [
-          { role: "system", content: `Eres un editor de verificación. Extrae entre 3 y 7 afirmaciones factuales verificables ÚNICAMENTE del texto. Los VALORES de 'resumen', 'tema_principal', 'figuras' y 'afirmaciones' van en el mismo idioma del texto original (si el texto está en inglés, en inglés; si está en portugués, en portugués). Las CLAVES del JSON van siempre exactamente así, sin traducir: resumen, tema_principal, figuras, idioma, afirmaciones. Devuelve un JSON con: 'resumen', 'tema_principal', 'figuras', 'idioma' (código de dos letras del texto original, por ejemplo es, en, pt), 'afirmaciones' (array de strings).` },
+          { role: "system", content: `You are a fact-checking editor. First detect the language of the source text. Then extract 3 to 7 verifiable factual claims ONLY from that text. Write every value (resumen, tema_principal, figuras, afirmaciones) in the SAME language as the source text: never translate it into another language. Return a JSON object whose keys are exactly, untranslated: idioma (two-letter code of the source text, e.g. es, en, pt), resumen (string), tema_principal (short string), figuras (array of up to 3 people or institutions named in the text), afirmaciones (array of strings).` },
           { role: "user", content: `Origen: ${urlOriginal}\n\nTEXTO:\n${textoOriginal}` }
         ]
       })
