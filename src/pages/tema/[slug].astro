@@ -1,8 +1,8 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { loadTemas, loadTodasLasNotas, fechaHumana } from '../../lib/data';
-export function getStaticPaths() { return loadTemas().map(t => ({ params: { slug: t.slug }, props: { tema: t } })); }
-const { tema } = Astro.props; 
+const tema = loadTemas().find(t => t.slug === Astro.params.slug);
+if (!tema) return new Response(null, { status: 404 });
 
 const notas = loadTodasLasNotas().filter(n => {
   if (!n.ideas || !Array.isArray(n.ideas)) return false;
