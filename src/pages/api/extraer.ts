@@ -2,6 +2,40 @@ import type { APIRoute } from 'astro';
 
 export const prerender = false;
 
+const MINIMO = 400;
+const normal = (u: string) => u.replace(/^https?:\/\/(www\.)?/, '').replace(/[?#].*$/, '').replace(/\/amp\//, '/').replace(/\/$/, '');
+
+async function textoDeLaNota(url: string): Promise<string> {
+  const key = import.meta.env.TAVILY_API_KEY;
+  try {
+    const r = await fetch('https://api.tavily.com/extract', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+      body: JSON.stringify({ api_key: key, urls: [url], extract_depth: 'advanced' })
+    });
+    const d = await r.json();
+    const t = d.results?.[0]?.raw_content ?? '';
+    if (t.length >= MINIMO) return t.slice(0, 20000);
+  } catch (e) { console.error('[faro] Tavily extract:', e); }
+  try {
+    const r = await fetch('https://api.tavily.com/search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ api_key: key, query: url, search_depth: 'advanced', include_raw_content: true, max_results: 10 })
+    });
+    const d = await r.json();
+    const exacta = d.results?.find((x: any) => normal(x.url) === normal(url));
+    if (exacta?.raw_content?.length >= MINIMO) return exacta.raw_content.slice(0, 20000);
+  } catch (e) { console.error('[faro] Tavily search:', e); }
+  try {
+    const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh) FaroBot' } });
+    const html = await r.text();
+    const t = html.replace(/<(script|style|noscript)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+    if (t.length >= MINIMO) return t.slice(0, 20000);
+  } catch (e) { console.error('[faro] Lectura directa:', e); }
+  return '';
+}
+
 export const POST: APIRoute = async ({ request }) => {
   try {
     const body = await request.json();
@@ -22,15 +56,10 @@ export const POST: APIRoute = async ({ request }) => {
             }
         } catch(e) { console.log("Error Wayback", e); }
 
-        // 2. Extraer texto con Tavily
-        const tavilyRes = await fetch('https://api.tavily.com/search', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ api_key: import.meta.env.TAVILY_API_KEY, query: `Verificar noticia: ${body.url}`, search_depth: "advanced", include_raw_content: true })
-        });
-        const tavilyData = await tavilyRes.json();
-        const notaOriginal = tavilyData.results?.find((r: any) => r.url.includes(new URL(body.url).hostname));
-        textoOriginal = notaOriginal && notaOriginal.raw_content ? notaOriginal.raw_content : "No se pudo extraer el texto original.";
+        textoOriginal = await textoDeLaNota(body.url);
+        if (!textoOriginal) {
+            return new Response(JSON.stringify({ error: 'No se pudo leer el texto de esta URL. Prueba pegando el texto en la pestaña TEXTO.' }), { status: 422 });
+        }
     } else if (body.text) {
         textoOriginal = body.text;
         urlOriginal = 'Extracto de texto';
