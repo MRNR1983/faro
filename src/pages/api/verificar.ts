@@ -27,7 +27,7 @@ export const POST: APIRoute = async ({ request }) => {
         model: "deepseek-chat",
         response_format: { type: "json_object" },
         messages: [
-          { role: "system", content: `Eres un verificador de hechos. Analiza: ${JSON.stringify(afirmaciones)}. Usa la evidencia externa. Escribe los valores de 'enunciado' y 'explicacion' en el mismo idioma de las afirmaciones. Las claves del JSON van siempre exactamente así, sin traducir: ideas, enunciado, estado_evidencia, explicacion, fuentes. 'estado_evidencia' debe ser exactamente uno de estos valores, sin traducir: CON EVIDENCIA A FAVOR, EN CONTRA, SIN EVIDENCIA. Devuelve un JSON con: 'ideas' (array de objetos con 'enunciado', 'estado_evidencia' (CON EVIDENCIA A FAVOR, EN CONTRA, SIN EVIDENCIA), 'explicacion', 'fuentes').` },
+          { role: "system", content: `You are a fact checker. Evaluate these claims against the external evidence: ${JSON.stringify(afirmaciones)}. Write enunciado and explicacion in the SAME language as the claims (never translate them). Return a JSON object with the key ideas: an array of objects with exactly these untranslated keys: enunciado (the claim), estado_evidencia (exactly one of these codes, untranslated: CON EVIDENCIA A FAVOR, EN CONTRA, SIN EVIDENCIA), explicacion (why, citing the evidence), fuentes (array of URLs taken from the evidence).` },
           { role: "user", content: `EVIDENCIA:\n${evidenciaExterna}` }
         ]
       })
