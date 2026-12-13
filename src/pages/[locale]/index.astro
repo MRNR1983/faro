@@ -169,7 +169,8 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
       botonImagen.disabled = true;
       estado.textContent = botonImagen.dataset.reading ?? '';
       try {
-        const { createWorker } = await import('tesseract.js');
+        const ocr = 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.esm.min.js';
+        const { createWorker } = await import(/* @vite-ignore */ ocr);
         const worker = await createWorker(['spa', 'eng', 'por']);
         const { data } = await worker.recognize(f);
         await worker.terminate();

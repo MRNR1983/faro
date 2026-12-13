@@ -17,11 +17,18 @@ export type Entidad = { nombre: string; tipo: TipoEntidad };
 export type MarcaLenguaje = { cita: string; razon: string };
 export type Faltante = { dato: string; fuente: string };
 
+export type Nivel = 'bajo' | 'medio' | 'alto';
+export type Cita = { quien: string; cita: string; confirmada_en: string[] };
+export type CambioTexto = { similitud: number; agregadas: string[]; quitadas: string[] };
+export type Memoria = { texto_huella?: string; copia?: { url: string; fecha: string }; palabras?: number };
+
 export type Analisis = {
   entidades?: Entidad[];
-  lenguaje?: { nivel: 'bajo' | 'medio' | 'alto'; marcas: MarcaLenguaje[] };
+  lenguaje?: { nivel: Nivel; marcas: MarcaLenguaje[]; titular?: { texto: string; nivel: Nivel } };
   faltante?: Faltante[];
   eco?: Eco;
+  citas?: Cita[];
+  memoria?: Memoria;
 };
 
 export type Version = {
@@ -29,6 +36,10 @@ export type Version = {
   huella: string;
   resumen: string;
   ideas: { enunciado: string; estado_evidencia: string; fuentes: string[] }[];
+  texto_huella?: string;
+  copia?: string;
+  texto?: string;
+  cambio?: CambioTexto;
 };
 
 export type NotaFaro = {
@@ -108,7 +119,7 @@ export function normalizar(raw: any, origen: NotaFaro['origen']): NotaFaro {
     monopolio: Boolean(raw.monopolio),
     idioma: raw.idioma ?? raw.language ?? undefined,
     analisis,
-    versiones: Array.isArray(raw.versiones) ? raw.versiones : [],
+    versiones: Array.isArray(raw.versiones) ? raw.versiones.map(({ texto: _t, ...v }: any) => v) : [],
     origen,
   };
 }
@@ -134,6 +145,14 @@ export async function obtenerNota(id: string): Promise<NotaFaro | null> {
   }
   const archivo = loadNota(id);
   return archivo ? normalizar(archivo, 'archivo') : null;
+}
+
+export async function obtenerVersionesCompletas(id: string): Promise<Version[]> {
+  const sb = supabaseServer();
+  if (!sb) return [];
+  const { data, error } = await sb.from('notas').select('versiones').eq('id', id).maybeSingle();
+  if (error) console.error('[faro] Supabase versiones:', error.message);
+  return Array.isArray(data?.versiones) ? data.versiones : [];
 }
 
 export async function guardarNota(nota: Record<string, unknown>): Promise<string | null> {

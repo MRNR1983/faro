@@ -1,0 +1,283 @@
+import { pedirJSON } from './ia';
+import { huella, sha256 } from './huella';
+import { calcularEco } from './fuentes';
+import { obtenerNotas, guardarNota, supabaseServer, normalizarEntidades, obtenerVersionesCompletas, type Version, type Analisis, type NotaFaro, type Cita, type CambioTexto } from './notas';
+
+const MINIMO = 400;
+const normalUrl = (u: string) => u.replace(/^https?:\/\/(www\.)?/, '').replace(/[?#].*$/, '').replace(/\/amp\//, '/').replace(/\/$/, '');
+
+export const plano = (s: string) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+async function textoDeLaNota(url: string): Promise<string> {
+  const key = import.meta.env.TAVILY_API_KEY;
+  try {
+    const r = await fetch('https://api.tavily.com/extract', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+      body: JSON.stringify({ api_key: key, urls: [url], extract_depth: 'advanced' })
+    });
+    const d = await r.json();
+    const t = d.results?.[0]?.raw_content ?? '';
+    if (t.length >= MINIMO) return t.slice(0, 20000);
+  } catch (e) { console.error('[faro] Tavily extract:', e); }
+  try {
+    const r = await fetch('https://api.tavily.com/search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ api_key: key, query: url, search_depth: 'advanced', include_raw_content: true, max_results: 10 })
+    });
+    const d = await r.json();
+    const exacta = d.results?.find((x: any) => normalUrl(x.url) === normalUrl(url));
+    if (exacta?.raw_content?.length >= MINIMO) return exacta.raw_content.slice(0, 20000);
+  } catch (e) { console.error('[faro] Tavily search:', e); }
+  try {
+    const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh) FaroBot' } });
+    const html = await r.text();
+    const t = html.replace(/<(script|style|noscript)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+    if (t.length >= MINIMO) return t.slice(0, 20000);
+  } catch (e) { console.error('[faro] Lectura directa:', e); }
+  return '';
+}
+
+async function copiaArchivada(url: string): Promise<{ url: string; fecha: string } | null> {
+  try {
+    const r = await fetch(`https://web.archive.org/save/${url}`, { signal: AbortSignal.timeout(20000), redirect: 'manual' });
+    const lugar = r.headers.get('content-location') || r.headers.get('location') || '';
+    const m = lugar.match(/\/web\/(\d{14})\//);
+    if (m) return { url: `https://web.archive.org/web/${m[1]}/${url}`, fecha: new Date().toISOString() };
+  } catch (e) { console.error('[faro] Wayback save:', (e as Error).message); }
+  try {
+    const r = await fetch(`https://archive.org/wayback/available?url=${encodeURIComponent(url)}`, { signal: AbortSignal.timeout(8000) });
+    const d = await r.json();
+    const c = d.archived_snapshots?.closest;
+    if (c?.url) {
+      const ts = String(c.timestamp ?? '');
+      const fecha = ts.length === 14 ? `${ts.slice(0, 4)}-${ts.slice(4, 6)}-${ts.slice(6, 8)}T${ts.slice(8, 10)}:${ts.slice(10, 12)}:${ts.slice(12, 14)}Z` : new Date().toISOString();
+      return { url: String(c.url).replace(/^http:/, 'https:'), fecha };
+    }
+  } catch (e) { console.error('[faro] Wayback available:', (e as Error).message); }
+  return null;
+}
+
+export class ErrorFaro extends Error { constructor(msg: string, public status = 500) { super(msg); } }
+
+export async function extraerNota(entrada: { url?: string; text?: string }) {
+  let textoOriginal = '';
+  let urlOriginal = '';
+  let copia: Promise<{ url: string; fecha: string } | null> = Promise.resolve(null);
+  let factCheck = null;
+
+  if (entrada.url) {
+    urlOriginal = entrada.url;
+    copia = copiaArchivada(entrada.url);
+    textoOriginal = await textoDeLaNota(entrada.url);
+    if (!textoOriginal) throw new ErrorFaro('No se pudo leer el texto de esta URL. Prueba pegando el texto en la pestaña TEXTO.', 422);
+  } else if (entrada.text) {
+    textoOriginal = String(entrada.text).slice(0, 20000);
+    urlOriginal = 'Extracto de texto';
+  } else {
+    throw new ErrorFaro('Falta URL o Texto', 400);
+  }
+
+  if (import.meta.env.GOOGLE_FACT_CHECK_API_KEY && textoOriginal.length > 20) {
+    try {
+      const fcRes = await fetch(`https://factchecktools.googleapis.com/v1alpha1/claims:search?query=${encodeURIComponent(textoOriginal.substring(0, 100))}&key=${import.meta.env.GOOGLE_FACT_CHECK_API_KEY}`);
+      const fcData = await fcRes.json();
+      const claim = fcData.claims?.[0];
+      if (claim) factCheck = { publisher: claim.claimReview[0].publisher.name, rating: claim.claimReview[0].textualRating, url: claim.claimReview[0].url };
+    } catch (e) { console.error('[faro] FactCheck:', e); }
+  }
+
+  const resultado = await pedirJSON([
+    { role: 'system', content: `You are a fact-checking editor. First detect the language of the source text. Then extract 3 to 7 verifiable factual claims ONLY from that text. Write every value in the SAME language as the source text: never translate it. Return a JSON object whose keys are exactly, untranslated:
+idioma: two-letter code of the source text (es, en, pt...).
+titular: the headline of the article copied word for word from the text, or an empty string if there is none.
+titular_nivel: exactly one of bajo, medio, alto: how much the headline exaggerates, uses clickbait or promises more than the text delivers.
+resumen: neutral summary, 2 to 4 sentences.
+tema_principal: short topic title.
+figuras: array of up to 6 objects {nombre, tipo} for people, institutions and experts named in the text; tipo is exactly one of: persona, institucion, experto (experto = analyst, academic or specialist quoted for their expertise).
+afirmaciones: array of strings.
+citas: array of up to 6 objects {quien, cita}: direct quotes that the text attributes to a named person or institution. cita MUST be copied word for word from the text (max 40 words); quien is the full name as written in the text. If there are no direct quotes, return an empty array.
+lenguaje: {nivel, marcas}. nivel is exactly one of: bajo, medio, alto, measuring emotionally loaded words, clickbait, insinuations and generalizations. marcas is an array of up to 6 objects {cita, razon}: cita MUST be copied word for word from the text (max 12 words); razon explains in one short sentence why it is loaded. If the text is neutral, nivel is bajo and marcas is empty.` },
+    { role: 'user', content: `Origen: ${urlOriginal}\n\nTEXTO:\n${textoOriginal}` }
+  ]);
+
+  resultado.resumen = resultado.resumen ?? resultado.resumo ?? resultado.summary ?? '';
+  resultado.tema_principal = resultado.tema_principal ?? resultado.tema ?? resultado.main_topic ?? '';
+  const entidades = normalizarEntidades(resultado.figuras ?? resultado.entidades ?? []);
+  resultado.entidades = entidades;
+  resultado.figuras = entidades.map(e => e.nombre);
+  if (!Array.isArray(resultado.afirmaciones)) {
+    const lista = Object.values(resultado).find((v: any) => Array.isArray(v) && v.length > 0 && v.every((x: any) => typeof x === 'string'));
+    resultado.afirmaciones = Array.isArray(lista) ? lista : [];
+  }
+  const base = plano(textoOriginal);
+  const esta = (s: string) => { const p = plano(s); return p.length > 0 && base.includes(p); };
+  const lg = resultado.lenguaje ?? {};
+  const marcas = (Array.isArray(lg.marcas) ? lg.marcas : []).map((m: any) => ({ cita: String(m?.cita ?? '').trim(), razon: String(m?.razon ?? '').trim() })).filter((m: any) => m.cita && esta(m.cita));
+  const nivel = ['bajo', 'medio', 'alto'].includes(lg.nivel) ? lg.nivel : 'bajo';
+  const titularTexto = String(resultado.titular ?? '').trim();
+  const titular = titularTexto && esta(titularTexto) ? { texto: titularTexto, nivel: ['bajo', 'medio', 'alto'].includes(resultado.titular_nivel) ? resultado.titular_nivel : 'bajo' } : undefined;
+  resultado.lenguaje = { nivel: marcas.length === 0 && nivel !== 'bajo' ? 'bajo' : nivel, marcas, ...(titular ? { titular } : {}) };
+  delete resultado.titular;
+  delete resultado.titular_nivel;
+
+  resultado.citas = (Array.isArray(resultado.citas) ? resultado.citas : [])
+    .map((c: any) => ({ quien: String(c?.quien ?? c?.who ?? '').trim(), cita: String(c?.cita ?? c?.quote ?? '').trim().replace(/^["“«]|["”»]$/g, '') }))
+    .filter((c: any) => c.quien && c.cita.split(/\s+/).length >= 4 && esta(c.cita))
+    .slice(0, 6);
+
+  resultado.texto_original = textoOriginal;
+  resultado.texto_huella = await sha256(base);
+  const c = await copia;
+  resultado.copia = c;
+  resultado.wayback_url = c?.url ?? null;
+  resultado.fact_check = factCheck;
+  return resultado;
+}
+
+const shingles = (s: string, n = 5) => {
+  const w = plano(s).split(' ');
+  const out = new Set<string>();
+  for (let i = 0; i + n <= w.length; i++) out.add(w.slice(i, i + n).join(' '));
+  return out;
+};
+
+const oraciones = (s: string) => String(s).split(/(?<=[.!?])\s+/).map(x => x.trim()).filter(x => x.split(/\s+/).length >= 6);
+
+export function compararTextos(antes: string, ahora: string): CambioTexto {
+  const a = shingles(antes), b = shingles(ahora);
+  let comunes = 0;
+  for (const x of a) if (b.has(x)) comunes++;
+  const similitud = a.size + b.size === 0 ? 1 : (2 * comunes) / (a.size + b.size);
+  const pa = new Set(oraciones(antes).map(plano)), pb = new Set(oraciones(ahora).map(plano));
+  const corto = (x: string) => x.length > 220 ? x.slice(0, 217) + '...' : x;
+  return {
+    similitud: Math.round(similitud * 100) / 100,
+    agregadas: oraciones(ahora).filter(o => !pa.has(plano(o))).slice(0, 5).map(corto),
+    quitadas: oraciones(antes).filter(o => !pb.has(plano(o))).slice(0, 5).map(corto),
+  };
+}
+
+function verificarCitas(citas: { quien: string; cita: string }[], evidencia: { url: string; contenido: string }[], urlNota: string): Cita[] {
+  const fuentes = evidencia.filter(e => normalUrl(e.url) !== normalUrl(urlNota)).map(e => ({ url: e.url, t: plano(e.contenido) }));
+  return citas.map(c => {
+    const p = plano(c.cita).split(' ');
+    const trozos: string[] = [];
+    for (let i = 0; i + 6 <= p.length; i += 3) trozos.push(p.slice(i, i + 6).join(' '));
+    if (!trozos.length) trozos.push(p.join(' '));
+    const en = fuentes.filter(f => trozos.some(t => f.t.includes(t))).map(f => f.url);
+    return { quien: c.quien, cita: c.cita, confirmada_en: [...new Set(en)] };
+  });
+}
+
+async function versionesPrevias(n?: NotaFaro): Promise<Version[]> {
+  if (!n) return [];
+  const completas = await obtenerVersionesCompletas(n.id);
+  if (completas.length) return completas;
+  if (n.versiones.length) return n.versiones;
+  const ideas = n.ideas.map(i => ({ enunciado: i.enunciado ?? '', estado_evidencia: i.estado_evidencia ?? 'SIN EVIDENCIA', fuentes: i.fuentes ?? [] }));
+  return [{ fecha: n.fecha, huella: await huella({ url: n.url, fecha: n.fecha, resumen: n.resumen, ideas }), resumen: n.resumen, ideas }];
+}
+
+export type EntradaVerificar = {
+  url: string; afirmaciones: string[]; resumen?: string; tema_principal?: string; figuras?: unknown; entidades?: unknown;
+  idioma?: string; lenguaje?: any; citas?: { quien: string; cita: string }[]; texto_original?: string; texto_huella?: string;
+  copia?: { url: string; fecha: string } | null;
+};
+
+export async function verificarNota(e: EntradaVerificar) {
+  const { url, afirmaciones, resumen, tema_principal, figuras, entidades, idioma, lenguaje } = e;
+  if (!url || !Array.isArray(afirmaciones) || afirmaciones.length === 0) throw new ErrorFaro('Faltan datos', 400);
+
+  const tavilyRes = await fetch('https://api.tavily.com/search', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ api_key: import.meta.env.TAVILY_API_KEY, query: `Verificar hechos: ${afirmaciones.join(' ')}`.slice(0, 380), search_depth: 'advanced', max_results: 10 })
+  });
+  const tavilyData = await tavilyRes.json();
+  const evidencia: { url: string; titulo: string; contenido: string }[] = (tavilyData.results ?? []).map((r: any) => ({ url: r.url, titulo: r.title ?? '', contenido: r.content ?? '' }));
+  const evidenciaTexto = evidencia.map(x => `[${x.titulo}](${x.url}): ${x.contenido}`).join('\n\n') || 'Sin evidencia externa.';
+  const urlsEvidencia = new Set(evidencia.map(x => x.url));
+
+  const crudo = await pedirJSON([
+    { role: 'system', content: `You are a fact checker. Evaluate these claims against the external evidence: ${JSON.stringify(afirmaciones)}. Write every text value in the SAME language as the claims (never translate them). Return a JSON object with exactly these untranslated keys:
+ideas: array of objects {enunciado, estado_evidencia, explicacion, fuentes}. estado_evidencia is exactly one of these codes, untranslated: CON EVIDENCIA A FAVOR, EN CONTRA, SIN EVIDENCIA. fuentes is an array of URLs taken only from the evidence.
+contexto_faltante: array of up to 5 objects {dato, fuente}: relevant context that the claims or the summary leave out, taken ONLY from the evidence; fuente MUST be one of the evidence URLs. If there is none, return an empty array.` },
+    { role: 'user', content: `RESUMEN DE LA NOTA:\n${resumen ?? ''}\n\nEVIDENCIA:\n${evidenciaTexto}` }
+  ]);
+
+  const lista = Array.isArray(crudo.ideas) ? crudo.ideas : (Object.values(crudo).find((v: any) => Array.isArray(v)) as any[] ?? []);
+  const estados = ['CON EVIDENCIA A FAVOR', 'EN CONTRA', 'SIN EVIDENCIA'];
+  const ideasEvaluadas = lista.map((i: any) => {
+    const estado = String(i.estado_evidencia ?? i.estado ?? '').toUpperCase();
+    return {
+      enunciado: String(i.enunciado ?? i.afirmacion ?? i.claim ?? ''),
+      estado_evidencia: estados.find(x => estado.includes(x.replace('CON EVIDENCIA ', ''))) ?? 'SIN EVIDENCIA',
+      explicacion: String(i.explicacion ?? i.explicação ?? i.explanation ?? ''),
+      fuentes: (Array.isArray(i.fuentes) ? i.fuentes : (i.fontes ?? i.sources ?? [])).map(String).filter((u: string) => /^https?:\/\//.test(u)),
+    };
+  }).filter((i: any) => i.enunciado);
+  if (ideasEvaluadas.length === 0) throw new ErrorFaro('La IA no devolvió afirmaciones evaluadas.');
+
+  const faltante = (Array.isArray(crudo.contexto_faltante) ? crudo.contexto_faltante : [])
+    .map((f: any) => ({ dato: String(f?.dato ?? '').trim(), fuente: String(f?.fuente ?? '').trim() }))
+    .filter((f: any) => f.dato && urlsEvidencia.has(f.fuente))
+    .slice(0, 5);
+
+  const citadas = [...new Set(ideasEvaluadas.flatMap((i: any) => i.fuentes))] as string[];
+  const eco = calcularEco(evidencia, url, citadas);
+  const citas = verificarCitas(Array.isArray(e.citas) ? e.citas : [], evidencia, url);
+
+  const previas = await obtenerNotas();
+  const esMonopolio = Boolean(tema_principal) && previas.some(n => n.tema_principal === tema_principal && n.url !== url);
+  const existente = url !== 'texto' ? previas.find(n => n.url === url) : undefined;
+
+  const texto = String(e.texto_original ?? '');
+  const previasVersiones = await versionesPrevias(existente);
+  const anterior = [...previasVersiones].reverse().find(v => v.texto)?.texto ?? null;
+  const cambio = anterior && texto ? compararTextos(anterior, texto) : undefined;
+
+  const fecha = new Date().toISOString();
+  const version: Version = {
+    fecha,
+    huella: await huella({ url, fecha, resumen: resumen ?? '', ideas: ideasEvaluadas }),
+    resumen: resumen ?? '',
+    ideas: ideasEvaluadas.map((i: any) => ({ enunciado: i.enunciado, estado_evidencia: i.estado_evidencia, fuentes: i.fuentes })),
+    ...(e.texto_huella ? { texto_huella: e.texto_huella } : {}),
+    ...(e.copia?.url ? { copia: e.copia.url } : {}),
+    ...(texto ? { texto } : {}),
+    ...(cambio && cambio.similitud < 0.9 ? { cambio } : {}),
+  };
+  const analisis: Analisis = {
+    entidades: normalizarEntidades(entidades ?? figuras ?? []),
+    lenguaje: lenguaje && typeof lenguaje === 'object' ? lenguaje : { nivel: 'bajo', marcas: [] },
+    faltante,
+    eco,
+    citas,
+    memoria: {
+      ...(e.texto_huella ? { texto_huella: e.texto_huella } : {}),
+      ...(e.copia ? { copia: e.copia } : {}),
+      ...(texto ? { palabras: texto.split(/\s+/).length } : {}),
+    },
+  };
+
+  const sello = Date.now();
+  const notaFinal = {
+    id: existente?.id ?? (supabaseServer() ? 'n-' : 'local-') + sello,
+    url, fecha, resumen, tema_principal,
+    figuras: analisis.entidades?.map(x => x.nombre) ?? [],
+    idioma,
+    ideas: ideasEvaluadas,
+    monopolio: esMonopolio,
+    analisis,
+    versiones: [...previasVersiones, version],
+  };
+
+  const errorGuardado = await guardarNota(notaFinal);
+  if (errorGuardado) console.error('[faro] Guardado:', errorGuardado);
+  const guardado = !errorGuardado;
+  if (!guardado && !existente) notaFinal.id = 'local-' + sello;
+  notaFinal.versiones = notaFinal.versiones.map(({ texto: _t, ...v }) => v);
+  return { guardado, data: notaFinal };
+}

@@ -1,0 +1,30 @@
+import type { APIRoute } from 'astro';
+import { extraerNota, verificarNota } from '../../lib/analisis';
+import { obtenerNotas } from '../../lib/notas';
+
+export const prerender = false;
+
+const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
+const DIA = 24 * 60 * 60 * 1000;
+
+export const GET: APIRoute = async ({ request }) => {
+  const secreto = String(import.meta.env.CRON_SECRET ?? '').trim();
+  const permitido = secreto ? request.headers.get('authorization') === `Bearer ${secreto}` : import.meta.env.DEV;
+  if (!permitido) return json({ error: 'No autorizado' }, 401);
+
+  const ultima = (n: Awaited<ReturnType<typeof obtenerNotas>>[number]) => n.versiones.at(-1)?.fecha ?? n.fecha;
+  const candidatas = (await obtenerNotas())
+    .filter(n => n.origen === 'servidor' && /^https?:\/\//.test(n.url) && Date.now() - new Date(ultima(n)).getTime() > DIA)
+    .sort((a, b) => ultima(a).localeCompare(ultima(b)));
+  const nota = candidatas[0];
+  if (!nota) return json({ success: true, revisada: null, pendientes: 0 });
+
+  try {
+    const extraida = await extraerNota({ url: nota.url });
+    const r = await verificarNota({ ...extraida, url: nota.url });
+    const v = r.data.versiones.at(-1);
+    return json({ success: true, revisada: nota.id, guardado: r.guardado, version: r.data.versiones.length, cambio_texto: v?.cambio ?? null, pendientes: candidatas.length - 1 });
+  } catch (error: any) {
+    return json({ error: error.message, nota: nota.id }, 500);
+  }
+};

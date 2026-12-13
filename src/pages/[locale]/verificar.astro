@@ -73,7 +73,7 @@ const ctx = { dict, base: `/${lang}` };
       try {
         const res = await fetch('/api/verificar', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url: url || 'texto', afirmaciones: elegidas, resumen: datos.resumen, tema_principal: datos.tema_principal, figuras: datos.figuras, entidades: datos.entidades, idioma: datos.idioma, lenguaje: datos.lenguaje })
+          body: JSON.stringify({ ...datos, url: url || 'texto', afirmaciones: elegidas })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error);

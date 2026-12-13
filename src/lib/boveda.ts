@@ -22,7 +22,7 @@ export function tituloNota(n: NotaFaro): string {
 
 export function construirBoveda(notas: NotaFaro[], ahora = new Date().toISOString()): Record<string, string> {
   const archivos: Record<string, string> = {};
-  const entidades = new Map<string, { tipo: string; notas: string[] }>();
+  const entidades = new Map<string, { tipo: string; notas: string[]; dichos: string[] }>();
   const fuentes = new Map<string, { notas: Set<string>; favor: number; contra: number; sin: number; repite: Set<string> }>();
   const fuente = (d: string) => { if (!fuentes.has(d)) fuentes.set(d, { notas: new Set(), favor: 0, contra: 0, sin: 0, repite: new Set() }); return fuentes.get(d)!; };
 
@@ -32,8 +32,16 @@ export function construirBoveda(notas: NotaFaro[], ahora = new Date().toISOStrin
     const ents = n.analisis.entidades ?? [];
     for (const e of ents) {
       const clave = nombreArchivo(e.nombre);
-      if (!entidades.has(clave)) entidades.set(clave, { tipo: e.tipo, notas: [] });
+      if (!entidades.has(clave)) entidades.set(clave, { tipo: e.tipo, notas: [], dichos: [] });
       entidades.get(clave)!.notas.push(titulo);
+    }
+    const citas = n.analisis.citas ?? [];
+    for (const c of citas) {
+      const clave = nombreArchivo(c.quien);
+      if (!entidades.has(clave)) entidades.set(clave, { tipo: 'persona', notas: [], dichos: [] });
+      const ent = entidades.get(clave)!;
+      if (!ent.notas.includes(titulo)) ent.notas.push(titulo);
+      ent.dichos.push(`- ${n.fecha} · "${c.cita}" · [[${titulo}]] · ${c.confirmada_en.length ? `confirmada en ${c.confirmada_en.length} fuente(s)` : 'solo en esta nota'}`);
     }
     const origen = dominioDe(n.url);
     if (origen) fuente(origen).notas.add(titulo);
@@ -75,9 +83,15 @@ export function construirBoveda(notas: NotaFaro[], ahora = new Date().toISOStrin
       cuerpo.push('');
     }
     const lg = n.analisis.lenguaje;
-    if (lg) cuerpo.push(`## Lenguaje cargado: ${lg.nivel}`, ...lg.marcas.map(m => `- "${m.cita}": ${m.razon}`), '');
+    if (lg) cuerpo.push(`## Lenguaje cargado: ${lg.nivel}`, ...(lg.titular ? [`- Titular (${lg.titular.nivel}): "${lg.titular.texto}"`] : []), ...lg.marcas.map(m => `- "${m.cita}": ${m.razon}`), '');
+    if (citas.length) cuerpo.push('## Lo que se dijo', ...citas.map(c => `- ${enlace(c.quien)}: "${c.cita}" · ${c.confirmada_en.length ? `confirmada en ${c.confirmada_en.map(dominioDe).map(enlace).join(', ')}` : 'solo en esta nota'}`), '');
+    const mem = n.analisis.memoria;
+    if (mem?.copia || mem?.texto_huella) cuerpo.push('## Memoria', ...(mem.copia ? [`- Copia: ${mem.copia.url} (${mem.copia.fecha})`] : []), ...(mem.texto_huella ? [`- Huella del texto: ${mem.texto_huella}`] : []), '');
     if (n.analisis.faltante?.length) cuerpo.push('## Lo que falta', ...n.analisis.faltante.map(f => `- ${f.dato} (${enlace(dominioDe(f.fuente))})`), '');
-    if (n.versiones.length) cuerpo.push('## Versiones', ...n.versiones.map((v, k) => `- v${k + 1} · ${v.fecha} · ${v.huella}`), '');
+    if (n.versiones.length) cuerpo.push('## Versiones', ...n.versiones.flatMap((v, k) => [
+      `- v${k + 1} · ${v.fecha} · ${v.huella}${v.copia ? ` · ${v.copia}` : ''}`,
+      ...(v.cambio ? [`  - La nota original cambió: ${Math.round(v.cambio.similitud * 100)}% igual`, ...v.cambio.agregadas.map(o => `    - Se agregó: ${o}`), ...v.cambio.quitadas.map(o => `    - Se quitó: ${o}`)] : []),
+    ]), '');
 
     archivos[`Notas/${titulo}.md`] = yaml({
       tipo: 'nota', id: n.id, analizado: n.fecha, sincronizado: ahora, url: n.url, idioma: n.idioma,
@@ -88,7 +102,7 @@ export function construirBoveda(notas: NotaFaro[], ahora = new Date().toISOStrin
 
   for (const [nombre, e] of entidades) {
     archivos[`${CARPETA_TIPO[e.tipo] ?? 'Personas'}/${nombre}.md`] = yaml({ tipo: e.tipo, sincronizado: ahora, notas: e.notas.length, tags: [`faro/${e.tipo}`] })
-      + `# ${nombre}\n\n## Aparece en\n${[...new Set(e.notas)].map(t => `- [[${t}]]`).join('\n')}\n`;
+      + `# ${nombre}\n\n${e.dichos.length ? `## Lo que dijo\n${e.dichos.sort().join('\n')}\n\n` : ''}## Aparece en\n${[...new Set(e.notas)].map(t => `- [[${t}]]`).join('\n')}\n`;
   }
 
   for (const [d, f] of fuentes) {

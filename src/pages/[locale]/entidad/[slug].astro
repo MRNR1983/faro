@@ -5,6 +5,8 @@ import ListaNotas from '../../../components/ListaNotas.astro';
 import { isLang, useTranslations } from '../../../i18n/utils';
 import { obtenerNotas, slugify } from '../../../lib/notas';
 import { loadFiguras } from '../../../lib/data';
+import { dateLocale } from '../../../i18n/ui';
+import { localePath } from '../../../i18n/utils';
 
 export const prerender = false;
 const { locale, slug = '' } = Astro.params;
@@ -17,13 +19,41 @@ const legado = loadFiguras().find(f => f.slug === slug || slugify(f.nombre) === 
 if (!entidad && !legado) return new Response(null, { status: 404 });
 const nombre = entidad?.nombre ?? legado!.nombre;
 const tipo = entidad?.tipo ?? 'persona';
+const coincide = (q: string) => { const a = slugify(q); return a === slug || (a.length >= 4 && (slug.includes(a) || a.includes(slug))); };
+const dichos = todas.flatMap(n => (n.analisis.citas ?? []).filter(c => coincide(c.quien)).map(c => ({ ...c, nota: n })))
+  .sort((a, b) => a.nota.fecha.localeCompare(b.nota.fecha));
+const fecha = (iso: string) => new Date(iso).toLocaleString(dateLocale[locale], { dateStyle: 'medium', timeStyle: 'short' });
+const dominio = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 ---
 <Base title={`Faro // ${nombre}`}>
   <Header back />
   <main style="max-width: 1000px; margin: 0 auto; padding: 3rem 1.5rem;">
     <p style="font-family: var(--fuente-mono); font-size: 0.85rem; color: #666; text-transform: uppercase;">{t(`ent.${tipo}` as any)}</p>
     <h1 style="font-family: var(--fuente-periodico); font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 900; margin: 0 0 2.5rem; text-transform: uppercase;">{nombre}</h1>
+    <h2 class="h">{t('entity.said')} [{dichos.length}]</h2>
+    {dichos.length === 0 ? <p class="vacio">{t('entity.said.none')}</p> : (
+      <ol class="dichos">
+        {dichos.map(d => (
+          <li>
+            <time>{fecha(d.nota.fecha)}</time>
+            <q>{d.cita}</q>
+            <span>
+              <a href={localePath(locale, `/nota/${encodeURIComponent(d.nota.id)}`)}>{d.nota.tema_principal || dominio(d.nota.url)}</a>
+              {' · '}{d.confirmada_en.length ? t('quotes.found', { n: d.confirmada_en.length }) : t('quotes.only')}
+            </span>
+          </li>
+        ))}
+      </ol>
+    )}
     <h2 style="font-family: var(--fuente-mono); font-size: 1rem; text-transform: uppercase; border-bottom: 2px solid #111; padding-bottom: 0.5rem;">{t('entity.notes')} [{notas.length}]</h2>
     <ListaNotas notas={notas} vacio={t('entity.empty')} />
   </main>
+  <style>
+    .h { font-family: var(--fuente-mono); font-size: 1rem; text-transform: uppercase; border-bottom: 2px solid #111; padding-bottom: 0.5rem; }
+    .vacio { color: #777; font-style: italic; margin-bottom: 2.5rem; }
+    .dichos { list-style: none; padding: 0 0 0 1rem; margin: 1rem 0 3rem; border-left: 2px solid #111; display: flex; flex-direction: column; gap: 1.2rem; }
+    .dichos li { display: flex; flex-direction: column; gap: 0.3rem; }
+    .dichos time, .dichos span { font-family: var(--fuente-mono); font-size: 0.8rem; color: #666; }
+    .dichos q { font-size: 1.05rem; line-height: 1.55; }
+  </style>
 </Base>
