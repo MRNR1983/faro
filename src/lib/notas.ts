@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { loadTodasLasNotas, loadNota } from './data';
+import type { Eco } from './fuentes';
 
 export type IdeaNota = {
   enunciado?: string;
@@ -9,6 +10,25 @@ export type IdeaNota = {
   cotejo_resumen?: string;
   fuentes?: string[];
   fuentes_links?: string[];
+};
+
+export type TipoEntidad = 'persona' | 'institucion' | 'experto';
+export type Entidad = { nombre: string; tipo: TipoEntidad };
+export type MarcaLenguaje = { cita: string; razon: string };
+export type Faltante = { dato: string; fuente: string };
+
+export type Analisis = {
+  entidades?: Entidad[];
+  lenguaje?: { nivel: 'bajo' | 'medio' | 'alto'; marcas: MarcaLenguaje[] };
+  faltante?: Faltante[];
+  eco?: Eco;
+};
+
+export type Version = {
+  fecha: string;
+  huella: string;
+  resumen: string;
+  ideas: { enunciado: string; estado_evidencia: string; fuentes: string[] }[];
 };
 
 export type NotaFaro = {
@@ -21,6 +41,8 @@ export type NotaFaro = {
   ideas: IdeaNota[];
   monopolio?: boolean;
   idioma?: string;
+  analisis: Analisis;
+  versiones: Version[];
   origen: 'servidor' | 'archivo';
 };
 
@@ -43,16 +65,40 @@ export function supabaseServer(): SupabaseClient | null {
   return client;
 }
 
-function normalizar(raw: any, origen: NotaFaro['origen']): NotaFaro {
+export function slugify(texto: string): string {
+  return String(texto ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
+}
+
+export function normalizarEntidades(raw: unknown): Entidad[] {
+  if (!Array.isArray(raw)) return [];
+  const tipos: TipoEntidad[] = ['persona', 'institucion', 'experto'];
+  const vistos = new Set<string>();
+  const out: Entidad[] = [];
+  for (const e of raw) {
+    const nombre = String(typeof e === 'string' ? e : e?.nombre ?? e?.name ?? '').trim();
+    if (!nombre) continue;
+    const t = String(typeof e === 'string' ? '' : e?.tipo ?? e?.type ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    const tipo: TipoEntidad = tipos.find(x => t.startsWith(x.slice(0, 5))) ?? (/(instit|organ|empresa|gobierno|partido|banco|ministerio)/.test(t) ? 'institucion' : /(exper|analis|academ|econom|especial)/.test(t) ? 'experto' : 'persona');
+    const clave = slugify(nombre);
+    if (vistos.has(clave)) continue;
+    vistos.add(clave);
+    out.push({ nombre, tipo });
+  }
+  return out;
+}
+
+export function normalizar(raw: any, origen: NotaFaro['origen']): NotaFaro {
   const resumen = typeof raw.resumen === 'string' ? raw.resumen : raw.resumen?.es ?? '';
   const ideas = Array.isArray(raw.ideas) ? raw.ideas : [];
+  const analisis: Analisis = raw.analisis && typeof raw.analisis === 'object' ? raw.analisis : {};
+  if (!analisis.entidades?.length && Array.isArray(raw.figuras)) analisis.entidades = normalizarEntidades(raw.figuras);
   return {
     id: String(raw.id),
     url: raw.url ?? '',
     fecha: raw.fecha ?? new Date(0).toISOString(),
     resumen,
     tema_principal: raw.tema_principal ?? undefined,
-    figuras: Array.isArray(raw.figuras) ? raw.figuras : [],
+    figuras: Array.isArray(raw.figuras) ? raw.figuras.map((f: any) => typeof f === 'string' ? f : f?.nombre).filter(Boolean) : [],
     ideas: ideas.map((i: any) => ({
       ...i,
       enunciado: i.enunciado ?? i.idea_es ?? '',
@@ -61,6 +107,8 @@ function normalizar(raw: any, origen: NotaFaro['origen']): NotaFaro {
     })),
     monopolio: Boolean(raw.monopolio),
     idioma: raw.idioma ?? raw.language ?? undefined,
+    analisis,
+    versiones: Array.isArray(raw.versiones) ? raw.versiones : [],
     origen,
   };
 }
@@ -70,7 +118,7 @@ export async function obtenerNotas(): Promise<NotaFaro[]> {
   for (const n of loadTodasLasNotas()) porId.set(n.id, normalizar(n, 'archivo'));
   const sb = supabaseServer();
   if (sb) {
-    const { data, error } = await sb.from('notas').select('*').order('fecha', { ascending: false }).limit(200);
+    const { data, error } = await sb.from('notas').select('*').order('fecha', { ascending: false }).limit(500);
     if (error) console.error('[faro] Supabase select:', error.message);
     for (const n of data ?? []) porId.set(String(n.id), normalizar(n, 'servidor'));
   }
@@ -91,11 +139,35 @@ export async function obtenerNota(id: string): Promise<NotaFaro | null> {
 export async function guardarNota(nota: Record<string, unknown>): Promise<string | null> {
   const sb = supabaseServer();
   if (!sb) return 'supabase_no_configurado';
-  const { idioma, ...resto } = nota as any;
+  const { idioma, origen, ...resto } = nota as any;
   const fila = idioma ? { ...resto, language: idioma } : resto;
-  const { error } = await sb.from('notas').upsert([fila]);
-  if (!error) return null;
-  const { ideas, resumen, url, fecha, id, tema_principal } = fila;
-  const minimo = await sb.from('notas').upsert([{ id, url, fecha, resumen, tema_principal, ideas }]);
-  return minimo.error ? `${error.message} | ${minimo.error.message}` : null;
+  const intentos = [
+    fila,
+    (({ analisis, versiones, ...r }) => r)(fila),
+    (({ id, url, fecha, resumen, tema_principal, ideas }) => ({ id, url, fecha, resumen, tema_principal, ideas }))(fila),
+  ];
+  const errores: string[] = [];
+  for (const intento of intentos) {
+    const { error } = await sb.from('notas').upsert([intento]);
+    if (!error) {
+      if (errores.length) console.error('[faro] Guardado parcial, faltan columnas:', errores.join(' | '));
+      return null;
+    }
+    errores.push(error.message);
+  }
+  return errores.join(' | ');
+}
+
+export type ResumenEntidad = Entidad & { slug: string; notas: number };
+
+export function agruparEntidades(notas: NotaFaro[]): ResumenEntidad[] {
+  const mapa = new Map<string, ResumenEntidad>();
+  for (const n of notas) for (const e of n.analisis.entidades ?? []) {
+    const slug = slugify(e.nombre);
+    if (!slug) continue;
+    const previa = mapa.get(slug);
+    if (previa) previa.notas += 1;
+    else mapa.set(slug, { ...e, slug, notas: 1 });
+  }
+  return [...mapa.values()].sort((a, b) => b.notas - a.notas || a.nombre.localeCompare(b.nombre));
 }

@@ -59,6 +59,7 @@ const ctx = { dict, base: `/${lang}` };
         $('seleccion').classList.remove('oculto');
         $('lista').innerHTML = datos.afirmaciones.map((a, i) => `
           <label class="chk"><input type="checkbox" value="${i}" checked><span class="caja"></span><span class="txt">${esc(a)}</span></label>`).join('');
+        if (params.get('auto') === '1') $('btn-verificar').click();
       } catch (e) { log('consola', `[ERROR] ${e.message}`, true); }
     }
 
@@ -72,7 +73,7 @@ const ctx = { dict, base: `/${lang}` };
       try {
         const res = await fetch('/api/verificar', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url: url || 'texto', afirmaciones: elegidas, resumen: datos.resumen, tema_principal: datos.tema_principal, figuras: datos.figuras, idioma: datos.idioma })
+          body: JSON.stringify({ url: url || 'texto', afirmaciones: elegidas, resumen: datos.resumen, tema_principal: datos.tema_principal, figuras: datos.figuras, entidades: datos.entidades, idioma: datos.idioma, lenguaje: datos.lenguaje })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error);

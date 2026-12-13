@@ -3,8 +3,8 @@ import Base from '../../layouts/Base.astro';
 import Header from '../../components/Header.astro';
 import { isLang, useTranslations, localePath, clientDict } from '../../i18n/utils';
 import { dateLocale } from '../../i18n/ui';
-import { obtenerNotas } from '../../lib/notas';
-import { loadTemas, loadFiguras } from '../../lib/data';
+import { obtenerNotas, agruparEntidades } from '../../lib/notas';
+import { agruparFuentes } from '../../lib/fuentes';
 
 export const prerender = false;
 const { locale } = Astro.params;
@@ -12,9 +12,9 @@ if (!isLang(locale)) return new Response(null, { status: 404 });
 const lang = locale;
 const t = useTranslations(lang);
 const notas = await obtenerNotas();
-const temas = loadTemas();
-const figuras = loadFiguras();
-const dict = clientDict(lang, ['home.archive', 'home.empty', 'home.view', 'home.local', 'home.alert.url', 'home.alert.duplicate', 'home.alert.image', 'home.alert.ocr', 'home.alert.text']);
+const entidades = agruparEntidades(notas).slice(0, 30);
+const fuentes = agruparFuentes(notas).slice(0, 30);
+const dict = clientDict(lang, ['home.archive', 'home.empty', 'home.view', 'home.local', 'home.alert.url', 'home.alert.duplicate', 'home.alert.image', 'home.alert.text']);
 const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
 ---
 
@@ -38,11 +38,13 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
         </div>
         <div class="panel oculto" data-panel="texto">
           <textarea id="texto-input" placeholder={t('home.placeholder.text')}></textarea>
+          <button class="btn btn-b" id="btn-dictar" type="button" data-start={t('home.dictate')} data-stop={t('home.dictate.stop')} data-unsupported={t('home.dictate.unsupported')} data-lang={lang}>{t('home.dictate')}</button>
           <button class="btn" id="btn-texto">{t('home.extract')}</button>
         </div>
         <div class="panel oculto" data-panel="imagen">
           <input type="file" id="file-input" accept="image/*" />
-          <button class="btn" id="btn-imagen">{t('home.extract')}</button>
+          <p id="ocr-estado" class="estado" aria-live="polite"></p>
+          <button class="btn" id="btn-imagen" type="button" data-reading={t('home.ocr.reading')} data-done={t('home.ocr.done')} data-fail={t('home.ocr.fail')} data-empty={t('home.alert.image')}>{t('home.extract')}</button>
         </div>
       </div>
     </div>
@@ -59,18 +61,20 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
     </div>
   </section>
 
-  {(temas.length > 0 || figuras.length > 0) && (
-    <section class="contexto wrap">
-      <div>
-        <h2>{t('home.topics')} [{temas.length}]</h2>
-        <ul>{temas.map(tm => <li><a href={localePath(lang, `/tema/${tm.slug}`)}>{tm.titulo} <span>→</span></a></li>)}</ul>
-      </div>
-      <div>
-        <h2>{t('home.figures')} [{figuras.length}]</h2>
-        <ul>{figuras.map(f => <li><a href={localePath(lang, `/figura/${f.slug}`)}>{f.nombre} <span class="nivel">[{f.nivel}]</span></a></li>)}</ul>
-      </div>
-    </section>
-  )}
+  <section class="contexto wrap">
+    <div>
+      <h2>{t('home.entities')} [{entidades.length}]</h2>
+      <ul>{entidades.map(e => <li><a href={localePath(lang, `/entidad/${e.slug}`)}>{e.nombre} <span class="nivel">{t(`ent.${e.tipo}` as any)} · {e.notas}</span></a></li>)}</ul>
+    </div>
+    <div>
+      <h2>{t('home.sources')} [{fuentes.length}]</h2>
+      <ul>{fuentes.map(f => <li><a href={localePath(lang, `/fuente/${f.dominio}`)}>{f.dominio} <span class="nivel">{t(`src.${f.tipo}` as any)} · {f.pais === 'sin_dato' ? t('src.sin_dato') : f.pais} · {f.citas}</span></a></li>)}</ul>
+    </div>
+  </section>
+
+  <section class="herramientas wrap">
+    <a class="btn btn-b" href={localePath(lang, '/tv')}>{t('home.tv')}</a>
+  </section>
 
   <script define:vars={{ ctx }}>
     const { dict, base, dateLoc } = ctx;
@@ -100,9 +104,6 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
       if (texto.length < 40) { alert(dict['home.alert.text']); return; }
       sessionStorage.setItem('faro_texto', texto);
       location.href = `${base}/verificar?modo=texto`;
-    });
-    $('btn-imagen').addEventListener('click', () => {
-      alert($('file-input').files[0] ? dict['home.alert.ocr'] : dict['home.alert.image']);
     });
 
     const porId = new Map();
@@ -141,6 +142,51 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
     });
   </script>
 
+  <script>
+    const dictar = document.getElementById('btn-dictar') as HTMLButtonElement;
+    const area = document.getElementById('texto-input') as HTMLTextAreaElement;
+    const Reconocimiento = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    let rec: any = null;
+    dictar.addEventListener('click', () => {
+      if (!Reconocimiento) { alert(dictar.dataset.unsupported); return; }
+      if (rec) { rec.stop(); return; }
+      rec = new Reconocimiento();
+      rec.lang = ({ es: 'es-MX', en: 'en-US', pt: 'pt-BR' } as Record<string, string>)[dictar.dataset.lang ?? 'es'] ?? 'es-MX';
+      rec.continuous = true;
+      rec.interimResults = false;
+      rec.onresult = (e: any) => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) area.value += (area.value ? ' ' : '') + e.results[i][0].transcript; };
+      rec.onend = () => { rec = null; dictar.textContent = dictar.dataset.start ?? ''; };
+      rec.start();
+      dictar.textContent = dictar.dataset.stop ?? '';
+    });
+
+    const botonImagen = document.getElementById('btn-imagen') as HTMLButtonElement;
+    const archivo = document.getElementById('file-input') as HTMLInputElement;
+    const estado = document.getElementById('ocr-estado') as HTMLElement;
+    botonImagen.addEventListener('click', async () => {
+      const f = archivo.files?.[0];
+      if (!f) { alert(botonImagen.dataset.empty); return; }
+      botonImagen.disabled = true;
+      estado.textContent = botonImagen.dataset.reading ?? '';
+      try {
+        const { createWorker } = await import('tesseract.js');
+        const worker = await createWorker(['spa', 'eng', 'por']);
+        const { data } = await worker.recognize(f);
+        await worker.terminate();
+        const texto = (data.text ?? '').trim();
+        if (texto.length < 20) throw new Error('vacio');
+        area.value = texto;
+        (document.querySelector('.tab[data-tab="texto"]') as HTMLButtonElement).click();
+        estado.textContent = '';
+        alert(botonImagen.dataset.done);
+      } catch {
+        estado.textContent = botonImagen.dataset.fail ?? '';
+      } finally {
+        botonImagen.disabled = false;
+      }
+    });
+  </script>
+
   <style>
     .wrap { max-width: 1300px; margin: 0 auto; padding: 0 1.5rem; }
     .oculto { display: none !important; }
@@ -176,6 +222,10 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
     .contexto ul { list-style: none; padding: 0; margin: 0; }
     .contexto li { border-bottom: 1px solid #eaeaea; }
     .contexto a { display: flex; justify-content: space-between; padding: 1rem 0; font-weight: 600; text-transform: uppercase; font-size: 0.9rem; }
-    .nivel { color: #888; font-family: var(--fuente-mono); font-size: 0.8rem; }
+    .nivel { color: #888; font-family: var(--fuente-mono); font-size: 0.75rem; text-align: right; }
+    .btn-b { background: #fff; color: #111 !important; border: 1px solid #111; text-align: center; display: block; }
+    .estado { font-family: var(--fuente-mono); font-size: 0.85rem; color: #666; margin: 0; min-height: 1.2em; }
+    .herramientas { display: flex; gap: 1rem; flex-wrap: wrap; padding-bottom: 4rem; }
+    .herramientas .btn { width: auto; flex: 1; min-width: 220px; }
   </style>
 </Base>

@@ -1,0 +1,23 @@
+type Mensaje = { role: 'system' | 'user'; content: string };
+
+export function proveedorIA(): { nombre: string; url: string; modelo: string; key?: string } {
+  const ollama = String(import.meta.env.OLLAMA_URL ?? '').trim().replace(/\/$/, '');
+  if (ollama) {
+    return { nombre: 'ollama', url: `${ollama}/v1/chat/completions`, modelo: import.meta.env.OLLAMA_MODEL || 'qwen2.5:7b' };
+  }
+  return { nombre: 'deepseek', url: 'https://api.deepseek.com/chat/completions', modelo: 'deepseek-chat', key: import.meta.env.DEEPSEEK_API_KEY };
+}
+
+export async function pedirJSON(mensajes: Mensaje[]): Promise<Record<string, any>> {
+  const p = proveedorIA();
+  const res = await fetch(p.url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(p.key ? { Authorization: `Bearer ${p.key}` } : {}) },
+    body: JSON.stringify({ model: p.modelo, response_format: { type: 'json_object' }, messages: mensajes, temperature: 0.2 })
+  });
+  const data = await res.json();
+  const contenido = data?.choices?.[0]?.message?.content;
+  if (!contenido) throw new Error(`La IA (${p.nombre}) no respondió: ${JSON.stringify(data).slice(0, 300)}`);
+  const limpio = String(contenido).replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
+  return JSON.parse(limpio);
+}

@@ -1,0 +1,49 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Header from '../../../components/Header.astro';
+import ListaNotas from '../../../components/ListaNotas.astro';
+import { isLang, useTranslations } from '../../../i18n/utils';
+import { obtenerNotas } from '../../../lib/notas';
+import { agruparFuentes } from '../../../lib/fuentes';
+
+export const prerender = false;
+const { locale, dominio = '' } = Astro.params;
+if (!isLang(locale)) return new Response(null, { status: 404 });
+const t = useTranslations(locale);
+const todas = await obtenerNotas();
+const f = agruparFuentes(todas).find(x => x.dominio === dominio.toLowerCase());
+if (!f) return new Response(null, { status: 404 });
+const ids = new Set([...f.notas, ...f.origen]);
+const notas = todas.filter(n => ids.has(n.id));
+const familias = todas.flatMap(n => n.analisis.eco?.familias ?? []).filter(x => x.miembros.includes(f.dominio));
+const repite = [...new Set(familias.map(x => x.origen))];
+---
+<Base title={`Faro // ${f.dominio}`}>
+  <Header back />
+  <main class="wrap">
+    <p class="mono">{t('src.type')}: {t(`src.${f.tipo}` as any)} · {t('src.country')}: {f.pais === 'sin_dato' ? t('src.sin_dato') : f.pais}</p>
+    <h1>{f.dominio}</h1>
+    <dl class="cifras">
+      <div><dt>{t('src.cited')}</dt><dd>{f.citas}</dd></div>
+      <div><dt>{t('note.favor')}</dt><dd class="v">{f.favor}</dd></div>
+      <div><dt>{t('note.against')}</dt><dd class="r">{f.contra}</dd></div>
+      <div><dt>{t('note.noEvidence')}</dt><dd class="g">{f.sin}</dd></div>
+      <div><dt>{t('src.as.origin')}</dt><dd>{f.origen.length}</dd></div>
+    </dl>
+    {repite.length > 0 && <p class="eco">{t('eco.title')}: {repite.join(', ')}</p>}
+    <h2>{t('src.appearances', { n: notas.length })}</h2>
+    <ListaNotas notas={notas} vacio={t('entity.empty')} />
+  </main>
+  <style>
+    .wrap { max-width: 1000px; margin: 0 auto; padding: 3rem 1.5rem; }
+    .mono { font-family: var(--fuente-mono); font-size: 0.85rem; color: #666; text-transform: uppercase; }
+    h1 { font-family: var(--fuente-periodico); font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 900; margin: 0 0 2rem; word-break: break-word; }
+    h2 { font-family: var(--fuente-mono); font-size: 1rem; text-transform: uppercase; border-bottom: 2px solid #111; padding-bottom: 0.5rem; margin-top: 2.5rem; }
+    .cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1rem; margin: 0; }
+    .cifras div { border: 1px solid #eaeaea; border-radius: 6px; padding: 1rem; }
+    .cifras dt { font-family: var(--fuente-mono); font-size: 0.75rem; color: #666; text-transform: uppercase; }
+    .cifras dd { margin: 0.3rem 0 0; font-size: 1.8rem; font-weight: 700; }
+    .v { color: #2e7d32; } .r { color: #c62828; } .g { color: #757575; }
+    .eco { font-family: var(--fuente-mono); font-size: 0.85rem; margin-top: 1rem; }
+  </style>
+</Base>

@@ -1,29 +1,7 @@
 ---
-import Base from '../../../layouts/Base.astro';
-import Header from '../../../components/Header.astro';
-import ListaNotas from '../../../components/ListaNotas.astro';
-import { isLang, useTranslations, localePath } from '../../../i18n/utils';
-import { loadFiguras, loadTemas } from '../../../lib/data';
-import { obtenerNotas } from '../../../lib/notas';
-
+import { isLang } from '../../../i18n/utils';
 export const prerender = false;
 const { locale, slug } = Astro.params;
 if (!isLang(locale)) return new Response(null, { status: 404 });
-const figura = loadFiguras().find(x => x.slug === slug);
-if (!figura) return new Response(null, { status: 404 });
-const t = useTranslations(locale);
-const temas = loadTemas().filter(x => figura.temas.includes(x.slug));
-const nombre = figura.nombre.toLowerCase();
-const notas = (await obtenerNotas()).filter(n => (n.figuras ?? []).some(f => String(f).toLowerCase().includes(nombre) || f === figura.slug) || n.ideas.some((i: any) => i.figura === figura.slug));
+return Astro.redirect(`/${locale}/entidad/${slug}`, 301);
 ---
-<Base title={`Faro // ${figura.nombre}`}>
-  <Header back />
-  <main style="max-width: 1000px; margin: 0 auto; padding: 3rem 1.5rem;">
-    <h1 style="font-family: var(--fuente-periodico); font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 900; margin: 0 0 1rem; text-transform: uppercase;">{figura.nombre}</h1>
-    <p style="font-family: var(--fuente-mono); font-size: 0.9rem; margin-bottom: 2.5rem;">
-      {t('figure.level')}: {figura.nivel} · {t('figure.topics')}: {temas.map((x, i) => <Fragment>{i > 0 && ', '}<a class="enlace-real" href={localePath(locale, `/tema/${x.slug}`)}>{x.titulo}</a></Fragment>)}
-    </p>
-    <h2 style="font-family: var(--fuente-mono); font-size: 1rem; text-transform: uppercase; border-bottom: 2px solid #111; padding-bottom: 0.5rem;">{t('figure.appearances')} [{notas.length}]</h2>
-    <ListaNotas notas={notas} vacio={t('figure.empty')} />
-  </main>
-</Base>

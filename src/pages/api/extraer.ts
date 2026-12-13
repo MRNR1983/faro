@@ -1,4 +1,6 @@
 import type { APIRoute } from 'astro';
+import { pedirJSON } from '../../lib/ia';
+import { normalizarEntidades } from '../../lib/notas';
 
 export const prerender = false;
 
@@ -47,7 +49,6 @@ export const POST: APIRoute = async ({ request }) => {
     if (body.url) {
         urlOriginal = body.url;
         
-        // 1. Wayback Machine
         try {
             const wbRes = await fetch(`http://archive.org/wayback/available?url=${encodeURIComponent(body.url)}`);
             const wbData = await wbRes.json();
@@ -67,7 +68,6 @@ export const POST: APIRoute = async ({ request }) => {
         return new Response(JSON.stringify({ error: 'Falta URL o Texto' }), { status: 400 });
     }
 
-    // 3. Google Fact Check API
     if (import.meta.env.GOOGLE_FACT_CHECK_API_KEY && textoOriginal.length > 20) {
         try {
             const query = textoOriginal.substring(0, 100);
@@ -84,29 +84,30 @@ export const POST: APIRoute = async ({ request }) => {
         } catch(e) { console.log("Error FactCheck", e); }
     }
 
-    // 4. Extraer afirmaciones con DeepSeek
-    const dsRes = await fetch('https://api.deepseek.com/chat/completions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${import.meta.env.DEEPSEEK_API_KEY}` },
-      body: JSON.stringify({
-        model: "deepseek-chat",
-        response_format: { type: "json_object" },
-        messages: [
-          { role: "system", content: `You are a fact-checking editor. First detect the language of the source text. Then extract 3 to 7 verifiable factual claims ONLY from that text. Write every value (resumen, tema_principal, figuras, afirmaciones) in the SAME language as the source text: never translate it into another language. Return a JSON object whose keys are exactly, untranslated: idioma (two-letter code of the source text, e.g. es, en, pt), resumen (string), tema_principal (short string), figuras (array of up to 3 people or institutions named in the text), afirmaciones (array of strings).` },
-          { role: "user", content: `Origen: ${urlOriginal}\n\nTEXTO:\n${textoOriginal}` }
-        ]
-      })
-    });
-
-    const dsData = await dsRes.json();
-    if (!dsData.choices || !dsData.choices[0]) throw new Error(`DeepSeek API Error`);
-    const resultado = JSON.parse(dsData.choices[0].message.content);
+    const resultado = await pedirJSON([
+      { role: 'system', content: `You are a fact-checking editor. First detect the language of the source text. Then extract 3 to 7 verifiable factual claims ONLY from that text. Write every value in the SAME language as the source text: never translate it. Return a JSON object whose keys are exactly, untranslated:
+idioma: two-letter code of the source text (es, en, pt...).
+resumen: neutral summary, 2 to 4 sentences.
+tema_principal: short topic title.
+figuras: array of up to 6 objects {nombre, tipo} for people, institutions and experts named in the text; tipo is exactly one of: persona, institucion, experto (experto = analyst, academic or specialist quoted for their expertise).
+afirmaciones: array of strings.
+lenguaje: {nivel, marcas}. nivel is exactly one of: bajo, medio, alto, measuring emotionally loaded words, clickbait, insinuations and generalizations. marcas is an array of up to 6 objects {cita, razon}: cita MUST be copied word for word from the text (max 12 words); razon explains in one short sentence why it is loaded. If the text is neutral, nivel is bajo and marcas is empty.` },
+      { role: 'user', content: `Origen: ${urlOriginal}\n\nTEXTO:\n${textoOriginal}` }
+    ]);
     resultado.resumen = resultado.resumen ?? resultado.resumo ?? resultado.summary ?? '';
     resultado.tema_principal = resultado.tema_principal ?? resultado.tema ?? resultado.main_topic ?? '';
+    const entidades = normalizarEntidades(resultado.figuras ?? resultado.entidades ?? []);
+    resultado.entidades = entidades;
+    resultado.figuras = entidades.map(e => e.nombre);
     if (!Array.isArray(resultado.afirmaciones)) {
-      const lista = Object.values(resultado).find((v: any) => Array.isArray(v) && v.length > 0 && v.every((x: any) => typeof x === 'string') && v !== resultado.figuras);
+      const lista = Object.values(resultado).find((v: any) => Array.isArray(v) && v.length > 0 && v.every((x: any) => typeof x === 'string'));
       resultado.afirmaciones = Array.isArray(lista) ? lista : [];
     }
+    const plano = textoOriginal.toLowerCase().replace(/\s+/g, ' ');
+    const lg = resultado.lenguaje ?? {};
+    const marcas = (Array.isArray(lg.marcas) ? lg.marcas : []).map((m: any) => ({ cita: String(m?.cita ?? '').trim(), razon: String(m?.razon ?? '').trim() })).filter((m: any) => m.cita && plano.includes(m.cita.toLowerCase().replace(/\s+/g, ' ')));
+    const nivel = ['bajo', 'medio', 'alto'].includes(lg.nivel) ? lg.nivel : 'bajo';
+    resultado.lenguaje = { nivel: marcas.length === 0 && nivel !== 'bajo' ? 'bajo' : nivel, marcas };
 
     resultado.wayback_url = waybackUrl;
     resultado.fact_check = factCheckWarning;
