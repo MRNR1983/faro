@@ -116,7 +116,7 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
       card.href = `${base}/nota/${encodeURIComponent(n.id)}`;
       card.dataset.search = `${resumen} ${n.tema_principal || ''} ${(n.figuras || []).join(' ')}`.toLowerCase();
       card.innerHTML = `
-        <div class="t-top"><span>${isNaN(fecha) ? '' : fecha.toLocaleDateString(dateLoc)}</span><span>${n.soloLocal ? esc(dict['home.local']) : esc(host(n.url))}</span></div>
+        <div class="t-top"><span>${isNaN(fecha) ? '' : fecha.toLocaleDateString(dateLoc)}${n.idioma ? ` <b class="idioma">${esc(String(n.idioma).slice(0, 2).toUpperCase())}</b>` : ''}</span><span>${n.soloLocal ? esc(dict['home.local']) : esc(host(n.url))}</span></div>
         <p class="t-res">${esc(resumen.length > 160 ? resumen.slice(0, 160) + '…' : resumen)}</p>
         <div class="t-barra"><i style="width:${fav / total * 100}%;background:#2e7d32"></i><i style="width:${con / total * 100}%;background:#d32f2f"></i><i style="width:${sin / total * 100}%;background:#757575"></i></div>
         <div class="t-pie"><span><b class="v">${fav}✓</b> <b class="r">${con}✗</b> <b class="g">${sin}?</b></span><span class="ver">${esc(dict['home.view'])}</span></div>`;
@@ -257,6 +257,7 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
     #grid :global(.tarjeta) { display: flex; flex-direction: column; background: #fff; border: 1px solid #eaeaea; border-radius: 6px; transition: transform 0.2s; }
     #grid :global(.tarjeta:hover) { transform: translateY(-2px); }
     #grid :global(.t-top) { padding: 1rem 1.5rem; border-bottom: 1px solid #eaeaea; display: flex; justify-content: space-between; gap: 1rem; font-size: 0.8rem; color: #666; font-family: var(--fuente-mono); }
+    #grid :global(.idioma) { margin-left: 0.5rem; padding: 0.05rem 0.35rem; border: 1px solid #111; color: #111; font-size: 0.7rem; }
     #grid :global(.t-res) { padding: 1.5rem; margin: 0; flex-grow: 1; color: #333; }
     #grid :global(.t-barra) { display: flex; height: 4px; background: #f0f0f0; }
     #grid :global(.t-pie) { padding: 1rem 1.5rem; border-top: 1px solid #eaeaea; display: flex; justify-content: space-between; font-family: var(--fuente-mono); font-size: 0.9rem; }
