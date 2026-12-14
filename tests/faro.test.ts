@@ -74,3 +74,17 @@ test('parecido empareja afirmaciones redactadas distinto', async () => {
   assert.ok(parecido('El Banco de México mantuvo la tasa de interés en 7 por ciento', 'Banxico mantuvo la tasa de interés en 7 por ciento este jueves') >= 0.6);
   assert.ok(parecido('La inflación bajó en noviembre', 'El presidente viajó a Europa') < 0.3);
 });
+
+test('soberania cuenta fuentes nacionales y detecta quien alimenta a quien', async () => {
+  const { calcularSoberania, flujosInformativos, agenciasEnTexto } = await import('../src/lib/fuentes');
+  const nota = { id: 'x', url: 'https://www.unotv.com/a', ideas: [{ fuentes: ['https://www.eluniversal.com.mx/1', 'https://www.milenio.com/2', 'https://elpais.com/3'] }],
+    analisis: { eco: { total: 3, independientes: 2, repetidos: [], copias: [], agencias_citadas: ['EFE'], familias: [{ origen: 'EFE', tipo: 'agencia' as const, miembros: ['eluniversal.com.mx', 'milenio.com'] }] }, agencias_nota: ['AFP'] } };
+  const s = calcularSoberania(nota);
+  assert.equal(s.pais_nota, 'MX');
+  assert.equal(s.nacionales, 2);
+  assert.equal(s.extranjeras, 1);
+  assert.equal(s.dependencias[0].pais_origen, 'ES');
+  const f = flujosInformativos([nota]);
+  assert.ok(f.some(x => x.origen === 'AFP' && x.receptores[0].dominio === 'unotv.com'));
+  assert.deepEqual(agenciasEnTexto('Con información de AFP y Reuters.'), ['Reuters', 'AFP']);
+});

@@ -15,6 +15,7 @@ const MEDIOS: Record<string, string> = {
   'cbc.ca': 'CA', 'ctvnews.ca': 'CA', 'globalnews.ca': 'CA', 'theglobeandmail.com': 'CA', 'nationalpost.com': 'CA', 'thestar.com': 'CA', 'lapresse.ca': 'CA', 'ledevoir.com': 'CA', 'advisor.ca': 'CA', 'investmentexecutive.com': 'CA', 'moneysense.ca': 'CA', 'castanet.net': 'CA', 'storeys.com': 'CA', 'nationalobserver.com': 'CA', 'narcity.com': 'CA',
   'nytimes.com': 'US', 'washingtonpost.com': 'US', 'wsj.com': 'US', 'cnn.com': 'US', 'cnnespanol.cnn.com': 'US', 'foxnews.com': 'US', 'nbcnews.com': 'US', 'cbsnews.com': 'US', 'abcnews.go.com': 'US', 'npr.org': 'US', 'politico.com': 'US', 'axios.com': 'US', 'telemundo.com': 'US', 'univision.com': 'US', 'bloomberglinea.com': 'US',
   'bbc.com': 'GB', 'bbc.co.uk': 'GB', 'theguardian.com': 'GB', 'ft.com': 'GB', 'economist.com': 'GB', 'independent.co.uk': 'GB',
+  'reuters.com': 'GB', 'apnews.com': 'US', 'ap.org': 'US', 'afp.com': 'FR', 'efe.com': 'ES', 'agenciaefe.es': 'ES', 'europapress.es': 'ES', 'dpa.com': 'DE', 'xinhuanet.com': 'CN', 'news.cn': 'CN', 'tass.com': 'RU', 'ansa.it': 'IT', 'ansalatina.com': 'IT', 'bloomberg.com': 'US', 'sputniknews.com': 'RU', 'kyodonews.net': 'JP', 'thecanadianpress.com': 'CA',
   'dw.com': 'DE', 'france24.com': 'FR', 'lemonde.fr': 'FR', 'rfi.fr': 'FR', 'euronews.com': 'FR', 'aljazeera.com': 'QA', 'rt.com': 'RU', 'telesurtv.net': 'VE', 'emol.com': 'CL', 'latercera.com': 'CL', 'elobservador.com.uy': 'UY', 'primicias.ec': 'EC', 'correodelsur.com': 'BO', 'ultimahora.com': 'PY', 'mercopress.com': 'UY', 'lexis.com.ec': 'EC', 'prensa.com': 'PA', 'eldinero.com.do': 'DO',
 };
 
@@ -171,4 +172,78 @@ export function agruparFuentes(notas: NotaMinima[]): ResumenFuente[] {
     }
   }
   return [...mapa.values()].sort((a, b) => (b.citas + b.origen.length) - (a.citas + a.origen.length) || a.dominio.localeCompare(b.dominio));
+}
+
+export const AGENCIA_PAIS: Record<string, string> = {
+  'EFE': 'ES', 'Reuters': 'GB', 'AFP': 'FR', 'AP': 'US', 'Europa Press': 'ES', 'Xinhua': 'CN', 'TASS': 'RU', 'ANSA': 'IT', 'Agência Brasil': 'BR', 'The Canadian Press': 'CA', 'Bloomberg': 'US', 'dpa': 'DE',
+};
+
+export function agenciasEnTexto(texto: string): string[] {
+  return AGENCIAS_TEXTO.filter(([re]) => re.test(String(texto ?? ''))).map(([, nombre]) => nombre);
+}
+
+export type Dependencia = { origen: string; pais_origen: string; receptores: { dominio: string; pais: string }[] };
+
+export type Soberania = {
+  pais_nota: string;
+  total: number;
+  nacionales: number;
+  extranjeras: number;
+  sin_pais: number;
+  por_pais: { pais: string; n: number }[];
+  dependencias: Dependencia[];
+  agencias_nota: { nombre: string; pais: string }[];
+};
+
+const paisDeOrigen = (origen: string) => AGENCIA_PAIS[origen] ?? clasificarFuente('https://' + origen).pais;
+
+export function calcularSoberania(nota: { url: string; ideas: { fuentes?: string[] }[]; analisis?: { eco?: Eco; agencias_nota?: string[] } }): Soberania {
+  const propio = clasificarFuente(nota.url);
+  const pais_nota = propio.pais;
+  const dominios = new Map<string, string>();
+  for (const i of nota.ideas ?? []) for (const u of i.fuentes ?? []) {
+    const f = clasificarFuente(u);
+    if (f.dominio && f.dominio !== propio.dominio) dominios.set(f.dominio, f.pais);
+  }
+  const conteo = new Map<string, number>();
+  let nacionales = 0, extranjeras = 0, sin_pais = 0;
+  for (const pais of dominios.values()) {
+    if (pais === 'sin_dato') { sin_pais++; continue; }
+    conteo.set(pais, (conteo.get(pais) ?? 0) + 1);
+    if (pais_nota !== 'sin_dato' && pais === pais_nota) nacionales++; else extranjeras++;
+  }
+  const dependencias: Dependencia[] = (nota.analisis?.eco?.familias ?? []).map(f => {
+    const pais_origen = paisDeOrigen(f.origen);
+    const receptores = f.miembros.map(m => ({ dominio: m, pais: clasificarFuente('https://' + m).pais }));
+    return { origen: f.origen, pais_origen, receptores };
+  }).filter(d => d.pais_origen !== 'sin_dato' && d.receptores.some(r => r.pais !== d.pais_origen));
+  const agencias_nota = (nota.analisis?.agencias_nota ?? []).map(nombre => ({ nombre, pais: AGENCIA_PAIS[nombre] ?? 'sin_dato' }));
+  return {
+    pais_nota, total: dominios.size, nacionales, extranjeras, sin_pais,
+    por_pais: [...conteo.entries()].map(([pais, n]) => ({ pais, n })).sort((a, b) => b.n - a.n),
+    dependencias, agencias_nota,
+  };
+}
+
+export type FlujoInformativo = { origen: string; pais_origen: string; receptores: { dominio: string; pais: string; notas: number }[]; notas: string[] };
+
+export function flujosInformativos(notas: { id: string; url: string; ideas: { fuentes?: string[] }[]; analisis?: { eco?: Eco; agencias_nota?: string[] } }[]): FlujoInformativo[] {
+  const mapa = new Map<string, FlujoInformativo>();
+  for (const n of notas) {
+    const s = calcularSoberania(n);
+    const entradas: Dependencia[] = [...s.dependencias];
+    const propio = clasificarFuente(n.url);
+    for (const a of s.agencias_nota) if (a.pais !== propio.pais && propio.dominio) entradas.push({ origen: a.nombre, pais_origen: a.pais, receptores: [{ dominio: propio.dominio, pais: propio.pais }] });
+    for (const d of entradas) {
+      let f = mapa.get(d.origen);
+      if (!f) { f = { origen: d.origen, pais_origen: d.pais_origen, receptores: [], notas: [] }; mapa.set(d.origen, f); }
+      if (!f.notas.includes(n.id)) f.notas.push(n.id);
+      for (const r of d.receptores) {
+        if (r.pais === d.pais_origen) continue;
+        const ya = f.receptores.find(x => x.dominio === r.dominio);
+        if (ya) ya.notas++; else f.receptores.push({ ...r, notas: 1 });
+      }
+    }
+  }
+  return [...mapa.values()].filter(f => f.receptores.length).sort((a, b) => b.receptores.length - a.receptores.length);
 }

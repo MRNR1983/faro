@@ -32,6 +32,7 @@ export type Analisis = {
   eco?: Eco;
   citas?: Cita[];
   memoria?: Memoria;
+  agencias_nota?: string[];
   previas?: { afirmacion: string; texto: string; revisor: string; calificacion: string; url: string; fecha?: string }[];
 };
 

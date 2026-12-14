@@ -5,6 +5,7 @@ import { isLang, useTranslations, localePath, clientDict } from '../../../i18n/u
 import { dateLocale } from '../../../i18n/ui';
 import { obtenerNota, obtenerNotas } from '../../../lib/notas';
 import { parecido } from '../../../lib/parecido';
+import { calcularSoberania } from '../../../lib/fuentes';
 import QRCode from 'qrcode';
 
 export const prerender = false;
@@ -22,7 +23,11 @@ const relacionadas = nota ? nota.ideas.map(i => {
   const texto = i.enunciado ?? i.idea_es ?? '';
   return otras.flatMap(n => n.ideas.filter(o => parecido(texto, o.enunciado ?? o.idea_es ?? '') >= 0.6).slice(0, 1).map(o => ({ id: n.id, tema: n.tema_principal, fecha: n.fecha, estado: o.estado_evidencia ?? 'SIN EVIDENCIA' }))).slice(0, 3);
 }) : [];
-const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang}`, relacionadas };
+const soberania = nota && /^https?:\/\//.test(nota.url) ? calcularSoberania(nota) : null;
+const nombrePais = (() => { const d = new Intl.DisplayNames([dateLocale[lang]], { type: 'region' }); return (c: string) => { if (!c || c === 'sin_dato') return t('sov.unknown'); try { return d.of(c) ?? c; } catch { return c; } }; })();
+const porcentajeNacional = soberania && soberania.pais_nota !== 'sin_dato' && soberania.nacionales + soberania.extranjeras > 0 ? Math.round(soberania.nacionales / (soberania.nacionales + soberania.extranjeras) * 100) : null;
+const datoSoberania = porcentajeNacional === null ? '' : t('card.national', { p: porcentajeNacional, pais: nombrePais(soberania!.pais_nota) });
+const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang}`, relacionadas, datoSoberania };
 ---
 
 <Base title={`${t('note.meta')}${nota?.tema_principal ? ' // ' + nota.tema_principal : ''}`} description={resumen.slice(0, 150)} image={`/og/${encodeURIComponent(id)}.png?lang=${lang}`}>
@@ -85,6 +90,24 @@ const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang
         <ul id="faltante" class="marcas"></ul>
       </section>
     </div>
+
+    {soberania && soberania.total > 0 && (
+      <section class="bloque soberania">
+        <h2>{t('sov.title')}</h2>
+        <p class="mono">{t('sov.intro')}</p>
+        <p>{soberania.pais_nota !== 'sin_dato' ? t('sov.origin', { n: soberania.nacionales, t: soberania.nacionales + soberania.extranjeras, pais: nombrePais(soberania.pais_nota), e: soberania.extranjeras }) : t('sov.noCountry')}</p>
+        <ul class="paises">
+          {soberania.por_pais.map(p => <li class={p.pais === soberania.pais_nota ? 'propio' : ''}><span>{nombrePais(p.pais)}</span><i style={`width:${Math.max(4, p.n / soberania.total * 100)}%`}></i><b>{p.n}</b></li>)}
+        </ul>
+        {soberania.agencias_nota.length > 0 && <p><span class="mono">{t('sov.agencies')}:</span> {soberania.agencias_nota.map(a => `${a.nombre} (${nombrePais(a.pais)})`).join(', ')}</p>}
+        {soberania.dependencias.length > 0 ? (
+          <ul class="flujos">
+            {soberania.dependencias.map(d => <li><b>{d.origen}</b> ({nombrePais(d.pais_origen)}) {t('sov.feeds')}: {d.receptores.map(r => `${r.dominio} (${nombrePais(r.pais)})`).join(', ')}</li>)}
+          </ul>
+        ) : <p class="mono">{t('sov.none')}</p>}
+        <p><a class="enlace-real" href={`/${lang}/soberania`}>{t('sov.page')}</a></p>
+      </section>
+    )}
 
     <section class="bloque">
       <h2>{t('memory.title')}</h2>
@@ -301,6 +324,7 @@ const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang
         familias.length ? dict['eco.card'].replace('{m}', String(medios)).replace('{f}', String(familias.length)) : dict['eco.card.none'],
         dict['card.language'].replace('{nivel}', dict['lang.' + lg.nivel] ?? lg.nivel),
         dict['card.missing'].replace('{n}', String(faltante.length)),
+        ...(ctx.datoSoberania ? [ctx.datoSoberania] : []),
         ...(citasDichas.length ? [dict['card.quotes'].replace('{c}', String(citasDichas.filter((c: any) => c.confirmada_en?.length).length)).replace('{t}', String(citasDichas.length))] : []),
       ];
       $('tj-datos').innerHTML = datos.map(d => `<li>${esc(d)}</li>`).join('');
@@ -419,6 +443,12 @@ const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang
       .compartir { break-before: page; }
       :global(a.enlace-real) { text-decoration: none !important; }
     }
+    .soberania .paises { list-style: none; padding: 0; margin: 1rem 0; display: flex; flex-direction: column; gap: 0.4rem; }
+    .soberania .paises li { display: grid; grid-template-columns: 9rem 1fr 2rem; align-items: center; gap: 0.6rem; font-family: var(--fuente-mono); font-size: 0.8rem; }
+    .soberania .paises i { display: block; height: 8px; background: #9e9e9e; }
+    .soberania .paises li.propio i { background: #111; }
+    .soberania .paises b { text-align: right; }
+    .soberania .flujos { padding-left: 1.2rem; line-height: 1.6; }
     .compartir { border-top: 1px solid #eaeaea; padding-top: 2rem; }
     .compartir > h2 { font-family: var(--fuente-mono); font-size: 0.9rem; color: #666; text-transform: uppercase; margin: 0 0 1rem; }
     .tarjeta { display: block; max-width: 460px; border: 1px solid #111; background: #fff; padding: 1.5rem; }

@@ -1,0 +1,47 @@
+---
+import Base from '../../layouts/Base.astro';
+import Header from '../../components/Header.astro';
+import { isLang, useTranslations } from '../../i18n/utils';
+import { dateLocale } from '../../i18n/ui';
+import { obtenerNotas } from '../../lib/notas';
+import { flujosInformativos } from '../../lib/fuentes';
+
+export const prerender = false;
+const { locale } = Astro.params;
+if (!isLang(locale)) return new Response(null, { status: 404 });
+const t = useTranslations(locale);
+const flujos = flujosInformativos(await obtenerNotas());
+const regiones = new Intl.DisplayNames([dateLocale[locale]], { type: 'region' });
+const pais = (c: string) => { if (!c || c === 'sin_dato') return t('sov.unknown'); try { return regiones.of(c) ?? c; } catch { return c; } };
+---
+<Base title={`Faro // ${t('sov.page')}`} description={t('sov.pageIntro')}>
+  <Header back />
+  <main class="wrap">
+    <h1>{t('sov.page')}</h1>
+    <p class="intro">{t('sov.pageIntro')}</p>
+    {flujos.length === 0 ? <p class="vacio">{t('sov.empty')}</p> : (
+      <ol class="flujos">
+        {flujos.map(f => (
+          <li>
+            <h2>{f.origen} <span>{pais(f.pais_origen)} · {t('sov.notes', { n: f.notas.length })}</span></h2>
+            <p class="mono">{t('sov.feeds')}</p>
+            <ul>
+              {f.receptores.map(r => <li><a class="enlace-real" href={`/${locale}/fuente/${r.dominio}`}>{r.dominio}</a> <span>{pais(r.pais)} · {t('sov.notes', { n: r.notas })}</span></li>)}
+            </ul>
+          </li>
+        ))}
+      </ol>
+    )}
+  </main>
+  <style>
+    .wrap { max-width: 860px; margin: 0 auto; padding: 3rem 1.5rem; }
+    h1 { font-family: var(--fuente-periodico); text-transform: uppercase; }
+    .intro { font-size: 1.05rem; line-height: 1.6; color: #333; }
+    .vacio, .mono { font-family: var(--fuente-mono); color: #555; font-size: 0.85rem; }
+    .flujos { list-style: none; padding: 0; margin: 2rem 0 0; display: flex; flex-direction: column; gap: 2rem; }
+    .flujos > li { border-left: 3px solid #111; padding-left: 1rem; }
+    .flujos h2 { margin: 0; font-size: 1.2rem; }
+    .flujos h2 span, .flujos ul span { font-family: var(--fuente-mono); font-size: 0.75rem; color: #555; font-weight: 400; }
+    .flujos ul { list-style: none; padding: 0 0 0 1rem; margin: 0.5rem 0 0; border-left: 1px dashed #999; display: flex; flex-direction: column; gap: 0.4rem; }
+  </style>
+</Base>

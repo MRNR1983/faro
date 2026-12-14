@@ -1,7 +1,7 @@
 import { pedirJSON } from './ia';
 import { parecido } from './parecido';
 import { huella, sha256 } from './huella';
-import { calcularEco } from './fuentes';
+import { calcularEco, agenciasEnTexto } from './fuentes';
 import { obtenerNotas, guardarNota, supabaseServer, normalizarEntidades, obtenerVersionesCompletas, type Version, type Analisis, type NotaFaro, type Cita, type CambioTexto } from './notas';
 
 const MINIMO = 400;
@@ -145,6 +145,7 @@ lenguaje: {nivel, marcas}. nivel is exactly one of: bajo, medio, alto, measuring
     .filter((c: any) => c.quien && c.cita.split(/\s+/).length >= 4 && esta(c.cita))
     .slice(0, 6);
 
+  resultado.agencias_nota = agenciasEnTexto(textoOriginal);
   resultado.texto_original = textoOriginal;
   resultado.texto_huella = await sha256(base);
   const c = await copia;
@@ -205,6 +206,7 @@ export type EntradaVerificar = {
   copia?: { url: string; fecha: string } | null;
   verificaciones_previas?: VerificacionPrevia[];
   tipos_afirmacion?: string[];
+  agencias_nota?: string[];
   todas_afirmaciones?: string[];
 };
 
@@ -290,6 +292,7 @@ contexto_faltante: array of up to 5 objects {dato, fuente}: relevant context tha
     faltante,
     eco,
     citas,
+    agencias_nota: Array.isArray(e.agencias_nota) ? e.agencias_nota.map(String).slice(0, 12) : [],
     ...(Array.isArray(e.verificaciones_previas) && e.verificaciones_previas.length ? { previas: e.verificaciones_previas.filter(v => v && /^https?:\/\//.test(String(v.url)) && afirmaciones.includes(v.afirmacion)).slice(0, 8) } : {}),
     memoria: {
       ...(e.texto_huella ? { texto_huella: e.texto_huella } : {}),

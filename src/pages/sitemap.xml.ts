@@ -5,7 +5,7 @@ import { obtenerNotas } from '../lib/notas';
 
 export const prerender = false;
 
-const FIJAS = ['/', '/manifiesto', '/metodologia', '/privacidad', '/terminos'];
+const FIJAS = ['/', '/manifiesto', '/metodologia', '/privacidad', '/terminos', '/soberania'];
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c] as string));
 
 export const GET: APIRoute = async ({ url }) => {
