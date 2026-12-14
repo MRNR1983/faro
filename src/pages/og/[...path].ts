@@ -1,14 +1,20 @@
 import type { APIRoute } from 'astro';
 import { obtenerNota } from '../../lib/notas';
 import QRCode from 'qrcode';
+import { Resvg } from '@resvg/resvg-js';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const FUENTES = ['DejaVuSans-Bold.ttf', 'DejaVuSansMono-Bold.ttf'].map(f => [path.join(process.cwd(), 'fonts', f), new URL(`../../../fonts/${f}`, import.meta.url).pathname].find(r => { try { return fs.existsSync(r); } catch { return false; } })).filter(Boolean) as string[];
 
 export const prerender = false;
 
 export const GET: APIRoute = async ({ params, url }) => {
-  const id = params.path as string;
+  const crudo = String(params.path ?? '');
+  const id = crudo.replace(/\.png$/, '');
   let titulo = "FARO // INTELIGENCIA";
   let subtitulo = "Verificador de hechos";
-  let fuentesTxt = "faro.com";
+  let fuentesTxt = url.host;
   
   if (id && !id.startsWith('local-')) {
     const nota = await obtenerNota(id);
@@ -35,7 +41,7 @@ export const GET: APIRoute = async ({ params, url }) => {
 
   const xml = (v: string) => v.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c] as string));
   titulo = xml(titulo); subtitulo = xml(subtitulo); fuentesTxt = xml(fuentesTxt);
-  const targetUrl = `${url.origin}/nota/${id}`;
+  const targetUrl = `${url.origin}/nota/${encodeURIComponent(id)}`;
   const qrSvg = await QRCode.toString(targetUrl, { type: 'svg', margin: 0, width: 120 });
 
   const svg = `
@@ -45,18 +51,18 @@ export const GET: APIRoute = async ({ params, url }) => {
       
       <circle cx="80" cy="120" r="15" fill="#111" />
       <polygon points="90,110 300,70 300,170 90,130" fill="rgba(17,17,17,0.06)" />
-      <text x="110" y="135" font-family="Helvetica, Arial, sans-serif" font-weight="900" font-size="60" fill="#111">DS</text>
-      <circle cx="195" cy="125" r="8" fill="#d32f2f" />
+      <text x="110" y="135" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-weight="900" font-size="60" fill="#111">DS</text>
+      <circle cx="214" cy="128" r="8" fill="#d32f2f" />
       
-      <text x="80" y="300" font-family="Helvetica, Arial, sans-serif" font-weight="bold" font-size="40" fill="#111">
+      <text x="80" y="300" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-weight="bold" font-size="40" fill="#111">
         ${titulo.match(/.{1,35}(\s|$)/g)?.map((line, i) => `<tspan x="80" dy="${i === 0 ? 0 : 55}">${line}</tspan>`).join('')}
       </text>
       
-      <text x="80" y="480" font-family="monospace" font-weight="bold" font-size="28" fill="#666">
+      <text x="80" y="480" font-family="DejaVu Sans Mono, monospace" font-weight="bold" font-size="28" fill="#666">
         ${subtitulo}
       </text>
 
-      <text x="80" y="520" font-family="monospace" font-weight="bold" font-size="22" fill="#d32f2f">
+      <text x="80" y="520" font-family="DejaVu Sans Mono, monospace" font-weight="bold" font-size="22" fill="#d32f2f">
         FUENTES: ${fuentesTxt}
       </text>
       
@@ -64,11 +70,12 @@ export const GET: APIRoute = async ({ params, url }) => {
         ${qrSvg}
       </g>
       
-      <text x="80" y="580" font-family="monospace" font-size="20" fill="#999">
+      <text x="80" y="580" font-family="DejaVu Sans Mono, monospace" font-size="20" fill="#666">
         FARO // LEE LA EVIDENCIA ANTES DE COMPARTIR
       </text>
     </svg>
   `;
 
-  return new Response(svg, { headers: { 'Content-Type': 'image/svg+xml' } });
+  const png = new Resvg(svg, { fitTo: { mode: 'width', value: 1200 }, font: { fontFiles: FUENTES, loadSystemFonts: FUENTES.length === 0, defaultFontFamily: 'DejaVu Sans' } }).render().asPng();
+  return new Response(png, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=600, s-maxage=600' } });
 };

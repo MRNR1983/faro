@@ -1,0 +1,24 @@
+---
+import Base from '../../layouts/Base.astro';
+import Header from '../../components/Header.astro';
+import { isLang, useTranslations } from '../../i18n/utils';
+
+export const prerender = false;
+const { locale } = Astro.params;
+if (!isLang(locale)) return new Response(null, { status: 404 });
+const t = useTranslations(locale);
+const parrafos = (['terms.p1', 'terms.p2', 'terms.p3', 'terms.p4', 'terms.p5'] as const);
+---
+<Base title={t('terms.meta')} description={t('terms.p1')}>
+  <Header back />
+  <main class="legal">
+    <h1>{t('terms.title')}</h1>
+    <p class="mono">{t('terms.updated')}</p>
+    {parrafos.map(k => <p>{t(k)}</p>)}
+  </main>
+  <style>
+    .legal { max-width: 760px; margin: 0 auto; padding: 4rem 1.5rem 0; font-size: 1.05rem; }
+    h1 { font-family: var(--fuente-periodico); text-transform: uppercase; }
+    .mono { font-family: var(--fuente-mono); font-size: 0.8rem; color: #555; }
+  </style>
+</Base>

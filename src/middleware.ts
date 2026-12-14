@@ -25,9 +25,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const primero = path.split('/')[1];
   if (isLang(primero)) {
     if (cookies.get(COOKIE)?.value !== primero) {
-      cookies.set(COOKIE, primero, { path: '/', maxAge: UN_ANIO, sameSite: 'lax' });
+      cookies.set(COOKIE, primero, { path: '/', maxAge: UN_ANIO, sameSite: 'lax', secure: url.protocol === 'https:' });
     }
-    return next();
+    const respuesta = await next();
+    if (respuesta.status === 404 && !path.endsWith('/404') && !respuesta.headers.get('content-type')?.includes('text/html')) return context.rewrite(`/${primero}/404`);
+    return respuesta;
   }
 
   const guardado = cookies.get(COOKIE)?.value;

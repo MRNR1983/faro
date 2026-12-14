@@ -14,7 +14,7 @@ const t = useTranslations(lang);
 const notas = await obtenerNotas();
 const entidades = agruparEntidades(notas).slice(0, 30);
 const fuentes = agruparFuentes(notas).slice(0, 30);
-const dict = clientDict(lang, ['home.archive', 'home.empty', 'home.view', 'home.local', 'home.alert.url', 'home.alert.duplicate', 'home.alert.image', 'home.alert.text']);
+const dict = clientDict(lang, ['home.archive', 'home.empty', 'home.view', 'home.local', 'home.alert.url', 'home.alert.duplicate', 'home.alert.image', 'home.alert.text', 'home.alert.short']);
 const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
 ---
 
@@ -101,7 +101,7 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
     $('url-input').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('btn-link').click(); } });
     $('btn-texto').addEventListener('click', () => {
       const texto = $('texto-input').value.trim();
-      if (texto.length < 40) { alert(dict['home.alert.text']); return; }
+      if (texto.length < 80) { alert(dict['home.alert.short']); return; }
       sessionStorage.setItem('faro_texto', texto);
       location.href = `${base}/verificar?modo=texto`;
     });
@@ -201,13 +201,13 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
     .tab:last-child { border-right: none; }
     .tab.activa { background: #eee; }
     .panel { padding: 2rem; display: flex; flex-direction: column; gap: 1rem; }
-    .panel input, .panel textarea { width: 100%; padding: 1rem; font-size: 1rem; border: 1px solid #ccc; font-family: var(--fuente-mono); color: #111; outline: none; }
+    .panel input, .panel textarea { width: 100%; padding: 1rem; font-size: 1rem; border: 1px solid #767676; font-family: var(--fuente-mono); color: #111; }
     .panel textarea { min-height: 140px; resize: vertical; }
     .btn { width: 100%; padding: 1rem; background: #111; color: #fff; border: none; font-family: var(--fuente-mono); font-weight: 700; text-transform: uppercase; cursor: pointer; }
     .archivo { padding: 3rem 0; background: #fafafa; border-top: 1px solid #eaeaea; border-bottom: 1px solid #eaeaea; }
     .archivo-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem; }
     .archivo-top h2 { font-family: var(--fuente-periodico); font-size: 1.5rem; margin: 0; text-transform: uppercase; }
-    #buscador { padding: 0.8rem 1rem; border: 1px solid #ccc; width: 100%; max-width: 300px; border-radius: 4px; font-family: var(--fuente-sans); }
+    #buscador { padding: 0.8rem 1rem; border: 1px solid #767676; width: 100%; max-width: 300px; border-radius: 4px; font-family: var(--fuente-sans); }
     #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem; }
     .vacio { font-family: var(--fuente-mono); color: #666; }
     #grid :global(.tarjeta) { display: flex; flex-direction: column; background: #fff; border: 1px solid #eaeaea; border-radius: 6px; transition: transform 0.2s; }
@@ -216,7 +216,7 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
     #grid :global(.t-res) { padding: 1.5rem; margin: 0; flex-grow: 1; color: #333; }
     #grid :global(.t-barra) { display: flex; height: 4px; background: #f0f0f0; }
     #grid :global(.t-pie) { padding: 1rem 1.5rem; border-top: 1px solid #eaeaea; display: flex; justify-content: space-between; font-family: var(--fuente-mono); font-size: 0.9rem; }
-    #grid :global(.v) { color: #2e7d32; } #grid :global(.r) { color: #d32f2f; } #grid :global(.g) { color: #757575; }
+    #grid :global(.v) { color: #2e7d32; } #grid :global(.r) { color: #d32f2f; } #grid :global(.g) { color: #666; }
     #grid :global(.ver) { font-weight: 700; text-decoration: underline; text-transform: uppercase; }
     .contexto { display: grid; grid-template-columns: 1fr; gap: 3rem; padding-top: 4rem; padding-bottom: 4rem; }
     @media (min-width: 768px) { .contexto { grid-template-columns: 1fr 1fr; } }
@@ -224,7 +224,7 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
     .contexto ul { list-style: none; padding: 0; margin: 0; }
     .contexto li { border-bottom: 1px solid #eaeaea; }
     .contexto a { display: flex; justify-content: space-between; padding: 1rem 0; font-weight: 600; text-transform: uppercase; font-size: 0.9rem; }
-    .nivel { color: #888; font-family: var(--fuente-mono); font-size: 0.75rem; text-align: right; }
+    .nivel { color: #666; font-family: var(--fuente-mono); font-size: 0.75rem; text-align: right; }
     .btn-b { background: #fff; color: #111 !important; border: 1px solid #111; text-align: center; display: block; }
     .estado { font-family: var(--fuente-mono); font-size: 0.85rem; color: #666; margin: 0; min-height: 1.2em; }
     .herramientas { display: flex; gap: 1rem; flex-wrap: wrap; padding-bottom: 4rem; }

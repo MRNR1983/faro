@@ -59,13 +59,34 @@ async function copiaArchivada(url: string): Promise<{ url: string; fecha: string
   return null;
 }
 
+export type VerificacionPrevia = { afirmacion: string; texto: string; revisor: string; calificacion: string; url: string; fecha?: string };
+
+async function verificacionesPrevias(afirmaciones: unknown, idioma: unknown): Promise<VerificacionPrevia[]> {
+  const clave = String(import.meta.env.GOOGLE_FACT_CHECK_API_KEY ?? '').trim();
+  const lista = (Array.isArray(afirmaciones) ? afirmaciones : []).map(String).filter(a => a.length > 20).slice(0, 7);
+  if (!clave || lista.length === 0) return [];
+  const lang = typeof idioma === 'string' && /^[a-z]{2}$/.test(idioma) ? `&languageCode=${idioma}` : '';
+  const porAfirmacion = await Promise.all(lista.map(async afirmacion => {
+    try {
+      const r = await fetch(`https://factchecktools.googleapis.com/v1alpha1/claims:search?query=${encodeURIComponent(afirmacion.slice(0, 200))}${lang}&pageSize=3&key=${clave}`, { signal: AbortSignal.timeout(8000) });
+      if (!r.ok) { console.error('[faro] FactCheck', r.status); return []; }
+      const d = await r.json();
+      return (d.claims ?? []).flatMap((c: any) => (c.claimReview ?? []).slice(0, 1).map((rv: any) => ({
+        afirmacion, texto: String(c.text ?? ''), revisor: String(rv.publisher?.name ?? rv.publisher?.site ?? ''),
+        calificacion: String(rv.textualRating ?? ''), url: String(rv.url ?? ''), ...(rv.reviewDate ? { fecha: String(rv.reviewDate) } : {}),
+      })));
+    } catch (e) { console.error('[faro] FactCheck:', e); return []; }
+  }));
+  const vistas = new Set<string>();
+  return porAfirmacion.flat().filter((v: VerificacionPrevia) => /^https?:\/\//.test(v.url) && v.revisor && !vistas.has(v.url) && vistas.add(v.url)).slice(0, 8);
+}
+
 export class ErrorFaro extends Error { constructor(msg: string, public status = 500) { super(msg); } }
 
 export async function extraerNota(entrada: { url?: string; text?: string }) {
   let textoOriginal = '';
   let urlOriginal = '';
   let copia: Promise<{ url: string; fecha: string } | null> = Promise.resolve(null);
-  let factCheck = null;
 
   if (entrada.url) {
     urlOriginal = entrada.url;
@@ -77,15 +98,6 @@ export async function extraerNota(entrada: { url?: string; text?: string }) {
     urlOriginal = 'Extracto de texto';
   } else {
     throw new ErrorFaro('Falta URL o Texto', 400);
-  }
-
-  if (import.meta.env.GOOGLE_FACT_CHECK_API_KEY && textoOriginal.length > 20) {
-    try {
-      const fcRes = await fetch(`https://factchecktools.googleapis.com/v1alpha1/claims:search?query=${encodeURIComponent(textoOriginal.substring(0, 100))}&key=${import.meta.env.GOOGLE_FACT_CHECK_API_KEY}`);
-      const fcData = await fcRes.json();
-      const claim = fcData.claims?.[0];
-      if (claim) factCheck = { publisher: claim.claimReview[0].publisher.name, rating: claim.claimReview[0].textualRating, url: claim.claimReview[0].url };
-    } catch (e) { console.error('[faro] FactCheck:', e); }
   }
 
   const resultado = await pedirJSON([
@@ -132,7 +144,8 @@ lenguaje: {nivel, marcas}. nivel is exactly one of: bajo, medio, alto, measuring
   const c = await copia;
   resultado.copia = c;
   resultado.wayback_url = c?.url ?? null;
-  resultado.fact_check = factCheck;
+  resultado.verificaciones_previas = await verificacionesPrevias(resultado.afirmaciones, resultado.idioma);
+  resultado.fact_check = resultado.verificaciones_previas[0] ?? null;
   return resultado;
 }
 
@@ -184,6 +197,7 @@ export type EntradaVerificar = {
   url: string; afirmaciones: string[]; resumen?: string; tema_principal?: string; figuras?: unknown; entidades?: unknown;
   idioma?: string; lenguaje?: any; citas?: { quien: string; cita: string }[]; texto_original?: string; texto_huella?: string;
   copia?: { url: string; fecha: string } | null;
+  verificaciones_previas?: VerificacionPrevia[];
 };
 
 export async function verificarNota(e: EntradaVerificar) {
@@ -255,6 +269,7 @@ contexto_faltante: array of up to 5 objects {dato, fuente}: relevant context tha
     faltante,
     eco,
     citas,
+    ...(Array.isArray(e.verificaciones_previas) && e.verificaciones_previas.length ? { previas: e.verificaciones_previas.filter(v => v && /^https?:\/\//.test(String(v.url)) && afirmaciones.includes(v.afirmacion)).slice(0, 8) } : {}),
     memoria: {
       ...(e.texto_huella ? { texto_huella: e.texto_huella } : {}),
       ...(e.copia ? { copia: e.copia } : {}),

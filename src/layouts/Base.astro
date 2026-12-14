@@ -1,14 +1,19 @@
 ---
 import '../styles/global.css';
-import { getLangFromUrl, useTranslations } from '../i18n/utils';
-interface Props { title?: string; description?: string; image?: string; }
+import { getLangFromUrl, useTranslations, localePath, stripLocale } from '../i18n/utils';
+import { locales } from '../i18n/ui';
+interface Props { title?: string; description?: string; image?: string; noindex?: boolean; }
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
 const {
   title = t('meta.title'),
   description = t('meta.description'),
-  image = "/logo-disrupthings.png"
+  image = "/og/inicio.png",
+  noindex = false
 } = Astro.props;
+const sinIdioma = stripLocale(Astro.url.pathname);
+const canonica = new URL(localePath(lang, sinIdioma), Astro.url).href;
+const imagen = new URL(image, Astro.url).href;
 ---
 <!doctype html>
 <html lang={lang}>
@@ -17,12 +22,26 @@ const {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='40' fill='%23111'/><circle cx='75' cy='50' r='12' fill='%23d32f2f'/></svg>" />
-    
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="canonical" href={canonica} />
+    {locales.map(l => <link rel="alternate" hreflang={l} href={new URL(localePath(l, sinIdioma), Astro.url).href} />)}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#111111" />
+
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content={new URL(image, Astro.url).href} />
+    <meta property="og:image" content={imagen} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:url" content={canonica} />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Faro" />
+    <meta property="og:locale" content={{ es: 'es_MX', en: 'en_US', pt: 'pt_BR' }[lang]} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={imagen} />
     
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -31,7 +50,7 @@ const {
     <style is:global>
       :root {
         --negro: #111111; --blanco: #ffffff; --bg: #fcfcfc;
-        --verde: #2e7d32; --rojo: #d32f2f; --gris: #757575;
+        --verde: #2e7d32; --rojo: #d32f2f; --gris: #666666;
         --fuente-periodico: 'Merriweather', serif;
         --fuente-sans: 'Inter', sans-serif;
         --fuente-mono: 'JetBrains Mono', monospace;
@@ -46,5 +65,21 @@ const {
   </head>
   <body>
     <slot />
+    <footer class="faro-pie">
+      <nav>
+        <a href={localePath(lang, '/manifiesto')}>{t('nav.manifesto')}</a>
+        <a href={localePath(lang, '/metodologia')}>{t('nav.methodology')}</a>
+        <a href={localePath(lang, '/privacidad')}>{t('nav.privacy')}</a>
+        <a href={localePath(lang, '/terminos')}>{t('nav.terms')}</a>
+      </nav>
+      <p>Faro · Disrupthings</p>
+    </footer>
+    <style is:global>
+      .faro-pie { border-top: 1px solid #eaeaea; margin-top: 4rem; padding: 2rem 1.5rem; font-family: var(--fuente-mono); font-size: 0.8rem; color: #555; text-align: center; }
+      .faro-pie nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.5rem; margin-bottom: 0.75rem; }
+      .faro-pie a { text-transform: uppercase; font-weight: 700; color: #111 !important; }
+      .faro-pie a:hover, .faro-pie a:focus-visible { text-decoration: underline !important; }
+      .faro-pie p { margin: 0; }
+    </style>
   </body>
 </html>

@@ -15,11 +15,11 @@ const nota = id.startsWith('local-') ? null : await obtenerNota(id);
 const resumen = nota?.resumen ?? '';
 const noteUrl = new URL(localePath(lang, `/nota/${encodeURIComponent(id)}`), Astro.url).href;
 const qrSvg = await QRCode.toString(noteUrl, { type: 'svg', margin: 0, color: { dark: '#111111', light: '#ffffff' } });
-const dict = clientDict(lang, ['note.empty.favor', 'note.empty.against', 'note.empty.none', 'note.sources', 'note.notFound', 'card.copied', 'card.copy', 'card.shareText', 'card.noShare', 'note.favor', 'note.against', 'note.noEvidence', 'note.sources.count', 'eco.repeated', 'eco.copied', 'eco.agencies', 'eco.none', 'eco.family.agency', 'eco.family.copy', 'eco.family.repeat', 'eco.card', 'eco.card.none', 'ent.persona', 'ent.institucion', 'ent.experto', 'lang.bajo', 'lang.medio', 'lang.alto', 'lang.none', 'note.missing.none', 'tl.first', 'tl.same', 'tl.added', 'tl.removed', 'tl.changed', 'hash.ok', 'hash.bad', 'hash.none', 'src.gobierno', 'src.agencia', 'src.medio', 'src.academia', 'src.red_social', 'src.otro', 'src.sin_dato', 'card.independent', 'card.missing', 'card.language', 'time.analyzed', 'time.viewing', 'quotes.found', 'quotes.only', 'quotes.none', 'memory.copy.none', 'memory.words', 'tl.textChanged', 'tl.textAdded', 'tl.textRemoved', 'tl.copy', 'lang.headline', 'lang.headline.level', 'card.quotes']);
+const dict = clientDict(lang, ['note.empty.favor', 'note.empty.against', 'note.empty.none', 'note.sources', 'note.notFound', 'card.copied', 'card.copy', 'card.shareText', 'card.noShare', 'note.favor', 'note.against', 'note.noEvidence', 'note.sources.count', 'eco.repeated', 'eco.copied', 'eco.agencies', 'eco.none', 'eco.family.agency', 'eco.family.copy', 'eco.family.repeat', 'eco.card', 'eco.card.none', 'ent.persona', 'ent.institucion', 'ent.experto', 'lang.bajo', 'lang.medio', 'lang.alto', 'lang.none', 'note.missing.none', 'tl.first', 'tl.same', 'tl.added', 'tl.removed', 'tl.changed', 'hash.ok', 'hash.bad', 'hash.none', 'src.gobierno', 'src.agencia', 'src.medio', 'src.academia', 'src.red_social', 'src.otro', 'src.sin_dato', 'card.independent', 'card.missing', 'card.language', 'time.analyzed', 'time.viewing', 'quotes.found', 'quotes.only', 'quotes.none', 'memory.copy.none', 'memory.words', 'tl.textChanged', 'tl.textAdded', 'tl.textRemoved', 'tl.copy', 'lang.headline', 'lang.headline.level', 'card.quotes', 'prior.rating', 'prior.claim', 'prior.none']);
 const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang}` };
 ---
 
-<Base title={`${t('note.meta')}${nota?.tema_principal ? ' // ' + nota.tema_principal : ''}`} description={resumen.slice(0, 150)} image={`/og/${id}`}>
+<Base title={`${t('note.meta')}${nota?.tema_principal ? ' // ' + nota.tema_principal : ''}`} description={resumen.slice(0, 150)} image={`/og/${encodeURIComponent(id)}.png`}>
   <Header back />
   <script id="ctx-nota" type="application/json" set:html={JSON.stringify(ctx).replace(/</g, '\\u003c')} />
 
@@ -55,6 +55,11 @@ const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang
       <section><h2 class="h-g">{t('note.noEvidence')}</h2><div id="lista-sin" class="lista"></div></section>
     </div>
 
+    <section id="sec-previas" class="bloque oculto">
+      <h2>{t('prior.title')}</h2>
+      <p class="mono">{t('prior.intro')}</p>
+      <ul id="previas" class="citas"></ul>
+    </section>
     <div class="rejilla">
       <section class="bloque">
         <h2>{t('note.sources.title')}</h2>
@@ -207,6 +212,12 @@ const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang
       (eco?.copias ?? []).slice(0, 3).forEach((c: any) => arbol.push(`<p>${esc(dict['eco.copied'])} ${esc(c.a)} · ${esc(c.b)}: <q>${esc(c.frase)}</q></p>`));
       $('eco').innerHTML = arbol.join('') || `<p class="vacio">${esc(dict['eco.none'])}</p>`;
 
+      const previas: any[] = Array.isArray(analisis.previas) ? analisis.previas : [];
+      if (previas.length) {
+        $('sec-previas').classList.remove('oculto');
+        $('previas').innerHTML = previas.map((v: any) => `<li><span class="quien">${esc(v.revisor)}</span><q>${esc(v.texto || v.afirmacion)}</q><span class="mono">${esc(dict['prior.rating'])}: <b>${esc(v.calificacion)}</b>${v.fecha ? ' · ' + esc(fechaTxt(v.fecha)) : ''} · <a class="enlace-real" href="${esc(v.url)}" target="_blank" rel="noopener">${esc(dominioDe(v.url))} ↗</a></span></li>`).join('');
+      }
+
       const lg = analisis.lenguaje ?? { nivel: 'bajo', marcas: [] };
       $('lenguaje-nivel').innerHTML = `<span class="pastilla p-${esc(lg.nivel)}">${esc(dict['lang.' + lg.nivel] ?? lg.nivel)}</span>`;
       $('lenguaje-marcas').innerHTML = (lg.marcas ?? []).map((m: any) => `<li><q>${esc(m.cita)}</q><span>${esc(m.razon)}</span></li>`).join('') || `<li class="vacio">${esc(dict['lang.none'])}</li>`;
@@ -308,22 +319,22 @@ const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang
     .chips { display: flex; flex-wrap: wrap; gap: 0.6rem; }
     .chips :global(.chip-ent) { display: inline-flex; flex-direction: column; border: 1px solid #ddd; border-radius: 6px; padding: 0.5rem 0.8rem; }
     .chips :global(.chip-ent:hover) { border-color: #111; }
-    .chips :global(.chip-ent small) { font-family: var(--fuente-mono); font-size: 0.7rem; color: #888; text-transform: uppercase; }
+    .chips :global(.chip-ent small) { font-family: var(--fuente-mono); font-size: 0.7rem; color: #666; text-transform: uppercase; }
     .columnas { display: grid; grid-template-columns: 1fr; gap: 1.5rem; margin: 1rem 0 2rem; }
     @media (min-width: 768px) { .columnas { grid-template-columns: repeat(3, 1fr); } }
     .columnas h2 { font-family: var(--fuente-periodico); font-size: 1.2rem; margin: 0 0 1rem; padding-bottom: 0.5rem; text-transform: uppercase; }
-    .h-v { color: #2e7d32; border-bottom: 2px solid #2e7d32; } .h-r { color: #c62828; border-bottom: 2px solid #c62828; } .h-g { color: #757575; border-bottom: 2px solid #757575; }
+    .h-v { color: #2e7d32; border-bottom: 2px solid #2e7d32; } .h-r { color: #c62828; border-bottom: 2px solid #c62828; } .h-g { color: #666; border-bottom: 2px solid #757575; }
     .lista { display: flex; flex-direction: column; gap: 1rem; }
     .lista :global(.idea) { border: 1px solid #eaeaea; border-radius: 6px; padding: 1rem; }
     .lista :global(.en) { font-weight: 700; margin: 0 0 0.6rem; }
     .lista :global(.ex) { color: #555; font-size: 0.92rem; margin: 0 0 0.6rem; }
-    .lista :global(.fu) { font-family: var(--fuente-mono); font-size: 0.75rem; color: #888; margin: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .lista :global(.fu) { font-family: var(--fuente-mono); font-size: 0.75rem; color: #666; margin: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
     :global(.vacio) { color: #666; font-size: 0.9rem; margin: 0; }
     .rejilla { display: grid; grid-template-columns: 1fr; gap: 0 3rem; }
     @media (min-width: 900px) { .rejilla { grid-template-columns: 1fr 1fr; } }
     .tabla { list-style: none; padding: 0; margin: 1rem 0 0; }
     .tabla :global(li) { display: grid; grid-template-columns: 1fr auto auto; gap: 1rem; padding: 0.5rem 0; border-bottom: 1px solid #f0f0f0; font-size: 0.9rem; align-items: center; }
-    .tabla :global(li span), .eco :global(li span) { font-family: var(--fuente-mono); font-size: 0.75rem; color: #888; }
+    .tabla :global(li span), .eco :global(li span) { font-family: var(--fuente-mono); font-size: 0.75rem; color: #666; }
     .tabla :global(li a), .eco :global(li a) { font-weight: 600; }
     .eco :global(.familia) { border: 1px solid #ddd; border-radius: 6px; margin-bottom: 0.8rem; background: #fafafa; }
     .eco :global(.familia summary) { cursor: pointer; padding: 0.7rem 1rem; display: flex; justify-content: space-between; gap: 1rem; font-size: 0.9rem; }
@@ -346,7 +357,7 @@ const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang
     .memoria p { margin: 0.4rem 0; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
     .linea :global(.cambio) { margin-top: 0.5rem; padding: 0.6rem 0.8rem; background: #fafafa; border-left: 3px solid #b08900; font-size: 0.88rem; }
     .linea :global(.cambio p) { margin: 0.3rem 0 0; color: #444; }
-    .linea :global(.cambio .menos) { text-decoration: line-through; color: #777; }
+    .linea :global(.cambio .menos) { text-decoration: line-through; color: #666; }
     .marcas { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.6rem; }
     .marcas :global(li) { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.92rem; border-left: 2px solid #ddd; padding-left: 0.8rem; }
     .marcas :global(q) { font-weight: 600; }
@@ -371,14 +382,14 @@ const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang
     .tj-resumen { color: #444; font-size: 0.92rem; margin: 0 0 1rem; }
     .tj-barra { display: flex; height: 6px; background: #f0f0f0; margin-bottom: 0.6rem; }
     .tj-conteo { display: flex; gap: 1rem; flex-wrap: wrap; font-family: var(--fuente-mono); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; margin-bottom: 0.8rem; }
-    .tarjeta :global(.v) { color: #2e7d32; } .tarjeta :global(.r) { color: #c62828; } .tarjeta :global(.g) { color: #757575; }
+    .tarjeta :global(.v) { color: #2e7d32; } .tarjeta :global(.r) { color: #c62828; } .tarjeta :global(.g) { color: #666; }
     .tj-datos { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem 1rem; font-family: var(--fuente-mono); font-size: 0.72rem; color: #333; }
     .tj-datos :global(li) { border-left: 2px solid #111; padding-left: 0.5rem; }
     .tj-qr { display: flex; gap: 1rem; align-items: center; background: #f9f9f9; border: 1px solid #eaeaea; padding: 0.8rem; }
     .tj-qr-img { width: 88px; height: 88px; flex-shrink: 0; }
     .tj-qr-img :global(svg) { width: 100%; height: 100%; display: block; }
     .tj-qr p { font-family: var(--fuente-mono); font-size: 0.72rem; line-height: 1.4; margin: 0 0 0.3rem; }
-    .tj-fecha { font-family: var(--fuente-mono); font-size: 0.66rem; color: #777; display: block; }
+    .tj-fecha { font-family: var(--fuente-mono); font-size: 0.66rem; color: #666; display: block; }
     .botones { display: flex; gap: 1rem; max-width: 460px; margin-top: 1rem; }
     .btn { flex: 1; padding: 0.8rem 1rem; background: #111; color: #fff; border: 1px solid #111; font-family: var(--fuente-mono); font-weight: 700; text-transform: uppercase; cursor: pointer; text-align: center; }
     .btn-b { background: #fff; color: #111 !important; }

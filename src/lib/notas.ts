@@ -29,6 +29,7 @@ export type Analisis = {
   eco?: Eco;
   citas?: Cita[];
   memoria?: Memoria;
+  previas?: { afirmacion: string; texto: string; revisor: string; calificacion: string; url: string; fecha?: string }[];
 };
 
 export type Version = {

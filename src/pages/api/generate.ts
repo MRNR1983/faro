@@ -24,6 +24,7 @@ interface Payload {
 }
 
 export const POST: APIRoute = async ({ request }) => {
+  if (!import.meta.env.DEV) return new Response(null, { status: 404 });
   let body: Payload;
   try {
     body = await request.json();

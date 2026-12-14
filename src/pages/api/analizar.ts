@@ -3,6 +3,7 @@ import type { APIRoute } from 'astro';
 export const prerender = false;
 
 export const POST: APIRoute = async ({ request }) => {
+  if (!import.meta.env.DEV) return new Response(null, { status: 404 });
   try {
     const body = await request.json();
     const url = body.url;
