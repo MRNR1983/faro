@@ -16,7 +16,7 @@ const nota = id.startsWith('local-') ? null : await obtenerNota(id);
 const resumen = nota?.resumen ?? '';
 const noteUrl = new URL(localePath(lang, `/nota/${encodeURIComponent(id)}`), Astro.url).href;
 const qrSvg = await QRCode.toString(noteUrl, { type: 'svg', margin: 0, color: { dark: '#111111', light: '#ffffff' } });
-const dict = clientDict(lang, ['note.empty.favor', 'note.empty.against', 'note.empty.none', 'note.sources', 'note.notFound', 'card.copied', 'card.copy', 'card.shareText', 'card.noShare', 'note.favor', 'note.against', 'note.noEvidence', 'note.sources.count', 'eco.repeated', 'eco.copied', 'eco.agencies', 'eco.none', 'eco.family.agency', 'eco.family.copy', 'eco.family.repeat', 'eco.card', 'eco.card.none', 'ent.persona', 'ent.institucion', 'ent.experto', 'lang.bajo', 'lang.medio', 'lang.alto', 'lang.none', 'note.missing.none', 'tl.first', 'tl.same', 'tl.added', 'tl.removed', 'tl.changed', 'hash.ok', 'hash.bad', 'hash.none', 'src.gobierno', 'src.agencia', 'src.medio', 'src.academia', 'src.red_social', 'src.otro', 'src.sin_dato', 'card.independent', 'card.missing', 'card.language', 'time.analyzed', 'time.viewing', 'quotes.found', 'quotes.only', 'quotes.none', 'memory.copy.none', 'memory.words', 'tl.textChanged', 'tl.textAdded', 'tl.textRemoved', 'tl.copy', 'lang.headline', 'lang.headline.level', 'card.quotes', 'prior.rating', 'prior.claim', 'prior.none', 'idea.base', 'idea.primary', 'idea.review', 'idea.related']);
+const dict = clientDict(lang, ['note.empty.favor', 'note.empty.against', 'note.empty.none', 'note.sources', 'note.notFound', 'card.copied', 'card.copy', 'card.shareText', 'card.noShare', 'note.favor', 'note.against', 'note.noEvidence', 'note.sources.count', 'eco.repeated', 'eco.copied', 'eco.agencies', 'eco.none', 'eco.family.agency', 'eco.family.copy', 'eco.family.repeat', 'eco.card', 'eco.card.none', 'ent.persona', 'ent.institucion', 'ent.experto', 'lang.bajo', 'lang.medio', 'lang.alto', 'lang.none', 'note.missing.none', 'tl.first', 'tl.same', 'tl.added', 'tl.removed', 'tl.changed', 'hash.ok', 'hash.bad', 'hash.none', 'src.gobierno', 'src.agencia', 'src.medio', 'src.academia', 'src.red_social', 'src.otro', 'src.sin_dato', 'card.independent', 'card.missing', 'card.language', 'time.analyzed', 'time.viewing', 'quotes.found', 'quotes.only', 'quotes.none', 'memory.copy.none', 'memory.words', 'tl.textChanged', 'tl.textAdded', 'tl.textRemoved', 'tl.copy', 'lang.headline', 'lang.headline.level', 'card.quotes', 'prior.rating', 'prior.claim', 'prior.none', 'idea.base', 'idea.primary', 'idea.review', 'idea.related', 'tipo.hecho', 'tipo.opinion', 'tipo.acusacion', 'tipo.prediccion', 'tipo.noVerifica', 'card.timeline']);
 const otras = nota ? (await obtenerNotas()).filter(n => n.id !== nota.id) : [];
 const relacionadas = nota ? nota.ideas.map(i => {
   const texto = i.enunciado ?? i.idea_es ?? '';
@@ -25,7 +25,7 @@ const relacionadas = nota ? nota.ideas.map(i => {
 const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang}`, relacionadas };
 ---
 
-<Base title={`${t('note.meta')}${nota?.tema_principal ? ' // ' + nota.tema_principal : ''}`} description={resumen.slice(0, 150)} image={`/og/${encodeURIComponent(id)}.png`}>
+<Base title={`${t('note.meta')}${nota?.tema_principal ? ' // ' + nota.tema_principal : ''}`} description={resumen.slice(0, 150)} image={`/og/${encodeURIComponent(id)}.png?lang=${lang}`}>
   <Header back />
   <script id="ctx-nota" type="application/json" set:html={JSON.stringify(ctx).replace(/</g, '\\u003c')} />
 
@@ -40,6 +40,7 @@ const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang
     <div class="tiempos">
       <span>{t('time.analyzed')}: <b id="t-analizado"></b></span>
       <span>{t('time.viewing')}: <b class="t-ahora"></b></span>
+      <button type="button" class="btn-imprimir" onclick="window.print()">{t('note.print')}</button>
     </div>
     <div class="meta"><span id="tema"></span></div>
     <h1>{t('note.summary')}</h1>
@@ -119,6 +120,7 @@ const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang
         <div id="tj-barra" class="tj-barra"></div>
         <div id="tj-conteo" class="tj-conteo"></div>
         <ul id="tj-datos" class="tj-datos"></ul>
+        <div id="tj-linea" class="tj-linea"></div>
         <div class="tj-qr">
           <div class="tj-qr-img" role="img" aria-label={t('qr.aria')} set:html={qrSvg} />
           <div>
@@ -133,6 +135,13 @@ const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang
         <button id="btn-compartir" class="btn">{t('card.share')}</button>
         <button id="btn-copiar" class="btn btn-b">{t('card.copy')}</button>
       </div>
+      <p class="redes"><span>{t('share.label')}</span>
+        <a id="r-whatsapp" target="_blank" rel="noopener">WhatsApp</a>
+        <a id="r-x" target="_blank" rel="noopener">X</a>
+        <a id="r-facebook" target="_blank" rel="noopener">Facebook</a>
+        <a id="r-telegram" target="_blank" rel="noopener">Telegram</a>
+        <a id="r-reddit" target="_blank" rel="noopener">Reddit</a>
+      </p>
     </section>
   </main>
 
@@ -200,8 +209,9 @@ const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang
         const principal = [...fuentes].sort((a: string, b: string) => pesoFuente(a) - pesoFuente(b))[0];
         const baseTxt = dominios.length ? `<p class="base">${esc(dict['idea.base'].replace('{n}', String(dominios.length)))} · ${esc(dict['idea.primary'])}: ${esc(dominioDe(principal))} (${esc(tipoTxt(principal))})</p>` : '';
         const revisar = i.revisar ? `<p class="revisar">${esc(dict['idea.review'])}</p>` : '';
+        const tipo = i.tipo && i.tipo !== 'hecho' ? `<p class="tipo-idea">${esc(dict['tipo.' + i.tipo] ?? i.tipo)}${i.tipo === 'opinion' || i.tipo === 'prediccion' ? ` · ${esc(dict['tipo.noVerifica'].replace('{tipo}', (dict['tipo.' + i.tipo] ?? '').toLowerCase()))}` : ''}</p>` : '';
         const rel = (relacionadas[ideas.indexOf(i)] ?? []).map((r: any) => `<a class="enlace-real" href="${base}/nota/${encodeURIComponent(r.id)}">${esc(r.tema || r.id)}</a> (${esc(estadoTxt(r.estado))}, ${esc(fechaTxt(r.fecha))})`).join(' · ');
-        return `<article class="idea"><p class="en">“${esc(i.enunciado)}”</p>${revisar}${i.explicacion ? `<p class="ex">${esc(i.explicacion)}</p>` : ''}${baseTxt}${links ? `<p class="fu">${esc(dict['note.sources'])}: ${links}</p>` : ''}${rel ? `<p class="rel">${esc(dict['idea.related'])}: ${rel}</p>` : ''}</article>`;
+        return `<article class="idea"><p class="en">“${esc(i.enunciado)}”</p>${tipo}${revisar}${i.explicacion ? `<p class="ex">${esc(i.explicacion)}</p>` : ''}${baseTxt}${links ? `<p class="fu">${esc(dict['note.sources'])}: ${links}</p>` : ''}${rel ? `<p class="rel">${esc(dict['idea.related'])}: ${rel}</p>` : ''}</article>`;
       };
       const vacio = (k: string) => `<p class="vacio">${esc(dict[k])}</p>`;
       $('lista-favor').innerHTML = fav.map(render).join('') || vacio('note.empty.favor');
@@ -294,9 +304,17 @@ const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang
         ...(citasDichas.length ? [dict['card.quotes'].replace('{c}', String(citasDichas.filter((c: any) => c.confirmada_en?.length).length)).replace('{t}', String(citasDichas.length))] : []),
       ];
       $('tj-datos').innerHTML = datos.map(d => `<li>${esc(d)}</li>`).join('');
+      $('tj-linea').innerHTML = versiones.length ? `<b>${esc(dict['card.timeline'])}</b>` + versiones.slice(-3).map((v: any) => `<span>v${versiones.indexOf(v) + 1} · ${esc(fechaTxt(v.fecha))}</span>`).join('') : '';
       $('tj-huella').textContent = ultima?.huella ? `SHA-256 ${String(ultima.huella).slice(0, 16)}…` : '';
     }
 
+    const textoRed = encodeURIComponent(`${dict['card.shareText']} ${noteUrl}`);
+    const urlRed = encodeURIComponent(noteUrl);
+    ($('r-whatsapp') as HTMLAnchorElement).href = `https://wa.me/?text=${textoRed}`;
+    ($('r-x') as HTMLAnchorElement).href = `https://x.com/intent/post?text=${encodeURIComponent(dict['card.shareText'])}&url=${urlRed}`;
+    ($('r-facebook') as HTMLAnchorElement).href = `https://www.facebook.com/sharer/sharer.php?u=${urlRed}`;
+    ($('r-telegram') as HTMLAnchorElement).href = `https://t.me/share/url?url=${urlRed}&text=${encodeURIComponent(dict['card.shareText'])}`;
+    ($('r-reddit') as HTMLAnchorElement).href = `https://www.reddit.com/submit?url=${urlRed}`;
     $('btn-compartir').addEventListener('click', () => {
       if (navigator.share) navigator.share({ title: 'Faro', text: dict['card.shareText'], url: noteUrl }).catch(() => {});
       else alert(dict['card.noShare']);
@@ -387,6 +405,20 @@ const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang
     .huella code { font-size: 0.75rem; word-break: break-all; background: #fafafa; border: 1px solid #eee; padding: 0.3rem 0.5rem; max-width: 100%; }
     .huella .btn { width: auto; flex: 0 0 auto; }
     .huella p { flex-basis: 100%; margin: 0; }
+    .tiempos .btn-imprimir { margin-left: auto; background: #fff; border: 1px solid #111; font-family: var(--fuente-mono); font-size: 0.75rem; text-transform: uppercase; padding: 0.35rem 0.8rem; cursor: pointer; color: #111; }
+    .lista :global(.idea .tipo-idea) { font-family: var(--fuente-mono); font-size: 0.72rem; text-transform: uppercase; color: #444; margin: 0.3rem 0; }
+    .tj-linea { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; font-family: var(--fuente-mono); font-size: 0.7rem; color: #555; border-left: 2px solid #111; padding-left: 0.6rem; margin: 0.8rem 0; }
+    .tj-linea:empty { display: none; }
+    .tj-linea :global(b) { width: 100%; text-transform: uppercase; color: #111; }
+    .redes { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; font-family: var(--fuente-mono); font-size: 0.8rem; margin-top: 1rem; }
+    .redes span { color: #555; text-transform: uppercase; }
+    .redes a { font-weight: 700; text-decoration: underline !important; text-underline-offset: 3px; }
+    @media print {
+      :global(.faro-header), :global(.faro-pie), .botones, .redes, .btn-imprimir, #caja-actualizar, #huella-btn, :global(button) { display: none !important; }
+      .wrap { max-width: none; padding: 0; }
+      .compartir { break-before: page; }
+      :global(a.enlace-real) { text-decoration: none !important; }
+    }
     .compartir { border-top: 1px solid #eaeaea; padding-top: 2rem; }
     .compartir > h2 { font-family: var(--fuente-mono); font-size: 0.9rem; color: #666; text-transform: uppercase; margin: 0 0 1rem; }
     .tarjeta { display: block; max-width: 460px; border: 1px solid #111; background: #fff; padding: 1.5rem; }

@@ -1,6 +1,8 @@
 import type { APIRoute } from 'astro';
 import { obtenerNota } from '../../lib/notas';
 import QRCode from 'qrcode';
+import { isLang, useTranslations } from '../../i18n/utils';
+import { dateLocale, defaultLang } from '../../i18n/ui';
 import { Resvg } from '@resvg/resvg-js';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,9 +14,13 @@ export const prerender = false;
 export const GET: APIRoute = async ({ params, url }) => {
   const crudo = String(params.path ?? '');
   const id = crudo.replace(/\.png$/, '');
-  let titulo = "FARO // INTELIGENCIA";
-  let subtitulo = "Verificador de hechos";
+  const pedido = url.searchParams.get('lang');
+  const lang = isLang(pedido) ? pedido : defaultLang;
+  const t = useTranslations(lang);
+  let titulo = t('og.title');
+  let subtitulo = t('og.sub');
   let fuentesTxt = url.host;
+  let analizado = '';
   
   if (id && !id.startsWith('local-')) {
     const nota = await obtenerNota(id);
@@ -26,22 +32,21 @@ export const GET: APIRoute = async ({ params, url }) => {
       const sinEv = nota.ideas.filter(i => i.estado_evidencia?.includes('EN CONTRA')).length;
       const sinPruebas = nota.ideas.filter(i => !i.estado_evidencia?.includes('A FAVOR') && !i.estado_evidencia?.includes('EN CONTRA')).length;
       
-      subtitulo = `${conEv} A FAVOR // ${sinEv} EN CONTRA // ${sinPruebas} SIN EVIDENCIA`;
+      subtitulo = `${conEv} ${t('note.favor').toUpperCase()} // ${sinEv} ${t('note.against').toUpperCase()} // ${sinPruebas} ${t('note.noEvidence').toUpperCase()}`;
+      const fechaUltima = nota.versiones.at(-1)?.fecha ?? nota.fecha;
+      analizado = `${t('og.analyzed')}: ${new Date(fechaUltima).toLocaleString(dateLocale[lang], { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })} UTC`;
       
       const fuentesSet = new Set<string>();
       nota.ideas.forEach(i => (i.fuentes ?? []).forEach((f: string) => {
           try { fuentesSet.add(new URL(f).hostname.replace('www.', '')); } catch(e){}
       }));
-      fuentesTxt = Array.from(fuentesSet).slice(0, 3).join(' | ') || 'Sin fuentes externas';
+      fuentesTxt = Array.from(fuentesSet).slice(0, 3).join(' | ') || t('og.noSources');
     }
-  } else {
-    titulo = "FARO // Verifica la noticia";
-    subtitulo = "Analiza las afirmaciones y descubre la evidencia.";
   }
 
   const xml = (v: string) => v.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c] as string));
-  titulo = xml(titulo); subtitulo = xml(subtitulo); fuentesTxt = xml(fuentesTxt);
-  const targetUrl = `${url.origin}/nota/${encodeURIComponent(id)}`;
+  titulo = xml(titulo); subtitulo = xml(subtitulo); fuentesTxt = xml(fuentesTxt); analizado = xml(analizado);
+  const targetUrl = id ? `${url.origin}/${lang}/nota/${encodeURIComponent(id)}` : `${url.origin}/${lang}/`;
   const qrSvg = await QRCode.toString(targetUrl, { type: 'svg', margin: 0, width: 120 });
 
   const svg = `
@@ -63,15 +68,16 @@ export const GET: APIRoute = async ({ params, url }) => {
       </text>
 
       <text x="80" y="520" font-family="DejaVu Sans Mono, monospace" font-weight="bold" font-size="22" fill="#d32f2f">
-        FUENTES: ${fuentesTxt}
+        ${xml(t('og.sources'))}: ${fuentesTxt}
       </text>
       
       <g transform="translate(980, 380)">
         ${qrSvg}
       </g>
       
-      <text x="80" y="580" font-family="DejaVu Sans Mono, monospace" font-size="20" fill="#666">
-        FARO // LEE LA EVIDENCIA ANTES DE COMPARTIR
+ ${analizado ? `<text x="80" y="555" font-family="DejaVu Sans Mono, monospace" font-size="20" fill="#111">${analizado}</text>` : ''}
+      <text x="80" y="595" font-family="DejaVu Sans Mono, monospace" font-size="20" fill="#666">
+        ${xml(t('og.cta'))}
       </text>
     </svg>
   `;

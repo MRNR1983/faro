@@ -8,7 +8,7 @@ const { locale } = Astro.params;
 if (!isLang(locale)) return new Response(null, { status: 404 });
 const lang = locale;
 const t = useTranslations(lang);
-const dict = clientDict(lang, ['verify.log.connect', 'verify.log.extract', 'verify.log.ok', 'verify.log.search', 'verify.log.eval', 'verify.log.save', 'verify.none', 'verify.missingUrl', 'verify.select.min', 'prior.early', 'prior.rating', 'err.limite', 'err.invalida', 'err.link', 'err.corto', 'err.falta', 'err.seleccion', 'err.ilegible', 'err.ia', 'err.servidor']);
+const dict = clientDict(lang, ['verify.log.connect', 'verify.log.extract', 'verify.log.ok', 'verify.log.search', 'verify.log.eval', 'verify.log.save', 'verify.none', 'verify.missingUrl', 'verify.select.min', 'prior.early', 'prior.rating', 'err.limite', 'err.invalida', 'err.link', 'err.corto', 'err.falta', 'err.seleccion', 'err.ilegible', 'err.ia', 'err.servidor', 'tipo.hecho', 'tipo.opinion', 'tipo.acusacion', 'tipo.prediccion']);
 const ctx = { dict, base: `/${lang}` };
 ---
 
@@ -60,7 +60,7 @@ const ctx = { dict, base: `/${lang}` };
         $('cargando').classList.add('oculto');
         $('seleccion').classList.remove('oculto');
         $('lista').innerHTML = datos.afirmaciones.map((a, i) => `
-          <label class="chk"><input type="checkbox" value="${i}" checked><span class="caja"></span><span class="txt">${esc(a)}</span></label>`).join('');
+          <label class="chk"><input type="checkbox" value="${i}" checked><span class="caja"></span><span class="txt">${esc(a)}${(datos.tipos_afirmacion?.[i] ?? 'hecho') !== 'hecho' ? ` <small class="tipo">${esc(dict['tipo.' + datos.tipos_afirmacion[i]] ?? '')}</small>` : ''}</span></label>`).join('');
         const previas = Array.isArray(datos.verificaciones_previas) ? datos.verificaciones_previas : [];
         if (previas.length) {
           $('previas').classList.remove('oculto');
@@ -80,7 +80,7 @@ const ctx = { dict, base: `/${lang}` };
       try {
         const res = await fetch('/api/verificar', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...datos, url: url || 'texto', afirmaciones: elegidas })
+          body: JSON.stringify({ ...datos, url: url || 'texto', afirmaciones: elegidas, todas_afirmaciones: datos.afirmaciones })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(mensajeError(data));
@@ -116,5 +116,6 @@ const ctx = { dict, base: `/${lang}` };
     .previas :global(ul) { margin: 0.5rem 0 0; padding-left: 1.1rem; }
     .previas :global(li) { margin-bottom: 0.4rem; }
     .btn { width: 100%; padding: 1.1rem; background: #111; color: #fff; border: none; font-family: var(--fuente-mono); font-weight: 700; font-size: 1rem; text-transform: uppercase; cursor: pointer; }
-  </style>
+    :global(.tipo) { font-family: var(--fuente-mono); font-size: 0.7rem; text-transform: uppercase; border: 1px solid #999; color: #444; padding: 0.05rem 0.4rem; margin-left: 0.3rem; white-space: nowrap; }
+</style>
 </Base>

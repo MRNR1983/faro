@@ -12,6 +12,7 @@ export type IdeaNota = {
   fuentes_links?: string[];
   confianza?: number;
   revisar?: boolean;
+  tipo?: 'hecho' | 'opinion' | 'acusacion' | 'prediccion';
 };
 
 export type TipoEntidad = 'persona' | 'institucion' | 'experto';

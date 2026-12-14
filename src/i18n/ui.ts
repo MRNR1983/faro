@@ -246,6 +246,20 @@ const es = {
   'idea.primary': "principal",
   'idea.review': "Confianza baja: necesita revisión humana",
   'idea.related': "También evaluada en",
+  'note.print': "Imprimir o guardar PDF",
+  'card.timeline': "Versiones",
+  'share.label': "Compartir en",
+  'tipo.hecho': "Hecho",
+  'tipo.opinion': "Opinión",
+  'tipo.acusacion': "Acusación",
+  'tipo.prediccion': "Predicción",
+  'tipo.noVerifica': "Es {tipo}: no se califica con evidencia.",
+  'og.title': "FARO // Verifica la noticia",
+  'og.sub': "Analiza las afirmaciones y descubre la evidencia.",
+  'og.cta': "FARO // LEE LA EVIDENCIA ANTES DE COMPARTIR",
+  'og.sources': "FUENTES",
+  'og.noSources': "Sin fuentes externas",
+  'og.analyzed': "ANALIZADO",
 };
 
 type Dict = Record<keyof typeof es, string>;
@@ -486,6 +500,20 @@ const en: Dict = {
   'idea.primary': "main",
   'idea.review': "Low confidence: needs human review",
   'idea.related': "Also evaluated in",
+  'note.print': "Print or save as PDF",
+  'card.timeline': "Versions",
+  'share.label': "Share on",
+  'tipo.hecho': "Fact",
+  'tipo.opinion': "Opinion",
+  'tipo.acusacion': "Accusation",
+  'tipo.prediccion': "Prediction",
+  'tipo.noVerifica': "It is {tipo}: it is not rated with evidence.",
+  'og.title': "FARO // Check the story",
+  'og.sub': "Analyze the claims and see the evidence.",
+  'og.cta': "FARO // READ THE EVIDENCE BEFORE SHARING",
+  'og.sources': "SOURCES",
+  'og.noSources': "No external sources",
+  'og.analyzed': "ANALYZED",
 };
 
 const pt: Dict = {
@@ -724,6 +752,20 @@ const pt: Dict = {
   'idea.primary': "principal",
   'idea.review': "Confiança baixa: precisa de revisão humana",
   'idea.related': "Também avaliada em",
+  'note.print': "Imprimir ou salvar PDF",
+  'card.timeline': "Versões",
+  'share.label': "Compartilhar no",
+  'tipo.hecho': "Fato",
+  'tipo.opinion': "Opinião",
+  'tipo.acusacion': "Acusação",
+  'tipo.prediccion': "Previsão",
+  'tipo.noVerifica': "É {tipo}: não é avaliada com evidência.",
+  'og.title': "FARO // Verifique a notícia",
+  'og.sub': "Analise as afirmações e veja a evidência.",
+  'og.cta': "FARO // LEIA A EVIDÊNCIA ANTES DE COMPARTILHAR",
+  'og.sources': "FONTES",
+  'og.noSources': "Sem fontes externas",
+  'og.analyzed': "ANALISADO",
 };
 
 export const ui: Record<Lang, Dict> = { es, en, pt };

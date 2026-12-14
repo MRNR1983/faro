@@ -1,4 +1,5 @@
 import { pedirJSON } from './ia';
+import { parecido } from './parecido';
 import { huella, sha256 } from './huella';
 import { calcularEco } from './fuentes';
 import { obtenerNotas, guardarNota, supabaseServer, normalizarEntidades, obtenerVersionesCompletas, type Version, type Analisis, type NotaFaro, type Cita, type CambioTexto } from './notas';
@@ -109,6 +110,7 @@ resumen: neutral summary, 2 to 4 sentences.
 tema_principal: short topic title.
 figuras: array of up to 6 objects {nombre, tipo} for people, institutions and experts named in the text; tipo is exactly one of: persona, institucion, experto (experto = analyst, academic or specialist quoted for their expertise).
 afirmaciones: array of strings.
+tipos_afirmacion: array with the same length as afirmaciones; each item is exactly one of: hecho, opinion, acusacion, prediccion (hecho = verifiable fact; opinion = value judgment; acusacion = accusation of wrongdoing against someone; prediccion = statement about the future).
 citas: array of up to 6 objects {quien, cita}: direct quotes that the text attributes to a named person or institution. cita MUST be copied word for word from the text (max 40 words); quien is the full name as written in the text. If there are no direct quotes, return an empty array.
 lenguaje: {nivel, marcas}. nivel is exactly one of: bajo, medio, alto, measuring emotionally loaded words, clickbait, insinuations and generalizations. marcas is an array of up to 6 objects {cita, razon}: cita MUST be copied word for word from the text (max 12 words); razon explains in one short sentence why it is loaded. If the text is neutral, nivel is bajo and marcas is empty.` },
     { role: 'user', content: `Origen: ${urlOriginal}\n\nTEXTO:\n${textoOriginal}` }
@@ -133,6 +135,10 @@ lenguaje: {nivel, marcas}. nivel is exactly one of: bajo, medio, alto, measuring
   resultado.lenguaje = { nivel: marcas.length === 0 && nivel !== 'bajo' ? 'bajo' : nivel, marcas, ...(titular ? { titular } : {}) };
   delete resultado.titular;
   delete resultado.titular_nivel;
+
+  const tiposValidos = ['hecho', 'opinion', 'acusacion', 'prediccion'];
+  const tiposCrudos = Array.isArray(resultado.tipos_afirmacion) ? resultado.tipos_afirmacion : [];
+  resultado.tipos_afirmacion = resultado.afirmaciones.map((_: unknown, k: number) => tiposValidos.includes(String(tiposCrudos[k] ?? '').toLowerCase()) ? String(tiposCrudos[k]).toLowerCase() : 'hecho');
 
   resultado.citas = (Array.isArray(resultado.citas) ? resultado.citas : [])
     .map((c: any) => ({ quien: String(c?.quien ?? c?.who ?? '').trim(), cita: String(c?.cita ?? c?.quote ?? '').trim().replace(/^["“«]|["”»]$/g, '') }))
@@ -198,6 +204,8 @@ export type EntradaVerificar = {
   idioma?: string; lenguaje?: any; citas?: { quien: string; cita: string }[]; texto_original?: string; texto_huella?: string;
   copia?: { url: string; fecha: string } | null;
   verificaciones_previas?: VerificacionPrevia[];
+  tipos_afirmacion?: string[];
+  todas_afirmaciones?: string[];
 };
 
 export async function verificarNota(e: EntradaVerificar) {
@@ -217,6 +225,7 @@ export async function verificarNota(e: EntradaVerificar) {
   const crudo = await pedirJSON([
     { role: 'system', content: `You are a fact checker. Evaluate these claims against the external evidence: ${JSON.stringify(afirmaciones)}. Write every text value in the SAME language as the claims (never translate them). Return a JSON object with exactly these untranslated keys:
 ideas: array of objects {enunciado, estado_evidencia, explicacion, fuentes, confianza}. estado_evidencia is exactly one of these codes, untranslated: CON EVIDENCIA A FAVOR, EN CONTRA, SIN EVIDENCIA. fuentes is an array of URLs taken only from the evidence. confianza is a number from 0 to 1: how clearly the evidence supports the estado you chose (below 0.6 when sources are few, indirect, old or contradict each other).
+Judge each source by its fit for the topic, not by a fixed ranking: an official site is reliable for its own statistics but may be partial on political matters about its own government; a specialized outlet can be reliable within its field. Prefer independent sources and say so in explicacion when the evidence comes from an interested party.
 contexto_faltante: array of up to 5 objects {dato, fuente}: relevant context that the claims or the summary leave out, taken ONLY from the evidence; fuente MUST be one of the evidence URLs. If there is none, return an empty array.` },
     { role: 'user', content: `RESUMEN DE LA NOTA:\n${resumen ?? ''}\n\nEVIDENCIA:\n${evidenciaTexto}` }
   ]);
@@ -233,10 +242,16 @@ contexto_faltante: array of up to 5 objects {dato, fuente}: relevant context tha
       confianza: Number(i.confianza ?? i.confidence ?? NaN),
     };
   }).filter((i: any) => i.enunciado).map((i: any) => {
+    const tipos: string[] = Array.isArray(e.tipos_afirmacion) ? e.tipos_afirmacion : [];
+    const todas: string[] = Array.isArray(e.todas_afirmaciones) ? e.todas_afirmaciones : afirmaciones;
+    let mejor = -1, puntaje = 0;
+    todas.forEach((a, k) => { const p = parecido(a, i.enunciado); if (p > puntaje) { puntaje = p; mejor = k; } });
+    const tipo = mejor >= 0 && puntaje >= 0.5 && tipos[mejor] ? tipos[mejor] : 'hecho';
+    if (tipo === 'opinion' || tipo === 'prediccion') return { ...i, tipo, estado_evidencia: 'SIN EVIDENCIA', confianza: 1, revisar: false };
     let c = Number.isFinite(i.confianza) ? Math.min(1, Math.max(0, i.confianza)) : 0.5;
     if (i.estado_evidencia !== 'SIN EVIDENCIA' && i.fuentes.length === 0) c = Math.min(c, 0.4);
     const confianza = Math.round(c * 100) / 100;
-    return { ...i, confianza, revisar: i.estado_evidencia !== 'SIN EVIDENCIA' && confianza < 0.6 };
+    return { ...i, tipo, confianza, revisar: i.estado_evidencia !== 'SIN EVIDENCIA' && confianza < 0.6 };
   });
   if (ideasEvaluadas.length === 0) throw new ErrorFaro('La IA no devolvió afirmaciones evaluadas.', 500, 'ia');
 
