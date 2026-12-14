@@ -1,0 +1,66 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Header from '../../../components/Header.astro';
+import { isLang, useTranslations, localePath } from '../../../i18n/utils';
+import { dateLocale } from '../../../i18n/ui';
+import { obtenerNotas } from '../../../lib/notas';
+import { agruparHistorias, enIdioma, idiomaNota } from '../../../lib/historias';
+import NoEncontrado from '../../../components/NoEncontrado.astro';
+
+export const prerender = false;
+const { locale, id = '' } = Astro.params;
+if (!isLang(locale)) return new Response(null, { status: 404 });
+const lang = locale;
+const t = useTranslations(lang);
+const historia = agruparHistorias(await obtenerNotas()).find(h => h.id === id) ?? null;
+if (!historia) Astro.response.status = 404;
+const fecha = (iso: string) => new Date(iso).toLocaleString(dateLocale[lang], { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC';
+const nombreIdioma = (() => { const d = new Intl.DisplayNames([dateLocale[lang]], { type: 'language' }); return (c: string) => { try { return d.of(c) ?? c; } catch { return c; } }; })();
+const ultima = historia?.notas.at(-1);
+const titulo = ultima ? enIdioma(ultima.analisis.traduccion?.tema, lang, ultima.tema_principal ?? '') : '';
+---
+{!historia ? <NoEncontrado /> : (
+<Base title={`Faro // ${t('story.list')} // ${titulo}`} description={t('story.intro')}>
+  <Header back />
+  <main class="wrap">
+    <p class="mono">{t('story.list')} · {t('story.notes', { n: historia.notas.length })} · {t('story.langs', { l: historia.idiomas.map(l => l.toUpperCase()).join(', ') })}</p>
+    <h1>{titulo}</h1>
+    <p class="intro">{t('story.since', { a: fecha(historia.inicio), b: fecha(historia.ultima) })}</p>
+    <ol class="linea">
+      {historia.notas.map(n => {
+        const original = idiomaNota(n);
+        const traducida = original !== lang;
+        const h = n.analisis.historia;
+        const estado = h?.estado ?? 'inicio';
+        return (
+          <li class={`e-${estado}`}>
+            <p class="cab"><time datetime={n.fecha}>{fecha(n.fecha)}</time><span class="tag">{original.toUpperCase()}</span><span class="estado">{t(`story.state.${estado}` as any)}</span></p>
+            <h2><a class="enlace-real" href={localePath(lang, `/nota/${encodeURIComponent(n.id)}`)}>{enIdioma(n.analisis.traduccion?.tema, lang, n.tema_principal ?? n.id)}</a></h2>
+            {h?.cambio && enIdioma(h.cambio, lang, '') && <p class="cambio"><b>{`${t('story.change')}:`}</b>{` ${enIdioma(h.cambio, lang, '')}`}</p>}
+            <p>{enIdioma(n.analisis.traduccion?.resumen, lang, n.resumen)}</p>
+            {traducida && <p class="mono">{`${n.analisis.traduccion ? t('story.translated') + ' · ' : ''}${t('story.original')} ${nombreIdioma(original)}`}</p>}
+          </li>
+        );
+      })}
+    </ol>
+    <p><a class="enlace-real" href={localePath(lang, '/historias')}>{t('story.list')}</a></p>
+  </main>
+  <style>
+    .wrap { max-width: 860px; margin: 0 auto; padding: 3rem 1.5rem; }
+    h1 { font-family: var(--fuente-periodico); text-transform: uppercase; margin: 0.4rem 0 0.6rem; line-height: 1.15; }
+    .intro { color: #333; }
+    .mono { font-family: var(--fuente-mono); color: #555; font-size: 0.8rem; }
+    .linea { list-style: none; padding: 0; margin: 2rem 0; border-left: 2px solid #111; }
+    .linea > li { position: relative; padding: 0 0 2rem 1.4rem; }
+    .linea > li::before { content: ''; position: absolute; left: -7px; top: 0.35rem; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 2px solid #111; }
+    .linea > li.e-contradice::before { background: #757575; }
+    .linea > li.e-avanza::before, .linea > li.e-confirma::before { background: #111; }
+    .cab { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; font-family: var(--fuente-mono); font-size: 0.75rem; color: #555; margin: 0; }
+    .tag, .estado { border: 1px solid #999; padding: 0 0.35rem; text-transform: uppercase; }
+    .estado { border-color: #111; color: #111; }
+    h2 { font-size: 1.15rem; margin: 0.4rem 0; line-height: 1.3; }
+    .cambio { background: #f5f5f5; border-left: 3px solid #111; padding: 0.5rem 0.75rem; }
+    .linea p { line-height: 1.55; overflow-wrap: anywhere; }
+  </style>
+</Base>
+)}

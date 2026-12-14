@@ -88,3 +88,26 @@ test('soberania cuenta fuentes nacionales y detecta quien alimenta a quien', asy
   assert.ok(f.some(x => x.origen === 'AFP' && x.receptores[0].dominio === 'unotv.com'));
   assert.deepEqual(agenciasEnTexto('Con información de AFP y Reuters.'), ['Reuters', 'AFP']);
 });
+
+test('ediciones por pais: Infobae Mexico cuenta como Mexico', async () => {
+  const { clasificarFuente } = await import('../src/lib/fuentes');
+  assert.equal(clasificarFuente('https://www.infobae.com/mexico/2026/12/13/nota/').pais, 'MX');
+  assert.equal(clasificarFuente('https://www.infobae.com/america/2026/12/13/nota/').pais, 'AR');
+  assert.equal(clasificarFuente('https://elpais.com/mexico/2026-12-14/x.html').pais, 'MX');
+  assert.equal(clasificarFuente('https://elpais.com/internacional/x.html').pais, 'ES');
+});
+
+test('historias: agrupa por historia y elige candidatas por personas y tema', async () => {
+  const { agruparHistorias, candidatas } = await import('../src/lib/historias');
+  const base = (id: string, fecha: string, extra: any = {}) => ({ id, url: 'https://x.mx/' + id, fecha, resumen: 'r', tema_principal: 'Acuerdo comercial Mexico Estados Unidos', ideas: [], idioma: 'es', analisis: { entidades: [{ nombre: 'Claudia Sheinbaum', tipo: 'persona' as const }], ...extra }, versiones: [], origen: 'servidor' as const });
+  const a = base('a', '2026-12-13T10:00:00Z');
+  const b = base('b', '2026-12-14T10:00:00Z', { historia: { id: 'a', anterior: 'a', estado: 'avanza', fecha: '2026-12-14T10:00:00Z' } });
+  const c = { ...base('c', '2026-12-14T11:00:00Z'), tema_principal: 'Lluvias en Brasil', analisis: { entidades: [] } };
+  const h = agruparHistorias([b, a, c] as any);
+  assert.equal(h[0].id, 'a');
+  assert.deepEqual(h[0].notas.map(n => n.id), ['a', 'b']);
+  const nueva = { id: 'd', fecha: '2026-12-15T10:00:00Z', tema: 'Acuerdo comercial Mexico Estados Unidos en el G20', resumen: 'x', idioma: 'en', entidades: [{ nombre: 'Claudia Sheinbaum', tipo: 'persona' as const }] };
+  const cand = candidatas(nueva, [a, b, c] as any);
+  assert.ok(cand.some(n => n.id === 'a') && cand.some(n => n.id === 'b'));
+  assert.ok(!cand.some(n => n.id === 'c'));
+});

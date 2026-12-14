@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { loadTodasLasNotas, loadNota } from './data';
 import type { Eco } from './fuentes';
+import type { Traduccion, EnlaceHistoria } from './historias';
 
 export type IdeaNota = {
   enunciado?: string;
@@ -34,6 +35,8 @@ export type Analisis = {
   memoria?: Memoria;
   agencias_nota?: string[];
   previas?: { afirmacion: string; texto: string; revisor: string; calificacion: string; url: string; fecha?: string }[];
+  traduccion?: Traduccion;
+  historia?: EnlaceHistoria;
 };
 
 export type Version = {
@@ -186,6 +189,13 @@ export async function guardarNota(nota: Record<string, unknown>): Promise<string
     errores.push(error.message);
   }
   return errores.join(' | ');
+}
+
+export async function actualizarAnalisis(id: string, analisis: Analisis): Promise<string | null> {
+  const sb = supabaseServer();
+  if (!sb) return 'supabase_no_configurado';
+  const { error } = await sb.from('notas').update({ analisis }).eq('id', id);
+  return error ? error.message : null;
 }
 
 export type ResumenEntidad = Entidad & { slug: string; notas: number };

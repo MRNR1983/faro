@@ -8,7 +8,7 @@ const { locale } = Astro.params;
 if (!isLang(locale)) return new Response(null, { status: 404 });
 const lang = locale;
 const t = useTranslations(lang);
-const dict = clientDict(lang, ['verify.log.connect', 'verify.log.extract', 'verify.log.ok', 'verify.log.search', 'verify.log.eval', 'verify.log.save', 'verify.none', 'verify.missingUrl', 'verify.select.min', 'prior.early', 'prior.rating', 'err.limite', 'err.invalida', 'err.link', 'err.corto', 'err.falta', 'err.seleccion', 'err.ilegible', 'err.ia', 'err.servidor', 'tipo.hecho', 'tipo.opinion', 'tipo.acusacion', 'tipo.prediccion']);
+const dict = clientDict(lang, ['verify.log.connect', 'verify.log.extract', 'verify.log.ok', 'verify.log.search', 'verify.log.eval', 'verify.log.save', 'verify.none', 'verify.missingUrl', 'verify.select.min', 'prior.early', 'prior.rating', 'err.limite', 'err.invalida', 'err.link', 'err.corto', 'err.falta', 'err.seleccion', 'err.ilegible', 'err.ia', 'err.servidor', 'err.red', 'err.retry', 'tipo.hecho', 'tipo.opinion', 'tipo.acusacion', 'tipo.prediccion']);
 const ctx = { dict, base: `/${lang}` };
 ---
 
@@ -44,6 +44,14 @@ const ctx = { dict, base: `/${lang}` };
     const url = params.get('url');
     const texto = params.get('modo') === 'texto' ? sessionStorage.getItem('faro_texto') : null;
     let datos = null;
+    const fallo = (el, e) => {
+      const red = e instanceof TypeError || /failed to fetch|networkerror|load failed/i.test(String(e?.message));
+      log(el, `[ERROR] ${red ? dict['err.red'] : e.message}`, true);
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn btn-reintentar'; b.textContent = dict['err.retry'];
+      b.addEventListener('click', () => location.reload());
+      $(el).appendChild(b);
+    };
     const mensajeError = (d) => { const m = d?.codigo && dict['err.' + d.codigo]; return m ? m.replace('{s}', String(d.reintentar ?? '')) : (d?.error || dict['err.servidor']); };
 
     async function extraer() {
@@ -67,7 +75,7 @@ const ctx = { dict, base: `/${lang}` };
           $('previas').innerHTML = `<p><b>${esc(dict['prior.early'].replace('{n}', previas.length))}</b></p><ul>${previas.map(v => `<li>${esc(v.revisor)} · ${esc(dict['prior.rating'])}: <b>${esc(v.calificacion)}</b> · <a class="enlace-real" href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.texto || v.afirmacion)}</a></li>`).join('')}</ul>`;
         }
         if (params.get('auto') === '1') $('btn-verificar').click();
-      } catch (e) { log('consola', `[ERROR] ${e.message}`, true); }
+      } catch (e) { fallo('consola', e); }
     }
 
     $('btn-verificar').addEventListener('click', async () => {
@@ -90,7 +98,7 @@ const ctx = { dict, base: `/${lang}` };
         localStorage.setItem('faro_local_notes', JSON.stringify(guardadas));
         sessionStorage.removeItem('faro_texto');
         setTimeout(() => { location.href = `${base}/nota/${encodeURIComponent(data.data.id)}`; }, 800);
-      } catch (e) { log('consola-final', `[ERROR] ${e.message}`, true); }
+      } catch (e) { fallo('consola-final', e); }
     });
 
     extraer();
@@ -116,6 +124,7 @@ const ctx = { dict, base: `/${lang}` };
     .previas :global(ul) { margin: 0.5rem 0 0; padding-left: 1.1rem; }
     .previas :global(li) { margin-bottom: 0.4rem; }
     .btn { width: 100%; padding: 1.1rem; background: #111; color: #fff; border: none; font-family: var(--fuente-mono); font-weight: 700; font-size: 1rem; text-transform: uppercase; cursor: pointer; }
+    .consola :global(.btn-reintentar) { margin-top: 1rem; width: auto; padding: 0.6rem 1.2rem; background: #fff; color: #111; }
     :global(.tipo) { font-family: var(--fuente-mono); font-size: 0.7rem; text-transform: uppercase; border: 1px solid #999; color: #444; padding: 0.05rem 0.4rem; margin-left: 0.3rem; white-space: nowrap; }
 </style>
 </Base>

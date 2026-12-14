@@ -26,6 +26,22 @@ const TLD_PAIS: Record<string, string> = {
   mx: 'MX', br: 'BR', co: 'CO', ar: 'AR', es: 'ES', ca: 'CA', cl: 'CL', pe: 'PE', uy: 'UY', py: 'PY', bo: 'BO', ec: 'EC', ve: 'VE', cu: 'CU', gt: 'GT', hn: 'HN', sv: 'SV', ni: 'NI', cr: 'CR', pa: 'PA', do: 'DO', pr: 'PR', uk: 'GB', fr: 'FR', de: 'DE', it: 'IT', pt: 'PT', ru: 'RU', cn: 'CN', jp: 'JP', in: 'IN', au: 'AU', us: 'US', ch: 'CH', nl: 'NL', be: 'BE', se: 'SE', tr: 'TR', il: 'IL', za: 'ZA', kr: 'KR', ua: 'UA', qa: 'QA',
 };
 
+const CON_EDICIONES = ['infobae.com', 'elpais.com', 'as.com', 'marca.com', 'cnnespanol.cnn.com', 'bbc.com', 'huffingtonpost.es', 'forbes.com', 'larazon.es'];
+const EDICIONES: Record<string, string> = {
+  mexico: 'MX', mx: 'MX', colombia: 'CO', argentina: 'AR', peru: 'PE', chile: 'CL', espana: 'ES', venezuela: 'VE', uruguay: 'UY', paraguay: 'PY', bolivia: 'BO', ecuador: 'EC', 'estados-unidos': 'US', eeuu: 'US', usa: 'US', 'us-es': 'US', brasil: 'BR', brazil: 'BR', 'centroamerica': 'sin_dato',
+};
+
+export function edicionPais(url: string): string | undefined {
+  try {
+    const u = new URL(url);
+    const dominio = u.hostname.replace(/^www\./, '').toLowerCase();
+    if (!CON_EDICIONES.some(d => dominio === d || dominio.endsWith('.' + d))) return undefined;
+    const tramos = u.pathname.toLowerCase().split('/').filter(Boolean).slice(0, 2);
+    for (const t of tramos) { const p = EDICIONES[t]; if (p && p !== 'sin_dato') return p; }
+  } catch {}
+  return undefined;
+}
+
 export function dominioDe(url: string): string {
   try { return new URL(url).hostname.replace(/^www\./, '').toLowerCase(); } catch { return ''; }
 }
@@ -57,7 +73,7 @@ export function clasificarFuente(url: string): InfoFuente {
   else if (coincide(dominio, REDES)) tipo = 'red_social';
   else if (ACADEMIA_SUFIJOS.some(s => dominio.endsWith(s)) || coincide(dominio, ACADEMIA)) tipo = 'academia';
   else if (medio) tipo = 'medio';
-  const pais = medio ?? paisPorTLD(dominio);
+  const pais = edicionPais(url) ?? medio ?? paisPorTLD(dominio);
   return { dominio, tipo, pais };
 }
 

@@ -65,6 +65,7 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
   </section>
 
   <section class="herramientas wrap">
+    <a class="btn btn-b" href={localePath(lang, '/historias')}>{t('story.list')}</a>
     <a class="btn btn-b" href={localePath(lang, '/soberania')}>{t('sov.page')}</a>
     <a class="btn btn-b" href={localePath(lang, '/tv')}>{t('home.tv')}</a>
   </section>

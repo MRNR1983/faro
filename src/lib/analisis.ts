@@ -2,6 +2,7 @@ import { pedirJSON } from './ia';
 import { parecido } from './parecido';
 import { huella, sha256 } from './huella';
 import { calcularEco, agenciasEnTexto } from './fuentes';
+import { enlazarHistoria } from './historias';
 import { obtenerNotas, guardarNota, supabaseServer, normalizarEntidades, obtenerVersionesCompletas, type Version, type Analisis, type NotaFaro, type Cita, type CambioTexto } from './notas';
 
 const MINIMO = 400;
@@ -214,6 +215,18 @@ export async function verificarNota(e: EntradaVerificar) {
   const { url, afirmaciones, resumen, tema_principal, figuras, entidades, idioma, lenguaje } = e;
   if (!url || !Array.isArray(afirmaciones) || afirmaciones.length === 0) throw new ErrorFaro('Faltan datos', 400, 'seleccion');
 
+  const sello = Date.now();
+  const fecha = new Date(sello).toISOString();
+  const previas = await obtenerNotas();
+  const existente = url !== 'texto' ? previas.find(n => n.url === url) : undefined;
+  const idNota = existente?.id ?? (supabaseServer() ? 'n-' : 'local-') + sello;
+  const entidadesNota = normalizarEntidades(entidades ?? figuras ?? []);
+  const historiaP = enlazarHistoria(
+    { id: idNota, fecha, tema: tema_principal, resumen: resumen ?? '', idioma, entidades: entidadesNota },
+    previas.filter(n => n.id !== idNota),
+  ).catch(err => { console.error('[faro] Historia:', (err as Error).message); return null; });
+  const nombreIdioma = ({ es: 'Spanish', en: 'English', pt: 'Portuguese' } as Record<string, string>)[String(idioma ?? '').slice(0, 2)] ?? '';
+
   const tavilyRes = await fetch('https://api.tavily.com/search', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -225,7 +238,7 @@ export async function verificarNota(e: EntradaVerificar) {
   const urlsEvidencia = new Set(evidencia.map(x => x.url));
 
   const crudo = await pedirJSON([
-    { role: 'system', content: `You are a fact checker. Evaluate these claims against the external evidence: ${JSON.stringify(afirmaciones)}. Write every text value in the SAME language as the claims (never translate them). Return a JSON object with exactly these untranslated keys:
+    { role: 'system', content: `You are a fact checker. Evaluate these claims against the external evidence: ${JSON.stringify(afirmaciones)}. Write every text value in the SAME language as the claims (never translate them)${nombreIdioma ? `, that is, in ${nombreIdioma}, even when the evidence is in another language` : ''}. Return a JSON object with exactly these untranslated keys:
 ideas: array of objects {enunciado, estado_evidencia, explicacion, fuentes, confianza}. estado_evidencia is exactly one of these codes, untranslated: CON EVIDENCIA A FAVOR, EN CONTRA, SIN EVIDENCIA. fuentes is an array of URLs taken only from the evidence. confianza is a number from 0 to 1: how clearly the evidence supports the estado you chose (below 0.6 when sources are few, indirect, old or contradict each other).
 Judge each source by its fit for the topic, not by a fixed ranking: an official site is reliable for its own statistics but may be partial on political matters about its own government; a specialized outlet can be reliable within its field. Prefer independent sources and say so in explicacion when the evidence comes from an interested party.
 contexto_faltante: array of up to 5 objects {dato, fuente}: relevant context that the claims or the summary leave out, taken ONLY from the evidence; fuente MUST be one of the evidence URLs. If there is none, return an empty array.` },
@@ -266,16 +279,13 @@ contexto_faltante: array of up to 5 objects {dato, fuente}: relevant context tha
   const eco = calcularEco(evidencia, url, citadas);
   const citas = verificarCitas(Array.isArray(e.citas) ? e.citas : [], evidencia, url);
 
-  const previas = await obtenerNotas();
   const esMonopolio = Boolean(tema_principal) && previas.some(n => n.tema_principal === tema_principal && n.url !== url);
-  const existente = url !== 'texto' ? previas.find(n => n.url === url) : undefined;
 
   const texto = String(e.texto_original ?? '');
   const previasVersiones = await versionesPrevias(existente);
   const anterior = [...previasVersiones].reverse().find(v => v.texto)?.texto ?? null;
   const cambio = anterior && texto ? compararTextos(anterior, texto) : undefined;
 
-  const fecha = new Date().toISOString();
   const version: Version = {
     fecha,
     huella: await huella({ url, fecha, resumen: resumen ?? '', ideas: ideasEvaluadas }),
@@ -287,7 +297,7 @@ contexto_faltante: array of up to 5 objects {dato, fuente}: relevant context tha
     ...(cambio && cambio.similitud < 0.9 ? { cambio } : {}),
   };
   const analisis: Analisis = {
-    entidades: normalizarEntidades(entidades ?? figuras ?? []),
+    entidades: entidadesNota,
     lenguaje: lenguaje && typeof lenguaje === 'object' ? lenguaje : { nivel: 'bajo', marcas: [] },
     faltante,
     eco,
@@ -301,9 +311,17 @@ contexto_faltante: array of up to 5 objects {dato, fuente}: relevant context tha
     },
   };
 
-  const sello = Date.now();
+  const enlace = await historiaP;
+  if (enlace) {
+    analisis.traduccion = enlace.traduccion;
+    analisis.historia = existente?.analisis.historia && enlace.historia.estado === 'inicio' ? existente.analisis.historia : enlace.historia;
+  } else if (existente?.analisis.historia) {
+    analisis.historia = existente.analisis.historia;
+    if (existente.analisis.traduccion) analisis.traduccion = existente.analisis.traduccion;
+  }
+
   const notaFinal = {
-    id: existente?.id ?? (supabaseServer() ? 'n-' : 'local-') + sello,
+    id: idNota,
     url, fecha, resumen, tema_principal,
     figuras: analisis.entidades?.map(x => x.nombre) ?? [],
     idioma,
