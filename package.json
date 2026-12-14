@@ -8,7 +8,8 @@
     "preview": "astro preview",
     "pipeline": "tsx scripts/pipeline.ts",
     "obsidian": "tsx scripts/obsidian.ts",
-    "reanalizar": "tsx scripts/reanalizar.ts"
+    "reanalizar": "tsx scripts/reanalizar.ts",
+    "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "@astrojs/vercel": "^8.2.11",

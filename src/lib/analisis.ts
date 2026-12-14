@@ -81,7 +81,7 @@ async function verificacionesPrevias(afirmaciones: unknown, idioma: unknown): Pr
   return porAfirmacion.flat().filter((v: VerificacionPrevia) => /^https?:\/\//.test(v.url) && v.revisor && !vistas.has(v.url) && vistas.add(v.url)).slice(0, 8);
 }
 
-export class ErrorFaro extends Error { constructor(msg: string, public status = 500) { super(msg); } }
+export class ErrorFaro extends Error { constructor(msg: string, public status = 500, public codigo = 'servidor') { super(msg); } }
 
 export async function extraerNota(entrada: { url?: string; text?: string }) {
   let textoOriginal = '';
@@ -92,12 +92,12 @@ export async function extraerNota(entrada: { url?: string; text?: string }) {
     urlOriginal = entrada.url;
     copia = copiaArchivada(entrada.url);
     textoOriginal = await textoDeLaNota(entrada.url);
-    if (!textoOriginal) throw new ErrorFaro('No se pudo leer el texto de esta URL. Prueba pegando el texto en la pestaña TEXTO.', 422);
+    if (!textoOriginal) throw new ErrorFaro('No se pudo leer el texto de esta URL. Prueba pegando el texto en la pestaña TEXTO.', 422, 'ilegible');
   } else if (entrada.text) {
     textoOriginal = String(entrada.text).slice(0, 20000);
     urlOriginal = 'Extracto de texto';
   } else {
-    throw new ErrorFaro('Falta URL o Texto', 400);
+    throw new ErrorFaro('Falta URL o Texto', 400, 'falta');
   }
 
   const resultado = await pedirJSON([
@@ -202,7 +202,7 @@ export type EntradaVerificar = {
 
 export async function verificarNota(e: EntradaVerificar) {
   const { url, afirmaciones, resumen, tema_principal, figuras, entidades, idioma, lenguaje } = e;
-  if (!url || !Array.isArray(afirmaciones) || afirmaciones.length === 0) throw new ErrorFaro('Faltan datos', 400);
+  if (!url || !Array.isArray(afirmaciones) || afirmaciones.length === 0) throw new ErrorFaro('Faltan datos', 400, 'seleccion');
 
   const tavilyRes = await fetch('https://api.tavily.com/search', {
     method: 'POST',
@@ -232,7 +232,7 @@ contexto_faltante: array of up to 5 objects {dato, fuente}: relevant context tha
       fuentes: (Array.isArray(i.fuentes) ? i.fuentes : (i.fontes ?? i.sources ?? [])).map(String).filter((u: string) => /^https?:\/\//.test(u)),
     };
   }).filter((i: any) => i.enunciado);
-  if (ideasEvaluadas.length === 0) throw new ErrorFaro('La IA no devolvió afirmaciones evaluadas.');
+  if (ideasEvaluadas.length === 0) throw new ErrorFaro('La IA no devolvió afirmaciones evaluadas.', 500, 'ia');
 
   const faltante = (Array.isArray(crudo.contexto_faltante) ? crudo.contexto_faltante : [])
     .map((f: any) => ({ dato: String(f?.dato ?? '').trim(), fuente: String(f?.fuente ?? '').trim() }))

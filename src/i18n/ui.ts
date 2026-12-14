@@ -233,6 +233,15 @@ const es = {
   'home.audio.done': "Audio transcrito. Revísalo y extrae las afirmaciones.",
   'home.audio.fail': "No se pudo transcribir el audio. Prueba con un archivo más corto o en otro formato.",
   'home.audio.note': "El audio no sale de tu equipo: se transcribe dentro del navegador.",
+  'err.limite': "Demasiadas solicitudes seguidas. Intenta de nuevo en {s} s.",
+  'err.invalida': "La solicitud no es válida.",
+  'err.link': "El link no es válido. Usa una dirección pública que empiece con http o https.",
+  'err.corto': "El texto es muy corto. Pega al menos un párrafo de la noticia.",
+  'err.falta': "Falta el link o el texto.",
+  'err.seleccion': "Selecciona entre 1 y 10 afirmaciones.",
+  'err.ilegible': "No se pudo leer el texto de este link. Prueba pegando el texto en la pestaña TEXTO.",
+  'err.ia': "La IA no devolvió afirmaciones evaluadas. Intenta de nuevo.",
+  'err.servidor': "Algo falló en el servidor. Intenta de nuevo en un momento.",
 };
 
 type Dict = Record<keyof typeof es, string>;
@@ -460,6 +469,15 @@ const en: Dict = {
   'home.audio.done': "Audio transcribed. Review it and extract the claims.",
   'home.audio.fail': "The audio could not be transcribed. Try a shorter file or another format.",
   'home.audio.note': "The audio never leaves your device: it is transcribed inside the browser.",
+  'err.limite': "Too many requests in a row. Try again in {s} s.",
+  'err.invalida': "The request is not valid.",
+  'err.link': "The link is not valid. Use a public address that starts with http or https.",
+  'err.corto': "The text is too short. Paste at least one paragraph of the story.",
+  'err.falta': "The link or the text is missing.",
+  'err.seleccion': "Select between 1 and 10 claims.",
+  'err.ilegible': "The text of this link could not be read. Try pasting the text in the TEXT tab.",
+  'err.ia': "The AI returned no evaluated claims. Try again.",
+  'err.servidor': "Something failed on the server. Try again in a moment.",
 };
 
 const pt: Dict = {
@@ -685,6 +703,15 @@ const pt: Dict = {
   'home.audio.done': "Áudio transcrito. Revise e extraia as afirmações.",
   'home.audio.fail': "Não foi possível transcrever o áudio. Tente um arquivo mais curto ou outro formato.",
   'home.audio.note': "O áudio não sai do seu dispositivo: é transcrito dentro do navegador.",
+  'err.limite': "Muitas solicitações seguidas. Tente de novo em {s} s.",
+  'err.invalida': "A solicitação não é válida.",
+  'err.link': "O link não é válido. Use um endereço público que comece com http ou https.",
+  'err.corto': "O texto é muito curto. Cole pelo menos um parágrafo da notícia.",
+  'err.falta': "Falta o link ou o texto.",
+  'err.seleccion': "Selecione entre 1 e 10 afirmações.",
+  'err.ilegible': "Não foi possível ler o texto deste link. Tente colar o texto na aba TEXTO.",
+  'err.ia': "A IA não devolveu afirmações avaliadas. Tente de novo.",
+  'err.servidor': "Algo falhou no servidor. Tente de novo em instantes.",
 };
 
 export const ui: Record<Lang, Dict> = { es, en, pt };

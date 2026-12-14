@@ -1,0 +1,70 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { compararTextos, plano } from '../src/lib/analisis';
+import { clasificarFuente, dominioDe, calcularEco } from '../src/lib/fuentes';
+import { huella, sha256 } from '../src/lib/huella';
+import { urlPublica, limitar } from '../src/lib/proteccion';
+import { normalizarEntidades, slugify } from '../src/lib/notas';
+
+test('plano quita acentos, mayúsculas y puntuación', () => {
+  assert.equal(plano('“Hola”, ¿qué TAL?'), 'hola que tal');
+});
+
+test('compararTextos marca la oración cambiada y no da falsa alarma con texto igual', () => {
+  const a = 'El gobierno anunció hoy un nuevo plan de vivienda para la ciudad. El secretario dijo que costará mil millones de pesos este año. La oposición criticó la medida en el congreso local.';
+  const b = a.replace('mil millones de pesos este año', 'dos mil millones de pesos durante el sexenio');
+  const c = compararTextos(a, b);
+  assert.ok(c.similitud < 0.9);
+  assert.equal(c.agregadas.length, 1);
+  assert.equal(c.quitadas.length, 1);
+  assert.equal(compararTextos(a, a).similitud, 1);
+});
+
+test('clasificarFuente reconoce tipo y país', () => {
+  assert.deepEqual([clasificarFuente('https://www.gob.mx/x').tipo, clasificarFuente('https://www.gob.mx/x').pais], ['gobierno', 'MX']);
+  assert.equal(clasificarFuente('https://www.reuters.com/a').tipo, 'agencia');
+  assert.equal(clasificarFuente('https://x.com/a').tipo, 'red_social');
+  assert.equal(clasificarFuente('https://www.unam.mx/a').tipo, 'academia');
+  assert.equal(dominioDe('https://www.elpais.com/a?b=1'), 'elpais.com');
+});
+
+test('calcularEco agrupa medios que repiten a la misma agencia', () => {
+  const ev = [
+    { url: 'https://a.com/1', contenido: 'Según informó la agencia EFE, el banco subió la tasa.' },
+    { url: 'https://b.com/2', contenido: 'De acuerdo con EFE, el banco central subió la tasa hoy.' },
+    { url: 'https://c.com/3', contenido: 'Un análisis propio sin agencias.' },
+  ];
+  const eco = calcularEco(ev, 'https://nota.com/x', ev.map(e => e.url));
+  assert.ok(eco.familias.some(f => f.tipo === 'agencia' && f.miembros.length >= 2));
+  assert.ok(eco.independientes <= eco.total);
+});
+
+test('huella es estable y cambia si cambia el contenido', async () => {
+  const base = { url: 'https://a.com', fecha: '2026-12-14T00:00:00Z', resumen: 'r', ideas: [{ enunciado: 'x', estado_evidencia: 'SIN EVIDENCIA', fuentes: [] }] };
+  assert.equal(await huella(base), await huella({ ...base }));
+  assert.notEqual(await huella(base), await huella({ ...base, resumen: 'otro' }));
+  assert.equal((await sha256('faro')).length, 64);
+});
+
+test('urlPublica rechaza direcciones privadas y acepta públicas', () => {
+  assert.equal(urlPublica('http://localhost:4321'), null);
+  assert.equal(urlPublica('http://192.168.1.5/a'), null);
+  assert.equal(urlPublica('ftp://a.com'), null);
+  assert.equal(urlPublica('https://user:pw@a.com'), null);
+  assert.equal(urlPublica('https://www.unotv.com/nota'), 'https://www.unotv.com/nota');
+});
+
+test('limitar corta después del máximo', () => {
+  const clave = 'prueba-' + Date.now();
+  for (let i = 0; i < 3; i++) assert.equal(limitar(clave, 3, 60000).ok, true);
+  const r = limitar(clave, 3, 60000);
+  assert.equal(r.ok, false);
+  assert.ok(r.reintentar > 0);
+});
+
+test('normalizarEntidades limpia tipos y duplicados', () => {
+  const e = normalizarEntidades([{ nombre: 'INE', tipo: 'institucion' }, { nombre: 'INE', tipo: 'institucion' }, 'Claudia Sheinbaum', { nombre: 'Ana', tipo: 'raro' }]);
+  assert.equal(e.filter(x => x.nombre === 'INE').length, 1);
+  assert.ok(e.every(x => ['persona', 'institucion', 'experto'].includes(x.tipo)));
+  assert.equal(slugify('Guadalupe Taddei'), 'guadalupe-taddei');
+});

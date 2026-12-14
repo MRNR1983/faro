@@ -8,7 +8,7 @@ const { locale } = Astro.params;
 if (!isLang(locale)) return new Response(null, { status: 404 });
 const lang = locale;
 const t = useTranslations(lang);
-const dict = clientDict(lang, ['verify.log.connect', 'verify.log.extract', 'verify.log.ok', 'verify.log.search', 'verify.log.eval', 'verify.log.save', 'verify.none', 'verify.missingUrl', 'verify.select.min', 'prior.early', 'prior.rating']);
+const dict = clientDict(lang, ['verify.log.connect', 'verify.log.extract', 'verify.log.ok', 'verify.log.search', 'verify.log.eval', 'verify.log.save', 'verify.none', 'verify.missingUrl', 'verify.select.min', 'prior.early', 'prior.rating', 'err.limite', 'err.invalida', 'err.link', 'err.corto', 'err.falta', 'err.seleccion', 'err.ilegible', 'err.ia', 'err.servidor']);
 const ctx = { dict, base: `/${lang}` };
 ---
 
@@ -44,6 +44,7 @@ const ctx = { dict, base: `/${lang}` };
     const url = params.get('url');
     const texto = params.get('modo') === 'texto' ? sessionStorage.getItem('faro_texto') : null;
     let datos = null;
+    const mensajeError = (d) => { const m = d?.codigo && dict['err.' + d.codigo]; return m ? m.replace('{s}', String(d.reintentar ?? '')) : (d?.error || dict['err.servidor']); };
 
     async function extraer() {
       if (!url && !texto) { alert(dict['verify.missingUrl']); location.href = `${base}/`; return; }
@@ -52,7 +53,7 @@ const ctx = { dict, base: `/${lang}` };
       try {
         const res = await fetch('/api/extraer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(url ? { url } : { text: texto }) });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error);
+        if (!res.ok) throw new Error(mensajeError(data));
         if (!data.data?.afirmaciones?.length) throw new Error(dict['verify.none']);
         datos = data.data;
         log('consola', dict['verify.log.ok']);
@@ -82,7 +83,7 @@ const ctx = { dict, base: `/${lang}` };
           body: JSON.stringify({ ...datos, url: url || 'texto', afirmaciones: elegidas })
         });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error);
+        if (!res.ok) throw new Error(mensajeError(data));
         log('consola-final', dict['verify.log.save']);
         const guardadas = JSON.parse(localStorage.getItem('faro_local_notes') || '[]');
         guardadas.push(data.data);
