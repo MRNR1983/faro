@@ -19,7 +19,7 @@ const es = {
   'nav.methodology': 'Metodología',
   'lang.switch': 'Cambiar idioma',
   'home.title': 'Analizar información',
-  'home.subtitle': 'Pega un link, escribe un extracto o sube una imagen o un audio para extraer y verificar las afirmaciones.',
+  'home.subtitle': 'Faro saca las afirmaciones y te muestra la evidencia a favor y en contra, con sus fuentes y la hora.',
   'home.tab.link': 'Link',
   'home.tab.text': 'Texto',
   'home.tab.image': 'Imagen',
@@ -260,6 +260,16 @@ const es = {
   'og.sources': "FUENTES",
   'og.noSources': "Sin fuentes externas",
   'og.analyzed': "ANALIZADO",
+  'home.input': "Pega un link o el texto de la noticia",
+  'home.verify': "Verificar",
+  'home.add.image': "Subir imagen",
+  'home.add.audio': "Subir audio",
+  'home.trust': "Sin registro · Sin rastreo · Resultado en unos 30 s",
+  'home.alert.empty': "Pega un link o al menos un párrafo de la noticia.",
+  'home.install': "Instala Faro en tu teléfono para compartir noticias directo desde otras apps.",
+  'home.install.btn': "Instalar",
+  'share.reading': "Abriendo lo que compartiste…",
+  'share.none': "No encontramos un link ni texto suficiente en lo que compartiste.",
 };
 
 type Dict = Record<keyof typeof es, string>;
@@ -514,6 +524,16 @@ const en: Dict = {
   'og.sources': "SOURCES",
   'og.noSources': "No external sources",
   'og.analyzed': "ANALYZED",
+  'home.input': "Paste a link or the story text",
+  'home.verify': "Check",
+  'home.add.image': "Upload image",
+  'home.add.audio': "Upload audio",
+  'home.trust': "No sign-up · No tracking · Result in about 30 s",
+  'home.alert.empty': "Paste a link or at least one paragraph of the story.",
+  'home.install': "Install Faro on your phone to share stories straight from other apps.",
+  'home.install.btn': "Install",
+  'share.reading': "Opening what you shared…",
+  'share.none': "We found no link or enough text in what you shared.",
 };
 
 const pt: Dict = {
@@ -766,6 +786,16 @@ const pt: Dict = {
   'og.sources': "FONTES",
   'og.noSources': "Sem fontes externas",
   'og.analyzed': "ANALISADO",
+  'home.input': "Cole um link ou o texto da notícia",
+  'home.verify': "Verificar",
+  'home.add.image': "Enviar imagem",
+  'home.add.audio': "Enviar áudio",
+  'home.trust': "Sem cadastro · Sem rastreamento · Resultado em cerca de 30 s",
+  'home.alert.empty': "Cole um link ou pelo menos um parágrafo da notícia.",
+  'home.install': "Instale o Faro no seu celular para compartilhar notícias direto de outros apps.",
+  'home.install.btn': "Instalar",
+  'share.reading': "Abrindo o que você compartilhou…",
+  'share.none': "Não encontramos um link nem texto suficiente no que você compartilhou.",
 };
 
 export const ui: Record<Lang, Dict> = { es, en, pt };

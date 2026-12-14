@@ -1,0 +1,28 @@
+---
+import Base from '../../layouts/Base.astro';
+import { isLang, useTranslations } from '../../i18n/utils';
+
+export const prerender = false;
+const { locale } = Astro.params;
+if (!isLang(locale)) return new Response(null, { status: 404 });
+const lang = locale;
+const t = useTranslations(lang);
+const q = Astro.url.searchParams;
+const partes = [q.get('url'), q.get('text'), q.get('title')].map(v => String(v ?? '').trim()).filter(Boolean);
+const enlace = partes.join(' ').match(/https?:\/\/[^\s<>"']+/)?.[0]?.replace(/[).,;]+$/, '');
+if (enlace) return Astro.redirect(`/${lang}/verificar?url=${encodeURIComponent(enlace)}&auto=1`, 303);
+const texto = [q.get('title'), q.get('text')].map(v => String(v ?? '').trim()).filter(Boolean).join('\n\n').slice(0, 20000);
+const ctx = { texto, base: `/${lang}` };
+---
+<Base title="Faro" noindex>
+  <main style="max-width: 640px; margin: 0 auto; padding: 5rem 1.5rem; text-align: center;">
+    <p id="msg" style="font-family: var(--fuente-mono);">{texto.length >= 80 ? t('share.reading') : t('share.none')}</p>
+    <a class="enlace-real" href={`/${lang}/`}>{t('404.cta')}</a>
+  </main>
+  <script define:vars={{ ctx }}>
+    if (ctx.texto.length >= 80) {
+      sessionStorage.setItem('faro_texto', ctx.texto);
+      location.replace(`${ctx.base}/verificar?modo=texto`);
+    }
+  </script>
+</Base>

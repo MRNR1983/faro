@@ -14,7 +14,7 @@ const t = useTranslations(lang);
 const notas = await obtenerNotas();
 const entidades = agruparEntidades(notas).slice(0, 30);
 const fuentes = agruparFuentes(notas).slice(0, 30);
-const dict = clientDict(lang, ['home.archive', 'home.empty', 'home.view', 'home.local', 'home.alert.url', 'home.alert.duplicate', 'home.alert.image', 'home.alert.text', 'home.alert.short']);
+const dict = clientDict(lang, ['home.archive', 'home.empty', 'home.view', 'home.local', 'home.alert.url', 'home.alert.duplicate', 'home.alert.image', 'home.alert.text', 'home.alert.short', 'home.alert.empty']);
 const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
 ---
 
@@ -27,32 +27,16 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
       <p class="sub">{t('home.subtitle')}</p>
 
       <div class="caja">
-        <div class="tabs" role="tablist">
-          <button class="tab activa" data-tab="link" role="tab">{t('home.tab.link')}</button>
-          <button class="tab" data-tab="texto" role="tab">{t('home.tab.text')}</button>
-          <button class="tab" data-tab="imagen" role="tab">{t('home.tab.image')}</button>
-          <button class="tab" data-tab="audio" role="tab">{t('home.tab.audio')}</button>
+        <textarea id="entrada" rows="3" placeholder={t('home.input')} aria-label={t('home.input')}></textarea>
+        <button class="btn" id="btn-verificar" type="button">{t('home.verify')}</button>
+        <p class="confianza">{t('home.trust')}</p>
+        <div class="extras">
+          <button class="extra" id="btn-dictar" type="button" data-start={t('home.dictate')} data-stop={t('home.dictate.stop')} data-unsupported={t('home.dictate.unsupported')} data-lang={lang}>{t('home.dictate')}</button>
+          <label class="extra">{t('home.add.image')}<input type="file" id="file-input" accept="image/*" hidden /></label>
+          <label class="extra">{t('home.add.audio')}<input type="file" id="audio-input" accept="audio/*,video/mp4,video/webm" hidden /></label>
         </div>
-        <div class="panel" data-panel="link">
-          <input type="url" id="url-input" placeholder="https://..." />
-          <button class="btn" id="btn-link">{t('home.extract')}</button>
-        </div>
-        <div class="panel oculto" data-panel="texto">
-          <textarea id="texto-input" placeholder={t('home.placeholder.text')}></textarea>
-          <button class="btn btn-b" id="btn-dictar" type="button" data-start={t('home.dictate')} data-stop={t('home.dictate.stop')} data-unsupported={t('home.dictate.unsupported')} data-lang={lang}>{t('home.dictate')}</button>
-          <button class="btn" id="btn-texto">{t('home.extract')}</button>
-        </div>
-        <div class="panel oculto" data-panel="audio">
-          <input type="file" id="audio-input" accept="audio/*,video/mp4,video/webm" />
-          <p class="estado">{t('home.audio.note')}</p>
-          <p id="audio-estado" class="estado" aria-live="polite"></p>
-          <button class="btn" id="btn-audio" type="button" data-lang={lang} data-reading={t('home.audio.reading')} data-progress={t('home.audio.progress')} data-done={t('home.audio.done')} data-fail={t('home.audio.fail')} data-empty={t('home.alert.audio')}>{t('home.extract')}</button>
-        </div>
-        <div class="panel oculto" data-panel="imagen">
-          <input type="file" id="file-input" accept="image/*" />
-          <p id="ocr-estado" class="estado" aria-live="polite"></p>
-          <button class="btn" id="btn-imagen" type="button" data-reading={t('home.ocr.reading')} data-done={t('home.ocr.done')} data-fail={t('home.ocr.fail')} data-empty={t('home.alert.image')}>{t('home.extract')}</button>
-        </div>
+        <p id="estado" class="estado" aria-live="polite" data-lang={lang} data-ocr-reading={t('home.ocr.reading')} data-ocr-done={t('home.ocr.done')} data-ocr-fail={t('home.ocr.fail')} data-audio-reading={t('home.audio.reading')} data-audio-progress={t('home.audio.progress')} data-audio-done={t('home.audio.done')} data-audio-fail={t('home.audio.fail')}></p>
+        <div id="instalar" class="instalar oculto"><span>{t('home.install')}</span><button class="extra" id="btn-instalar" type="button">{t('home.install.btn')}</button></div>
       </div>
     </div>
   </section>
@@ -90,28 +74,24 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
     const host = (u) => { try { return new URL(u).hostname; } catch { return ''; } };
     const locales = () => { try { return JSON.parse(localStorage.getItem('faro_local_notes') || '[]'); } catch { return []; } };
 
-    document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => {
-      document.querySelectorAll('.tab').forEach(x => x.classList.toggle('activa', x === tab));
-      document.querySelectorAll('.panel').forEach(p => p.classList.toggle('oculto', p.dataset.panel !== tab.dataset.tab));
-    }));
-
     const irAVerificar = (url) => {
       const dup = [...ctx.notas, ...locales()].some(n => n.url === url);
       if (dup && !confirm(dict['home.alert.duplicate'])) return;
       location.href = `${base}/verificar?url=${encodeURIComponent(url)}`;
     };
-    $('btn-link').addEventListener('click', () => {
-      const url = $('url-input').value.trim();
-      if (!/^https?:\/\/\S+\.\S+/.test(url)) { alert(dict['home.alert.url']); return; }
-      irAVerificar(url);
-    });
-    $('url-input').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('btn-link').click(); } });
-    $('btn-texto').addEventListener('click', () => {
-      const texto = $('texto-input').value.trim();
-      if (texto.length < 80) { alert(dict['home.alert.short']); return; }
-      sessionStorage.setItem('faro_texto', texto);
-      location.href = `${base}/verificar?modo=texto`;
-    });
+    const verificar = () => {
+      const valor = $('entrada').value.trim();
+      if (/^https?:\/\/\S+\.\S+$/.test(valor)) { irAVerificar(valor); return; }
+      if (valor.length >= 80) {
+        sessionStorage.setItem('faro_texto', valor);
+        location.href = `${base}/verificar?modo=texto`;
+        return;
+      }
+      alert(/^https?:/.test(valor) ? dict['home.alert.url'] : dict['home.alert.empty']);
+    };
+    $('btn-verificar').addEventListener('click', verificar);
+    $('entrada').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && /^https?:\/\/\S+$/.test($('entrada').value.trim())) { e.preventDefault(); verificar(); } });
+    $('entrada').addEventListener('input', e => { e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 360) + 'px'; });
 
     const porId = new Map();
     ctx.notas.forEach(n => porId.set(n.id, { ...n, soloLocal: false }));
@@ -150,31 +130,34 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
   </script>
 
   <script>
+    const area = document.getElementById('entrada') as HTMLTextAreaElement;
+    const estado = document.getElementById('estado') as HTMLElement;
+    const textos = estado.dataset;
+    const ajustar = () => { area.style.height = 'auto'; area.style.height = Math.min(area.scrollHeight, 360) + 'px'; };
+    const listo = (texto: string, aviso?: string) => { area.value = texto; ajustar(); area.focus(); estado.textContent = aviso ?? ''; };
+
     const dictar = document.getElementById('btn-dictar') as HTMLButtonElement;
-    const area = document.getElementById('texto-input') as HTMLTextAreaElement;
     const Reconocimiento = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     let rec: any = null;
     dictar.addEventListener('click', () => {
-      if (!Reconocimiento) { alert(dictar.dataset.unsupported); return; }
+      if (!Reconocimiento) { estado.textContent = dictar.dataset.unsupported ?? ''; return; }
       if (rec) { rec.stop(); return; }
       rec = new Reconocimiento();
       rec.lang = ({ es: 'es-MX', en: 'en-US', pt: 'pt-BR' } as Record<string, string>)[dictar.dataset.lang ?? 'es'] ?? 'es-MX';
       rec.continuous = true;
       rec.interimResults = false;
-      rec.onresult = (e: any) => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) area.value += (area.value ? ' ' : '') + e.results[i][0].transcript; };
-      rec.onend = () => { rec = null; dictar.textContent = dictar.dataset.start ?? ''; };
+      rec.onresult = (e: any) => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) { area.value += (area.value ? ' ' : '') + e.results[i][0].transcript; ajustar(); } };
+      rec.onend = () => { rec = null; dictar.textContent = dictar.dataset.start ?? ''; dictar.classList.remove('activo'); };
       rec.start();
       dictar.textContent = dictar.dataset.stop ?? '';
+      dictar.classList.add('activo');
     });
 
-    const botonImagen = document.getElementById('btn-imagen') as HTMLButtonElement;
-    const archivo = document.getElementById('file-input') as HTMLInputElement;
-    const estado = document.getElementById('ocr-estado') as HTMLElement;
-    botonImagen.addEventListener('click', async () => {
-      const f = archivo.files?.[0];
-      if (!f) { alert(botonImagen.dataset.empty); return; }
-      botonImagen.disabled = true;
-      estado.textContent = botonImagen.dataset.reading ?? '';
+    const archivoImagen = document.getElementById('file-input') as HTMLInputElement;
+    archivoImagen.addEventListener('change', async () => {
+      const f = archivoImagen.files?.[0];
+      if (!f) return;
+      estado.textContent = textos.ocrReading ?? '';
       try {
         const ocr = 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.esm.min.js';
         const modulo = await import(/* @vite-ignore */ ocr);
@@ -184,26 +167,20 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
         await worker.terminate();
         const texto = (data.text ?? '').trim();
         if (texto.length < 20) throw new Error('vacio');
-        area.value = texto;
-        (document.querySelector('.tab[data-tab="texto"]') as HTMLButtonElement).click();
-        estado.textContent = '';
-        alert(botonImagen.dataset.done);
+        listo(texto, textos.ocrDone);
       } catch {
-        estado.textContent = botonImagen.dataset.fail ?? '';
+        estado.textContent = textos.ocrFail ?? '';
       } finally {
-        botonImagen.disabled = false;
+        archivoImagen.value = '';
       }
     });
 
-    const botonAudio = document.getElementById('btn-audio') as HTMLButtonElement;
     const archivoAudio = document.getElementById('audio-input') as HTMLInputElement;
-    const estadoAudio = document.getElementById('audio-estado') as HTMLElement;
     let transcriptor: any = null;
-    botonAudio.addEventListener('click', async () => {
+    archivoAudio.addEventListener('change', async () => {
       const f = archivoAudio.files?.[0];
-      if (!f) { alert(botonAudio.dataset.empty); return; }
-      botonAudio.disabled = true;
-      estadoAudio.textContent = botonAudio.dataset.reading ?? '';
+      if (!f) return;
+      estado.textContent = textos.audioReading ?? '';
       try {
         const contexto = new AudioContext({ sampleRate: 16000 });
         const decodificado = await contexto.decodeAudioData(await f.arrayBuffer());
@@ -225,42 +202,52 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
               avance[e.file] = e.progress ?? 0;
               const valores = Object.values(avance);
               const p = Math.round(valores.reduce((a, b) => a + b, 0) / valores.length);
-              estadoAudio.textContent = (botonAudio.dataset.progress ?? '').replace('{p}', String(p));
+              estado.textContent = (textos.audioProgress ?? '').replace('{p}', String(p));
             },
           });
         }
-        estadoAudio.textContent = botonAudio.dataset.reading ?? '';
-        const salida = await transcriptor(muestras, { language: botonAudio.dataset.lang ?? 'es', task: 'transcribe', chunk_length_s: 30, stride_length_s: 5 });
+        estado.textContent = textos.audioReading ?? '';
+        const salida = await transcriptor(muestras, { language: textos.lang ?? 'es', task: 'transcribe', chunk_length_s: 30, stride_length_s: 5 });
         const texto = String(Array.isArray(salida) ? salida.map((x: any) => x.text).join(' ') : salida?.text ?? '').replace(/\s+/g, ' ').trim();
         if (texto.length < 20) throw new Error('vacio');
-        area.value = texto;
-        (document.querySelector('.tab[data-tab="texto"]') as HTMLButtonElement).click();
-        estadoAudio.textContent = '';
-        alert(botonAudio.dataset.done);
+        listo(texto, textos.audioDone);
       } catch (e) {
         console.error('[faro] Audio:', e);
-        estadoAudio.textContent = botonAudio.dataset.fail ?? '';
+        estado.textContent = textos.audioFail ?? '';
       } finally {
-        botonAudio.disabled = false;
+        archivoAudio.value = '';
       }
     });
+
+    let aviso: any = null;
+    const instalar = document.getElementById('instalar') as HTMLElement;
+    window.addEventListener('beforeinstallprompt', (e: any) => { e.preventDefault(); aviso = e; instalar.classList.remove('oculto'); });
+    document.getElementById('btn-instalar')?.addEventListener('click', async () => {
+      if (!aviso) return;
+      aviso.prompt();
+      await aviso.userChoice.catch(() => null);
+      aviso = null;
+      instalar.classList.add('oculto');
+    });
+    window.addEventListener('appinstalled', () => instalar.classList.add('oculto'));
   </script>
 
   <style>
     .wrap { max-width: 1300px; margin: 0 auto; padding: 0 1.5rem; }
     .oculto { display: none !important; }
-    .ingesta { padding: 3rem 0 4rem; text-align: center; }
+    .ingesta { padding: 2.5rem 0 3.5rem; text-align: center; }
+    @media (max-width: 600px) { .ingesta { padding: 1.5rem 0 2.5rem; } .sub { font-size: 1rem; margin-bottom: 1.25rem; } }
     .ingesta h1 { font-family: var(--fuente-periodico); font-size: clamp(2rem, 4vw, 3rem); margin: 0 0 1rem; font-weight: 900; text-transform: uppercase; }
     .sub { color: #666; font-size: 1.1rem; max-width: 600px; margin: 0 auto 2rem; }
-    .caja { max-width: 800px; margin: 0 auto; border: 2px solid #111; background: #fff; text-align: left; }
-    .tabs { display: flex; border-bottom: 2px solid #111; }
-    .tab { flex: 1; padding: 1rem; background: #fff; border: none; border-right: 1px solid #111; font-family: var(--fuente-mono); font-weight: 700; text-transform: uppercase; cursor: pointer; color: #111; }
-    .tab:last-child { border-right: none; }
-    .tab.activa { background: #eee; }
-    .panel { padding: 2rem; display: flex; flex-direction: column; gap: 1rem; }
-    .panel input, .panel textarea { width: 100%; padding: 1rem; font-size: 1rem; border: 1px solid #767676; font-family: var(--fuente-mono); color: #111; }
-    .panel textarea { min-height: 140px; resize: vertical; }
-    .btn { width: 100%; padding: 1rem; background: #111; color: #fff; border: none; font-family: var(--fuente-mono); font-weight: 700; text-transform: uppercase; cursor: pointer; }
+    .caja { max-width: 720px; margin: 0 auto; text-align: left; display: flex; flex-direction: column; gap: 0.9rem; }
+    #entrada { width: 100%; min-height: 3.6rem; padding: 1rem 1.1rem; font-size: 1.05rem; line-height: 1.5; border: 2px solid #111; border-radius: 12px; font-family: var(--fuente-sans); color: #111; resize: none; background: #fff; }
+    #entrada:focus { outline: 3px solid #111; outline-offset: 2px; }
+    .btn { width: 100%; padding: 1.05rem; background: #111; color: #fff; border: none; border-radius: 12px; font-family: var(--fuente-mono); font-size: 1rem; font-weight: 700; text-transform: uppercase; cursor: pointer; }
+    .confianza { margin: 0; text-align: center; font-family: var(--fuente-mono); font-size: 0.78rem; color: #555; }
+    .extras { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+    .extra { padding: 0.55rem 0.9rem; border: 1px solid #c8c8c8; border-radius: 999px; background: #fff; font-family: var(--fuente-mono); font-size: 0.78rem; text-transform: uppercase; color: #111; cursor: pointer; }
+    .extra.activo { border-color: #111; background: #111; color: #fff; }
+    .instalar { display: flex; align-items: center; justify-content: center; gap: 0.75rem; flex-wrap: wrap; font-size: 0.85rem; color: #444; border-top: 1px solid #eaeaea; padding-top: 0.9rem; text-align: center; }
     .archivo { padding: 3rem 0; background: #fafafa; border-top: 1px solid #eaeaea; border-bottom: 1px solid #eaeaea; }
     .archivo-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem; }
     .archivo-top h2 { font-family: var(--fuente-periodico); font-size: 1.5rem; margin: 0; text-transform: uppercase; }
@@ -283,7 +270,7 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
     .contexto a { display: flex; justify-content: space-between; padding: 1rem 0; font-weight: 600; text-transform: uppercase; font-size: 0.9rem; }
     .nivel { color: #666; font-family: var(--fuente-mono); font-size: 0.75rem; text-align: right; }
     .btn-b { background: #fff; color: #111 !important; border: 1px solid #111; text-align: center; display: block; }
-    .estado { font-family: var(--fuente-mono); font-size: 0.85rem; color: #666; margin: 0; min-height: 1.2em; }
+    .estado { font-family: var(--fuente-mono); font-size: 0.85rem; color: #555; margin: 0; min-height: 1.2em; text-align: center; }
     .herramientas { display: flex; gap: 1rem; flex-wrap: wrap; padding-bottom: 4rem; }
     .herramientas .btn { width: auto; flex: 1; min-width: 220px; }
   </style>
