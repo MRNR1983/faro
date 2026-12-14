@@ -19,7 +19,7 @@ const es = {
   'nav.methodology': 'Metodología',
   'lang.switch': 'Cambiar idioma',
   'home.title': 'Analizar información',
-  'home.subtitle': 'Pega un link, escribe un extracto o sube una imagen con texto para extraer y verificar las afirmaciones.',
+  'home.subtitle': 'Pega un link, escribe un extracto o sube una imagen o un audio para extraer y verificar las afirmaciones.',
   'home.tab.link': 'Link',
   'home.tab.text': 'Texto',
   'home.tab.image': 'Imagen',
@@ -226,6 +226,13 @@ const es = {
   'terms.p4': "Al usar Faro te comprometes a no automatizar solicitudes masivas, no intentar saltar los límites de uso y no usarlo para acosar a nadie. Podemos limitar el acceso a quien abuse del servicio.",
   'terms.p5': "El servicio se ofrece tal cual, sin garantía de disponibilidad. Podemos cambiar estos términos; la fecha de arriba indica la última versión.",
   'home.alert.short': "El texto es muy corto. Pega al menos un párrafo de la noticia.",
+  'home.tab.audio': "Audio",
+  'home.alert.audio': "Sube un archivo de audio primero.",
+  'home.audio.reading': "Transcribiendo en tu navegador. La primera vez descarga el modelo de voz (unos 80 MB) y puede tardar varios minutos.",
+  'home.audio.progress': "Descargando el modelo de voz: {p}%",
+  'home.audio.done': "Audio transcrito. Revísalo y extrae las afirmaciones.",
+  'home.audio.fail': "No se pudo transcribir el audio. Prueba con un archivo más corto o en otro formato.",
+  'home.audio.note': "El audio no sale de tu equipo: se transcribe dentro del navegador.",
 };
 
 type Dict = Record<keyof typeof es, string>;
@@ -239,7 +246,7 @@ const en: Dict = {
   'nav.methodology': 'Methodology',
   'lang.switch': 'Switch language',
   'home.title': 'Analyze information',
-  'home.subtitle': 'Paste a link, type an excerpt or upload an image with text to extract and verify its claims.',
+  'home.subtitle': 'Paste a link, type an excerpt or upload an image or an audio file to extract and verify its claims.',
   'home.tab.link': 'Link',
   'home.tab.text': 'Text',
   'home.tab.image': 'Image',
@@ -446,6 +453,13 @@ const en: Dict = {
   'terms.p4': "By using Faro you agree not to automate mass requests, not to try to bypass the usage limits and not to use it to harass anyone. We may limit access for anyone who abuses the service.",
   'terms.p5': "The service is provided as is, with no guarantee of availability. We may change these terms; the date above shows the latest version.",
   'home.alert.short': "The text is too short. Paste at least one paragraph of the story.",
+  'home.tab.audio': "Audio",
+  'home.alert.audio': "Upload an audio file first.",
+  'home.audio.reading': "Transcribing in your browser. The first time it downloads the speech model (about 80 MB) and may take several minutes.",
+  'home.audio.progress': "Downloading the speech model: {p}%",
+  'home.audio.done': "Audio transcribed. Review it and extract the claims.",
+  'home.audio.fail': "The audio could not be transcribed. Try a shorter file or another format.",
+  'home.audio.note': "The audio never leaves your device: it is transcribed inside the browser.",
 };
 
 const pt: Dict = {
@@ -457,7 +471,7 @@ const pt: Dict = {
   'nav.methodology': 'Metodologia',
   'lang.switch': 'Mudar idioma',
   'home.title': 'Analisar informação',
-  'home.subtitle': 'Cole um link, escreva um trecho ou envie uma imagem com texto para extrair e verificar as afirmações.',
+  'home.subtitle': 'Cole um link, escreva um trecho ou envie uma imagem ou um áudio para extrair e verificar as afirmações.',
   'home.tab.link': 'Link',
   'home.tab.text': 'Texto',
   'home.tab.image': 'Imagem',
@@ -664,6 +678,13 @@ const pt: Dict = {
   'terms.p4': "Ao usar o Faro você se compromete a não automatizar solicitações em massa, não tentar burlar os limites de uso e não usá-lo para assediar ninguém. Podemos limitar o acesso de quem abusar do serviço.",
   'terms.p5': "O serviço é oferecido como está, sem garantia de disponibilidade. Podemos mudar estes termos; a data acima indica a última versão.",
   'home.alert.short': "O texto é muito curto. Cole pelo menos um parágrafo da notícia.",
+  'home.tab.audio': "Áudio",
+  'home.alert.audio': "Envie um arquivo de áudio primeiro.",
+  'home.audio.reading': "Transcrevendo no seu navegador. Na primeira vez ele baixa o modelo de voz (cerca de 80 MB) e pode levar vários minutos.",
+  'home.audio.progress': "Baixando o modelo de voz: {p}%",
+  'home.audio.done': "Áudio transcrito. Revise e extraia as afirmações.",
+  'home.audio.fail': "Não foi possível transcrever o áudio. Tente um arquivo mais curto ou outro formato.",
+  'home.audio.note': "O áudio não sai do seu dispositivo: é transcrito dentro do navegador.",
 };
 
 export const ui: Record<Lang, Dict> = { es, en, pt };

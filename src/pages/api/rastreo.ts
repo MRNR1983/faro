@@ -7,14 +7,17 @@ export const prerender = false;
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
 const DIA = 24 * 60 * 60 * 1000;
 
-export const GET: APIRoute = async ({ request }) => {
+export const GET: APIRoute = async ({ request, url }) => {
   const secreto = String(import.meta.env.CRON_SECRET ?? '').trim();
   const permitido = secreto ? request.headers.get('authorization') === `Bearer ${secreto}` : import.meta.env.DEV;
   if (!permitido) return json({ error: 'No autorizado' }, 401);
 
+  const pendientes = url.searchParams.get('pendientes') === '1';
+  const saltar = new Set((url.searchParams.get('saltar') ?? '').split(',').filter(Boolean));
   const ultima = (n: Awaited<ReturnType<typeof obtenerNotas>>[number]) => n.versiones.at(-1)?.fecha ?? n.fecha;
   const candidatas = (await obtenerNotas())
-    .filter(n => n.origen === 'servidor' && /^https?:\/\//.test(n.url) && Date.now() - new Date(ultima(n)).getTime() > DIA)
+    .filter(n => n.origen === 'servidor' && /^https?:\/\//.test(n.url) && !saltar.has(n.id))
+    .filter(n => pendientes ? !n.analisis.memoria?.texto_huella : Date.now() - new Date(ultima(n)).getTime() > DIA)
     .sort((a, b) => ultima(a).localeCompare(ultima(b)));
   const nota = candidatas[0];
   if (!nota) return json({ success: true, revisada: null, pendientes: 0 });

@@ -31,6 +31,7 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
           <button class="tab activa" data-tab="link" role="tab">{t('home.tab.link')}</button>
           <button class="tab" data-tab="texto" role="tab">{t('home.tab.text')}</button>
           <button class="tab" data-tab="imagen" role="tab">{t('home.tab.image')}</button>
+          <button class="tab" data-tab="audio" role="tab">{t('home.tab.audio')}</button>
         </div>
         <div class="panel" data-panel="link">
           <input type="url" id="url-input" placeholder="https://..." />
@@ -40,6 +41,12 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
           <textarea id="texto-input" placeholder={t('home.placeholder.text')}></textarea>
           <button class="btn btn-b" id="btn-dictar" type="button" data-start={t('home.dictate')} data-stop={t('home.dictate.stop')} data-unsupported={t('home.dictate.unsupported')} data-lang={lang}>{t('home.dictate')}</button>
           <button class="btn" id="btn-texto">{t('home.extract')}</button>
+        </div>
+        <div class="panel oculto" data-panel="audio">
+          <input type="file" id="audio-input" accept="audio/*,video/mp4,video/webm" />
+          <p class="estado">{t('home.audio.note')}</p>
+          <p id="audio-estado" class="estado" aria-live="polite"></p>
+          <button class="btn" id="btn-audio" type="button" data-lang={lang} data-reading={t('home.audio.reading')} data-progress={t('home.audio.progress')} data-done={t('home.audio.done')} data-fail={t('home.audio.fail')} data-empty={t('home.alert.audio')}>{t('home.extract')}</button>
         </div>
         <div class="panel oculto" data-panel="imagen">
           <input type="file" id="file-input" accept="image/*" />
@@ -185,6 +192,56 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
         estado.textContent = botonImagen.dataset.fail ?? '';
       } finally {
         botonImagen.disabled = false;
+      }
+    });
+
+    const botonAudio = document.getElementById('btn-audio') as HTMLButtonElement;
+    const archivoAudio = document.getElementById('audio-input') as HTMLInputElement;
+    const estadoAudio = document.getElementById('audio-estado') as HTMLElement;
+    let transcriptor: any = null;
+    botonAudio.addEventListener('click', async () => {
+      const f = archivoAudio.files?.[0];
+      if (!f) { alert(botonAudio.dataset.empty); return; }
+      botonAudio.disabled = true;
+      estadoAudio.textContent = botonAudio.dataset.reading ?? '';
+      try {
+        const contexto = new AudioContext({ sampleRate: 16000 });
+        const decodificado = await contexto.decodeAudioData(await f.arrayBuffer());
+        await contexto.close();
+        const canales = decodificado.numberOfChannels;
+        const muestras = new Float32Array(decodificado.length);
+        for (let c = 0; c < canales; c++) {
+          const datos = decodificado.getChannelData(c);
+          for (let i = 0; i < datos.length; i++) muestras[i] += datos[i] / canales;
+        }
+        if (!transcriptor) {
+          const ruta = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.web.min.js';
+          const { pipeline } = await import(/* @vite-ignore */ ruta);
+          const avance: Record<string, number> = {};
+          transcriptor = await pipeline('automatic-speech-recognition', 'onnx-community/whisper-base', {
+            dtype: 'q8',
+            progress_callback: (e: any) => {
+              if (e?.status !== 'progress' || !e.file) return;
+              avance[e.file] = e.progress ?? 0;
+              const valores = Object.values(avance);
+              const p = Math.round(valores.reduce((a, b) => a + b, 0) / valores.length);
+              estadoAudio.textContent = (botonAudio.dataset.progress ?? '').replace('{p}', String(p));
+            },
+          });
+        }
+        estadoAudio.textContent = botonAudio.dataset.reading ?? '';
+        const salida = await transcriptor(muestras, { language: botonAudio.dataset.lang ?? 'es', task: 'transcribe', chunk_length_s: 30, stride_length_s: 5 });
+        const texto = String(Array.isArray(salida) ? salida.map((x: any) => x.text).join(' ') : salida?.text ?? '').replace(/\s+/g, ' ').trim();
+        if (texto.length < 20) throw new Error('vacio');
+        area.value = texto;
+        (document.querySelector('.tab[data-tab="texto"]') as HTMLButtonElement).click();
+        estadoAudio.textContent = '';
+        alert(botonAudio.dataset.done);
+      } catch (e) {
+        console.error('[faro] Audio:', e);
+        estadoAudio.textContent = botonAudio.dataset.fail ?? '';
+      } finally {
+        botonAudio.disabled = false;
       }
     });
   </script>
