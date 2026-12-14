@@ -60,9 +60,15 @@ export type NotaFaro = {
 
 let client: SupabaseClient | null | undefined;
 
+export function urlSupabase(): string {
+  let u = String(import.meta.env.SUPABASE_URL ?? '').trim().replace(/^["']|["']$/g, '');
+  if (u && !/^https?:\/\//.test(u)) u = 'https://' + u;
+  return u.replace(/^http:\/\//, 'https://').replace(/\/rest\/v1\/?$/, '').replace(/\/+$/, '');
+}
+
 export function supabaseServer(): SupabaseClient | null {
   if (client !== undefined) return client;
-  const url = String(import.meta.env.SUPABASE_URL ?? '').trim();
+  const url = urlSupabase();
   const key = String(import.meta.env.SUPABASE_SERVICE_ROLE_KEY || import.meta.env.SUPABASE_ANON_KEY || '').trim();
   client = null;
   if (!/^https:\/\/\S+$/.test(url) || !key || key.startsWith('[')) {
