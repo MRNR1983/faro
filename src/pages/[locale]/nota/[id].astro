@@ -209,7 +209,7 @@ const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang
         const principal = [...fuentes].sort((a: string, b: string) => pesoFuente(a) - pesoFuente(b))[0];
         const baseTxt = dominios.length ? `<p class="base">${esc(dict['idea.base'].replace('{n}', String(dominios.length)))} · ${esc(dict['idea.primary'])}: ${esc(dominioDe(principal))} (${esc(tipoTxt(principal))})</p>` : '';
         const revisar = i.revisar ? `<p class="revisar">${esc(dict['idea.review'])}</p>` : '';
-        const tipo = i.tipo && i.tipo !== 'hecho' ? `<p class="tipo-idea">${esc(dict['tipo.' + i.tipo] ?? i.tipo)}${i.tipo === 'opinion' || i.tipo === 'prediccion' ? ` · ${esc(dict['tipo.noVerifica'].replace('{tipo}', (dict['tipo.' + i.tipo] ?? '').toLowerCase()))}` : ''}</p>` : '';
+        const tipo = i.tipo && i.tipo !== 'hecho' ? `<p class="tipo-idea">${esc(dict['tipo.' + i.tipo] ?? i.tipo)}${i.tipo === 'opinion' || i.tipo === 'prediccion' ? ` · ${esc(dict['tipo.noVerifica'])}` : ''}</p>` : '';
         const rel = (relacionadas[ideas.indexOf(i)] ?? []).map((r: any) => `<a class="enlace-real" href="${base}/nota/${encodeURIComponent(r.id)}">${esc(r.tema || r.id)}</a> (${esc(estadoTxt(r.estado))}, ${esc(fechaTxt(r.fecha))})`).join(' · ');
         return `<article class="idea"><p class="en">“${esc(i.enunciado)}”</p>${tipo}${revisar}${i.explicacion ? `<p class="ex">${esc(i.explicacion)}</p>` : ''}${baseTxt}${links ? `<p class="fu">${esc(dict['note.sources'])}: ${links}</p>` : ''}${rel ? `<p class="rel">${esc(dict['idea.related'])}: ${rel}</p>` : ''}</article>`;
       };
@@ -414,7 +414,7 @@ const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang
     .redes span { color: #555; text-transform: uppercase; }
     .redes a { font-weight: 700; text-decoration: underline !important; text-underline-offset: 3px; }
     @media print {
-      :global(.faro-header), :global(.faro-pie), .botones, .redes, .btn-imprimir, #caja-actualizar, #huella-btn, :global(button) { display: none !important; }
+      :global(.faro-header), :global(.faro-pie), .botones, .redes, .btn-imprimir, #caja-actualizar, :global(button) { display: none !important; }
       .wrap { max-width: none; padding: 0; }
       .compartir { break-before: page; }
       :global(a.enlace-real) { text-decoration: none !important; }
