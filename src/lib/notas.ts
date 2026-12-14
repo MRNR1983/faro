@@ -10,6 +10,8 @@ export type IdeaNota = {
   cotejo_resumen?: string;
   fuentes?: string[];
   fuentes_links?: string[];
+  confianza?: number;
+  revisar?: boolean;
 };
 
 export type TipoEntidad = 'persona' | 'institucion' | 'experto';

@@ -68,3 +68,9 @@ test('normalizarEntidades limpia tipos y duplicados', () => {
   assert.ok(e.every(x => ['persona', 'institucion', 'experto'].includes(x.tipo)));
   assert.equal(slugify('Guadalupe Taddei'), 'guadalupe-taddei');
 });
+
+test('parecido empareja afirmaciones redactadas distinto', async () => {
+  const { parecido } = await import('../src/lib/parecido');
+  assert.ok(parecido('El Banco de México mantuvo la tasa de interés en 7 por ciento', 'Banxico mantuvo la tasa de interés en 7 por ciento este jueves') >= 0.6);
+  assert.ok(parecido('La inflación bajó en noviembre', 'El presidente viajó a Europa') < 0.3);
+});

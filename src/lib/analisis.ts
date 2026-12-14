@@ -216,7 +216,7 @@ export async function verificarNota(e: EntradaVerificar) {
 
   const crudo = await pedirJSON([
     { role: 'system', content: `You are a fact checker. Evaluate these claims against the external evidence: ${JSON.stringify(afirmaciones)}. Write every text value in the SAME language as the claims (never translate them). Return a JSON object with exactly these untranslated keys:
-ideas: array of objects {enunciado, estado_evidencia, explicacion, fuentes}. estado_evidencia is exactly one of these codes, untranslated: CON EVIDENCIA A FAVOR, EN CONTRA, SIN EVIDENCIA. fuentes is an array of URLs taken only from the evidence.
+ideas: array of objects {enunciado, estado_evidencia, explicacion, fuentes, confianza}. estado_evidencia is exactly one of these codes, untranslated: CON EVIDENCIA A FAVOR, EN CONTRA, SIN EVIDENCIA. fuentes is an array of URLs taken only from the evidence. confianza is a number from 0 to 1: how clearly the evidence supports the estado you chose (below 0.6 when sources are few, indirect, old or contradict each other).
 contexto_faltante: array of up to 5 objects {dato, fuente}: relevant context that the claims or the summary leave out, taken ONLY from the evidence; fuente MUST be one of the evidence URLs. If there is none, return an empty array.` },
     { role: 'user', content: `RESUMEN DE LA NOTA:\n${resumen ?? ''}\n\nEVIDENCIA:\n${evidenciaTexto}` }
   ]);
@@ -230,8 +230,14 @@ contexto_faltante: array of up to 5 objects {dato, fuente}: relevant context tha
       estado_evidencia: estados.find(x => estado.includes(x.replace('CON EVIDENCIA ', ''))) ?? 'SIN EVIDENCIA',
       explicacion: String(i.explicacion ?? i.explicação ?? i.explanation ?? ''),
       fuentes: (Array.isArray(i.fuentes) ? i.fuentes : (i.fontes ?? i.sources ?? [])).map(String).filter((u: string) => /^https?:\/\//.test(u)),
+      confianza: Number(i.confianza ?? i.confidence ?? NaN),
     };
-  }).filter((i: any) => i.enunciado);
+  }).filter((i: any) => i.enunciado).map((i: any) => {
+    let c = Number.isFinite(i.confianza) ? Math.min(1, Math.max(0, i.confianza)) : 0.5;
+    if (i.estado_evidencia !== 'SIN EVIDENCIA' && i.fuentes.length === 0) c = Math.min(c, 0.4);
+    const confianza = Math.round(c * 100) / 100;
+    return { ...i, confianza, revisar: i.estado_evidencia !== 'SIN EVIDENCIA' && confianza < 0.6 };
+  });
   if (ideasEvaluadas.length === 0) throw new ErrorFaro('La IA no devolvió afirmaciones evaluadas.', 500, 'ia');
 
   const faltante = (Array.isArray(crudo.contexto_faltante) ? crudo.contexto_faltante : [])

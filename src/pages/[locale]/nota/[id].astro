@@ -3,7 +3,8 @@ import Base from '../../../layouts/Base.astro';
 import Header from '../../../components/Header.astro';
 import { isLang, useTranslations, localePath, clientDict } from '../../../i18n/utils';
 import { dateLocale } from '../../../i18n/ui';
-import { obtenerNota } from '../../../lib/notas';
+import { obtenerNota, obtenerNotas } from '../../../lib/notas';
+import { parecido } from '../../../lib/parecido';
 import QRCode from 'qrcode';
 
 export const prerender = false;
@@ -15,8 +16,13 @@ const nota = id.startsWith('local-') ? null : await obtenerNota(id);
 const resumen = nota?.resumen ?? '';
 const noteUrl = new URL(localePath(lang, `/nota/${encodeURIComponent(id)}`), Astro.url).href;
 const qrSvg = await QRCode.toString(noteUrl, { type: 'svg', margin: 0, color: { dark: '#111111', light: '#ffffff' } });
-const dict = clientDict(lang, ['note.empty.favor', 'note.empty.against', 'note.empty.none', 'note.sources', 'note.notFound', 'card.copied', 'card.copy', 'card.shareText', 'card.noShare', 'note.favor', 'note.against', 'note.noEvidence', 'note.sources.count', 'eco.repeated', 'eco.copied', 'eco.agencies', 'eco.none', 'eco.family.agency', 'eco.family.copy', 'eco.family.repeat', 'eco.card', 'eco.card.none', 'ent.persona', 'ent.institucion', 'ent.experto', 'lang.bajo', 'lang.medio', 'lang.alto', 'lang.none', 'note.missing.none', 'tl.first', 'tl.same', 'tl.added', 'tl.removed', 'tl.changed', 'hash.ok', 'hash.bad', 'hash.none', 'src.gobierno', 'src.agencia', 'src.medio', 'src.academia', 'src.red_social', 'src.otro', 'src.sin_dato', 'card.independent', 'card.missing', 'card.language', 'time.analyzed', 'time.viewing', 'quotes.found', 'quotes.only', 'quotes.none', 'memory.copy.none', 'memory.words', 'tl.textChanged', 'tl.textAdded', 'tl.textRemoved', 'tl.copy', 'lang.headline', 'lang.headline.level', 'card.quotes', 'prior.rating', 'prior.claim', 'prior.none']);
-const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang}` };
+const dict = clientDict(lang, ['note.empty.favor', 'note.empty.against', 'note.empty.none', 'note.sources', 'note.notFound', 'card.copied', 'card.copy', 'card.shareText', 'card.noShare', 'note.favor', 'note.against', 'note.noEvidence', 'note.sources.count', 'eco.repeated', 'eco.copied', 'eco.agencies', 'eco.none', 'eco.family.agency', 'eco.family.copy', 'eco.family.repeat', 'eco.card', 'eco.card.none', 'ent.persona', 'ent.institucion', 'ent.experto', 'lang.bajo', 'lang.medio', 'lang.alto', 'lang.none', 'note.missing.none', 'tl.first', 'tl.same', 'tl.added', 'tl.removed', 'tl.changed', 'hash.ok', 'hash.bad', 'hash.none', 'src.gobierno', 'src.agencia', 'src.medio', 'src.academia', 'src.red_social', 'src.otro', 'src.sin_dato', 'card.independent', 'card.missing', 'card.language', 'time.analyzed', 'time.viewing', 'quotes.found', 'quotes.only', 'quotes.none', 'memory.copy.none', 'memory.words', 'tl.textChanged', 'tl.textAdded', 'tl.textRemoved', 'tl.copy', 'lang.headline', 'lang.headline.level', 'card.quotes', 'prior.rating', 'prior.claim', 'prior.none', 'idea.base', 'idea.primary', 'idea.review', 'idea.related']);
+const otras = nota ? (await obtenerNotas()).filter(n => n.id !== nota.id) : [];
+const relacionadas = nota ? nota.ideas.map(i => {
+  const texto = i.enunciado ?? i.idea_es ?? '';
+  return otras.flatMap(n => n.ideas.filter(o => parecido(texto, o.enunciado ?? o.idea_es ?? '') >= 0.6).slice(0, 1).map(o => ({ id: n.id, tema: n.tema_principal, fecha: n.fecha, estado: o.estado_evidencia ?? 'SIN EVIDENCIA' }))).slice(0, 3);
+}) : [];
+const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang}`, relacionadas };
 ---
 
 <Base title={`${t('note.meta')}${nota?.tema_principal ? ' // ' + nota.tema_principal : ''}`} description={resumen.slice(0, 150)} image={`/og/${encodeURIComponent(id)}.png`}>
@@ -184,9 +190,18 @@ const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang
       const fav = ideas.filter((i: any) => i.estado_evidencia?.includes('A FAVOR'));
       const con = ideas.filter((i: any) => i.estado_evidencia?.includes('EN CONTRA'));
       const sin = ideas.filter((i: any) => !fav.includes(i) && !con.includes(i));
+      const relacionadas: any[][] = Array.isArray(ctx.relacionadas) ? ctx.relacionadas : [];
+      const estadoTxt = (e: string) => e?.includes('A FAVOR') ? dict['note.favor'] : e?.includes('EN CONTRA') ? dict['note.against'] : dict['note.noEvidence'];
+      const pesoFuente = (u: string) => ({ gobierno: 0, academia: 1, agencia: 2, medio: 3 } as Record<string, number>)[clasificarFuente(u).tipo] ?? 4;
       const render = (i: any) => {
-        const links = (i.fuentes || []).filter(dominioDe).map((f: string) => `<a href="${esc(f)}" target="_blank" rel="noopener" class="enlace-real" title="${esc(tipoTxt(f))}">${esc(dominioDe(f))}</a>`).join(' ');
-        return `<article class="idea"><p class="en">“${esc(i.enunciado)}”</p>${i.explicacion ? `<p class="ex">${esc(i.explicacion)}</p>` : ''}${links ? `<p class="fu">${esc(dict['note.sources'])}: ${links}</p>` : ''}</article>`;
+        const fuentes = (i.fuentes || []).filter(dominioDe);
+        const links = fuentes.map((f: string) => `<a href="${esc(f)}" target="_blank" rel="noopener" class="enlace-real" title="${esc(tipoTxt(f))}">${esc(dominioDe(f))}</a>`).join(' ');
+        const dominios = [...new Set(fuentes.map(dominioDe))];
+        const principal = [...fuentes].sort((a: string, b: string) => pesoFuente(a) - pesoFuente(b))[0];
+        const baseTxt = dominios.length ? `<p class="base">${esc(dict['idea.base'].replace('{n}', String(dominios.length)))} · ${esc(dict['idea.primary'])}: ${esc(dominioDe(principal))} (${esc(tipoTxt(principal))})</p>` : '';
+        const revisar = i.revisar ? `<p class="revisar">${esc(dict['idea.review'])}</p>` : '';
+        const rel = (relacionadas[ideas.indexOf(i)] ?? []).map((r: any) => `<a class="enlace-real" href="${base}/nota/${encodeURIComponent(r.id)}">${esc(r.tema || r.id)}</a> (${esc(estadoTxt(r.estado))}, ${esc(fechaTxt(r.fecha))})`).join(' · ');
+        return `<article class="idea"><p class="en">“${esc(i.enunciado)}”</p>${revisar}${i.explicacion ? `<p class="ex">${esc(i.explicacion)}</p>` : ''}${baseTxt}${links ? `<p class="fu">${esc(dict['note.sources'])}: ${links}</p>` : ''}${rel ? `<p class="rel">${esc(dict['idea.related'])}: ${rel}</p>` : ''}</article>`;
       };
       const vacio = (k: string) => `<p class="vacio">${esc(dict[k])}</p>`;
       $('lista-favor').innerHTML = fav.map(render).join('') || vacio('note.empty.favor');
@@ -320,6 +335,8 @@ const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang
     .chips :global(.chip-ent) { display: inline-flex; flex-direction: column; border: 1px solid #ddd; border-radius: 6px; padding: 0.5rem 0.8rem; }
     .chips :global(.chip-ent:hover) { border-color: #111; }
     .chips :global(.chip-ent small) { font-family: var(--fuente-mono); font-size: 0.7rem; color: #666; text-transform: uppercase; }
+    .lista :global(.idea .base), .lista :global(.idea .rel) { font-family: var(--fuente-mono); font-size: 0.75rem; color: #555; margin: 0.4rem 0 0; }
+    .lista :global(.idea .revisar) { display: inline-block; font-family: var(--fuente-mono); font-size: 0.72rem; text-transform: uppercase; background: #fff7e0; color: #6b5200; border: 1px solid #e0c36a; padding: 0.15rem 0.5rem; margin: 0.3rem 0; }
     .columnas { display: grid; grid-template-columns: 1fr; gap: 1.5rem; margin: 1rem 0 2rem; }
     @media (min-width: 768px) { .columnas { grid-template-columns: repeat(3, 1fr); } }
     .columnas h2 { font-family: var(--fuente-periodico); font-size: 1.2rem; margin: 0 0 1rem; padding-bottom: 0.5rem; text-transform: uppercase; }

@@ -69,7 +69,7 @@ export function construirBoveda(notas: NotaFaro[], ahora = new Date().toISOStrin
     for (const [nombre, lista] of grupos) {
       cuerpo.push(`## ${nombre} (${lista.length})`);
       for (const i of lista) {
-        cuerpo.push(`- ${i.enunciado}`);
+        cuerpo.push(`- ${i.enunciado}${i.revisar ? " (confianza baja: necesita revisión humana)" : ""}`);
         if (i.explicacion) cuerpo.push(`  - ${i.explicacion}`);
         const ds = [...new Set((i.fuentes ?? []).map(dominioDe).filter(Boolean))];
         if (ds.length) cuerpo.push(`  - Fuentes: ${ds.map(enlace).join(', ')}`);

@@ -242,6 +242,10 @@ const es = {
   'err.ilegible': "No se pudo leer el texto de este link. Prueba pegando el texto en la pestaña TEXTO.",
   'err.ia': "La IA no devolvió afirmaciones evaluadas. Intenta de nuevo.",
   'err.servidor': "Algo falló en el servidor. Intenta de nuevo en un momento.",
+  'idea.base': "Base: {n} fuente(s) independiente(s)",
+  'idea.primary': "principal",
+  'idea.review': "Confianza baja: necesita revisión humana",
+  'idea.related': "También evaluada en",
 };
 
 type Dict = Record<keyof typeof es, string>;
@@ -478,6 +482,10 @@ const en: Dict = {
   'err.ilegible': "The text of this link could not be read. Try pasting the text in the TEXT tab.",
   'err.ia': "The AI returned no evaluated claims. Try again.",
   'err.servidor': "Something failed on the server. Try again in a moment.",
+  'idea.base': "Based on {n} independent source(s)",
+  'idea.primary': "main",
+  'idea.review': "Low confidence: needs human review",
+  'idea.related': "Also evaluated in",
 };
 
 const pt: Dict = {
@@ -712,6 +720,10 @@ const pt: Dict = {
   'err.ilegible': "Não foi possível ler o texto deste link. Tente colar o texto na aba TEXTO.",
   'err.ia': "A IA não devolveu afirmações avaliadas. Tente de novo.",
   'err.servidor': "Algo falhou no servidor. Tente de novo em instantes.",
+  'idea.base': "Base: {n} fonte(s) independente(s)",
+  'idea.primary': "principal",
+  'idea.review': "Confiança baixa: precisa de revisão humana",
+  'idea.related': "Também avaliada em",
 };
 
 export const ui: Record<Lang, Dict> = { es, en, pt };
