@@ -1,24 +1,5 @@
 ---
-import Base from '../layouts/Base.astro';
-import Header from '../components/Header.astro';
-import { getLangFromUrl, useTranslations, localePath } from '../i18n/utils';
-
-const lang = getLangFromUrl(Astro.url);
-const t = useTranslations(lang);
+import NoEncontrado from '../components/NoEncontrado.astro';
 Astro.response.status = 404;
 ---
-<Base title={t('404.meta')} description={t('404.body')} noindex>
-  <Header />
-  <main class="nf">
-    <p class="codigo">404</p>
-    <h1>{t('404.title')}</h1>
-    <p>{t('404.body')}</p>
-    <a class="btn" href={localePath(lang)}>{t('404.cta')}</a>
-  </main>
-  <style>
-    .nf { max-width: 640px; margin: 0 auto; padding: 5rem 1.5rem 0; text-align: center; }
-    .codigo { font-family: var(--fuente-mono); font-size: 0.9rem; color: #555; margin: 0; }
-    h1 { font-family: var(--fuente-periodico); text-transform: uppercase; }
-    .btn { display: inline-block; margin-top: 1.5rem; padding: 1rem 1.5rem; background: #111; color: #fff !important; font-family: var(--fuente-mono); font-weight: 700; text-transform: uppercase; }
-  </style>
-</Base>
+<NoEncontrado />

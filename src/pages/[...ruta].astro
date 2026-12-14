@@ -1,0 +1,6 @@
+---
+import NoEncontrado from '../components/NoEncontrado.astro';
+export const prerender = false;
+Astro.response.status = 404;
+---
+<NoEncontrado />
