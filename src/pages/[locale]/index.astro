@@ -14,7 +14,7 @@ const t = useTranslations(lang);
 const notas = await obtenerNotas();
 const entidades = agruparEntidades(notas).slice(0, 30);
 const fuentes = agruparFuentes(notas).slice(0, 30);
-const dict = clientDict(lang, ['home.archive', 'home.empty', 'home.view', 'home.local', 'home.alert.url', 'home.alert.duplicate', 'home.alert.image', 'home.alert.text', 'home.alert.short', 'home.alert.empty']);
+const dict = clientDict(lang, ['home.archive', 'home.empty', 'home.view', 'home.local', 'home.alert.url', 'home.alert.duplicate', 'home.alert.image', 'home.alert.text', 'home.alert.short', 'home.alert.empty', 'lang.name.es', 'lang.name.en', 'lang.name.pt', 'home.otherLang']);
 const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
 ---
 
@@ -47,7 +47,8 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
         <h2 id="contador">{t('home.archive')} [{notas.length}]</h2>
         <input type="search" id="buscador" placeholder={t('home.search')} />
       </div>
-      <div id="grid"></div>
+      <div id="grid" class="grid-notas"></div>
+      <div id="otros-idiomas"></div>
       <p id="vacio" class="vacio oculto">{t('home.empty')}</p>
     </div>
   </section>
@@ -102,8 +103,30 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
     $('contador').textContent = `${dict['home.archive']} [${todas.length}]`;
     $('vacio').classList.toggle('oculto', todas.length > 0);
 
+    const palabras = { es: /\b(el|los|las|que|del|por|una|para|con|según|también)\b/g, pt: /\b(não|são|uma|com|para|do|da|dos|das|também|é)\b/g, en: /\b(the|and|of|to|is|that|with|for|was|from)\b/g };
+    const idiomaDe = (n) => {
+      const declarado = String(n.idioma || '').slice(0, 2).toLowerCase();
+      if (['es', 'en', 'pt'].includes(declarado)) return declarado;
+      const texto = ` ${typeof n.resumen === 'string' ? n.resumen : ''} ${n.tema_principal || ''} `.toLowerCase();
+      const puntos = Object.entries(palabras).map(([k, r]) => [k, (texto.match(r) || []).length]).sort((a, b) => b[1] - a[1]);
+      return puntos[0][1] > 0 ? puntos[0][0] : ctx.lang;
+    };
     const grid = $('grid');
+    const otros = $('otros-idiomas');
+    const grupos = {};
     todas.forEach(n => {
+      const idioma = idiomaDe(n);
+      let destino = grid;
+      if (idioma !== ctx.lang) {
+        if (!grupos[idioma]) {
+          const d = document.createElement('details');
+          d.className = 'otro-idioma';
+          d.innerHTML = `<summary></summary><div class="grid-notas"></div>`;
+          grupos[idioma] = { d, n: 0 };
+        }
+        grupos[idioma].n++;
+        destino = grupos[idioma].d.querySelector('.grid-notas');
+      }
       const ideas = Array.isArray(n.ideas) ? n.ideas : [];
       const fav = ideas.filter(i => i.estado_evidencia?.includes('A FAVOR')).length;
       const con = ideas.filter(i => i.estado_evidencia?.includes('EN CONTRA')).length;
@@ -116,16 +139,21 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
       card.href = `${base}/nota/${encodeURIComponent(n.id)}`;
       card.dataset.search = `${resumen} ${n.tema_principal || ''} ${(n.figuras || []).join(' ')}`.toLowerCase();
       card.innerHTML = `
-        <div class="t-top"><span>${isNaN(fecha) ? '' : fecha.toLocaleDateString(dateLoc)}${n.idioma ? ` <b class="idioma">${esc(String(n.idioma).slice(0, 2).toUpperCase())}</b>` : ''}</span><span>${n.soloLocal ? esc(dict['home.local']) : esc(host(n.url))}</span></div>
+        <div class="t-top"><span>${isNaN(fecha) ? '' : fecha.toLocaleDateString(dateLoc)}<b class="idioma">${esc(idioma.toUpperCase())}</b></span><span>${n.soloLocal ? esc(dict['home.local']) : esc(host(n.url))}</span></div>
         <p class="t-res">${esc(resumen.length > 160 ? resumen.slice(0, 160) + '…' : resumen)}</p>
         <div class="t-barra"><i style="width:${fav / total * 100}%;background:#2e7d32"></i><i style="width:${con / total * 100}%;background:#d32f2f"></i><i style="width:${sin / total * 100}%;background:#757575"></i></div>
         <div class="t-pie"><span><b class="v">${fav}✓</b> <b class="r">${con}✗</b> <b class="g">${sin}?</b></span><span class="ver">${esc(dict['home.view'])}</span></div>`;
-      grid.appendChild(card);
+      destino.appendChild(card);
+    });
+    ['es', 'en', 'pt'].filter(k => grupos[k]).forEach(k => {
+      grupos[k].d.querySelector('summary').textContent = `${dict['home.otherLang'].replace('{idioma}', dict['lang.name.' + k])} [${grupos[k].n}]`;
+      otros.appendChild(grupos[k].d);
     });
 
     $('buscador').addEventListener('input', e => {
       const q = e.target.value.toLowerCase();
-      grid.querySelectorAll('.tarjeta').forEach(c => { c.style.display = c.dataset.search.includes(q) ? '' : 'none'; });
+      document.querySelectorAll('.archivo .tarjeta').forEach(c => { c.style.display = c.dataset.search.includes(q) ? '' : 'none'; });
+      otros.querySelectorAll('details').forEach(d => { if (q) d.open = [...d.querySelectorAll('.tarjeta')].some(c => c.style.display !== 'none'); });
     });
   </script>
 
@@ -252,17 +280,20 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
     .archivo-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem; }
     .archivo-top h2 { font-family: var(--fuente-periodico); font-size: 1.5rem; margin: 0; text-transform: uppercase; }
     #buscador { padding: 0.8rem 1rem; border: 1px solid #767676; width: 100%; max-width: 300px; border-radius: 4px; font-family: var(--fuente-sans); }
-    #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem; }
+    .archivo :global(.grid-notas) { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem; }
+    .archivo :global(.otro-idioma) { margin-top: 2.5rem; border-top: 1px solid #ddd; padding-top: 1rem; }
+    .archivo :global(.otro-idioma summary) { cursor: pointer; font-family: var(--fuente-mono); font-size: 0.9rem; text-transform: uppercase; font-weight: 700; padding: 0.5rem 0; }
+    .archivo :global(.otro-idioma .grid-notas) { margin-top: 1rem; }
     .vacio { font-family: var(--fuente-mono); color: #666; }
-    #grid :global(.tarjeta) { display: flex; flex-direction: column; background: #fff; border: 1px solid #eaeaea; border-radius: 6px; transition: transform 0.2s; }
-    #grid :global(.tarjeta:hover) { transform: translateY(-2px); }
-    #grid :global(.t-top) { padding: 1rem 1.5rem; border-bottom: 1px solid #eaeaea; display: flex; justify-content: space-between; gap: 1rem; font-size: 0.8rem; color: #666; font-family: var(--fuente-mono); }
-    #grid :global(.idioma) { margin-left: 0.5rem; padding: 0.05rem 0.35rem; border: 1px solid #111; color: #111; font-size: 0.7rem; }
-    #grid :global(.t-res) { padding: 1.5rem; margin: 0; flex-grow: 1; color: #333; }
-    #grid :global(.t-barra) { display: flex; height: 4px; background: #f0f0f0; }
-    #grid :global(.t-pie) { padding: 1rem 1.5rem; border-top: 1px solid #eaeaea; display: flex; justify-content: space-between; font-family: var(--fuente-mono); font-size: 0.9rem; }
-    #grid :global(.v) { color: #2e7d32; } #grid :global(.r) { color: #d32f2f; } #grid :global(.g) { color: #666; }
-    #grid :global(.ver) { font-weight: 700; text-decoration: underline; text-transform: uppercase; }
+    .archivo :global(.tarjeta) { display: flex; flex-direction: column; background: #fff; border: 1px solid #eaeaea; border-radius: 6px; transition: transform 0.2s; }
+    .archivo :global(.tarjeta:hover) { transform: translateY(-2px); }
+    .archivo :global(.t-top) { padding: 1rem 1.5rem; border-bottom: 1px solid #eaeaea; display: flex; justify-content: space-between; gap: 1rem; font-size: 0.8rem; color: #666; font-family: var(--fuente-mono); }
+    .archivo :global(.idioma) { margin-left: 0.5rem; padding: 0.05rem 0.35rem; border: 1px solid #111; color: #111; font-size: 0.7rem; }
+    .archivo :global(.t-res) { padding: 1.5rem; margin: 0; flex-grow: 1; color: #333; }
+    .archivo :global(.t-barra) { display: flex; height: 4px; background: #f0f0f0; }
+    .archivo :global(.t-pie) { padding: 1rem 1.5rem; border-top: 1px solid #eaeaea; display: flex; justify-content: space-between; font-family: var(--fuente-mono); font-size: 0.9rem; }
+    .archivo :global(.v) { color: #2e7d32; } .archivo :global(.r) { color: #d32f2f; } .archivo :global(.g) { color: #666; }
+    .archivo :global(.ver) { font-weight: 700; text-decoration: underline; text-transform: uppercase; }
     .contexto { display: grid; grid-template-columns: 1fr; gap: 3rem; padding-top: 4rem; padding-bottom: 4rem; }
     @media (min-width: 768px) { .contexto { grid-template-columns: 1fr 1fr; } }
     .contexto h2 { font-family: var(--fuente-periodico); font-size: 1.3rem; border-bottom: 2px solid #111; padding-bottom: 0.5rem; display: inline-block; text-transform: uppercase; }
