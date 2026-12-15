@@ -2,9 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import Header from '../../components/Header.astro';
 import { isLang, useTranslations, localePath, clientDict } from '../../i18n/utils';
-import { dateLocale } from '../../i18n/ui';
-import { obtenerNotas, agruparEntidades } from '../../lib/notas';
-import { agruparFuentes } from '../../lib/fuentes';
+import { obtenerNotas } from '../../lib/notas';
 
 export const prerender = false;
 const { locale } = Astro.params;
@@ -12,190 +10,100 @@ if (!isLang(locale)) return new Response(null, { status: 404 });
 const lang = locale;
 const t = useTranslations(lang);
 const notas = await obtenerNotas();
-const entidades = agruparEntidades(notas).slice(0, 30);
-const fuentes = agruparFuentes(notas).slice(0, 30);
-const dict = clientDict(lang, ['home.archive', 'home.empty', 'home.view', 'home.local', 'home.alert.url', 'home.alert.duplicate', 'home.alert.image', 'home.alert.text', 'home.alert.short', 'home.alert.empty', 'lang.name.es', 'lang.name.en', 'lang.name.pt', 'home.otherLang']);
-const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
+const dict = clientDict(lang, ['home.alert.url', 'home.alert.duplicate', 'home.alert.empty', 'home.upload.start', 'home.upload.progress', 'home.upload.short', 'home.ocr.fail', 'home.audio.fail', 'home.recording', 'home.dictate', 'home.dictate.stop', 'home.dictate.unsupported', 'home.drop.unsupported']);
+const ctx = { lang, base: `/${lang}`, dict, urls: notas.map(n => n.url).filter(u => /^https?:/.test(u)) };
+const icono = {
+  foto: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 8h.01"/><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m3 16 5-5c.93-.9 2.07-.9 3 0l5 5"/><path d="m14 14 1-1c.93-.9 2.07-.9 3 0l3 3"/></svg>',
+  media: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 4v16M16 4v16M4 8h4M4 16h4M4 12h16M16 8h4M16 16h4"/></svg>',
+  micro: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M8 21h8M12 17v4"/></svg>',
+  parar: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
+  enviar: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M18 11l-6-6M6 11l6-6"/></svg>',
+  subir: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/><path d="m7 9 5-5 5 5M12 4v12"/></svg>',
+};
 ---
 
 <Base>
   <Header />
+  <script id="ctx-inicio" type="application/json" set:html={JSON.stringify(ctx).replace(/</g, '\\u003c')} />
 
-  <section class="ingesta">
+  <main class="ingesta">
     <div class="wrap">
       <h1>{t('home.title')}</h1>
       <p class="sub">{t('home.subtitle')}</p>
 
-      <div class="caja">
+      <div class="composer" id="composer">
         <textarea id="entrada" rows="3" placeholder={t('home.input')} aria-label={t('home.input')}></textarea>
-        <button class="btn" id="btn-verificar" type="button">{t('home.verify')}</button>
-        <p class="confianza">{t('home.trust')}</p>
-        <div class="extras">
-          <button class="extra" id="btn-dictar" type="button" data-start={t('home.dictate')} data-stop={t('home.dictate.stop')} data-unsupported={t('home.dictate.unsupported')} data-lang={lang}>{t('home.dictate')}</button>
-          <label class="extra">{t('home.add.image')}<input type="file" id="file-input" accept="image/*" hidden /></label>
-          <label class="extra">{t('home.add.audio')}<input type="file" id="audio-input" accept="audio/*,video/mp4,video/webm" hidden /></label>
+        <div id="progreso" class="progreso oculto" aria-hidden="true"><i></i></div>
+        <div class="acciones">
+          <div class="herr">
+            <label class="ico" title={t('home.add.image')}><span class="sr">{t('home.add.image')}</span><Fragment set:html={icono.foto} /><input type="file" id="file-input" accept="image/*" hidden /></label>
+            <label class="ico" title={t('home.add.audio')}><span class="sr">{t('home.add.audio')}</span><Fragment set:html={icono.media} /><input type="file" id="audio-input" accept="audio/*,video/*" hidden /></label>
+            <button class="ico" id="btn-dictar" type="button" title={t('home.dictate')} aria-label={t('home.dictate')}><span class="i-micro"><Fragment set:html={icono.micro} /></span><span class="i-parar"><Fragment set:html={icono.parar} /></span></button>
+            <span id="grabando" class="grabando oculto" aria-live="polite"><i></i><span></span></span>
+          </div>
+          <button class="enviar" id="btn-verificar" type="button" aria-label={t('home.verify')}><span>{t('home.verify')}</span><Fragment set:html={icono.enviar} /></button>
         </div>
-        <p id="estado" class="estado" aria-live="polite" data-lang={lang} data-base={`/${lang}`} data-upload-start={t('home.upload.start')} data-upload-progress={t('home.upload.progress')} data-upload-short={t('home.upload.short')} data-ocr-fail={t('home.ocr.fail')} data-audio-fail={t('home.audio.fail')}></p>
-        <div id="instalar" class="instalar oculto"><span>{t('home.install')}</span><button class="extra" id="btn-instalar" type="button">{t('home.install.btn')}</button></div>
       </div>
+      <p id="estado" class="estado" aria-live="polite"></p>
+      <p class="confianza">{t('home.trust')}</p>
+      <a class="al-archivo" href={localePath(lang, '/archivo')}>{t('home.archive.link')} →</a>
     </div>
-  </section>
+  </main>
 
-  <section class="archivo">
-    <div class="wrap">
-      <div class="archivo-top">
-        <h2 id="contador">{t('home.archive')} [{notas.length}]</h2>
-        <input type="search" id="buscador" placeholder={t('home.search')} />
-      </div>
-      <div id="grid" class="grid-notas"></div>
-      <div id="otros-idiomas"></div>
-      <p id="vacio" class="vacio oculto">{t('home.empty')}</p>
-    </div>
-  </section>
+  <div id="soltar" class="soltar oculto" aria-hidden="true"><div><Fragment set:html={icono.subir} /><p>{t('home.drop')}</p></div></div>
 
-  <section class="contexto wrap">
-    <div>
-      <h2>{t('home.entities')} [{entidades.length}]</h2>
-      <ul>{entidades.map(e => <li><a href={localePath(lang, `/entidad/${e.slug}`)}>{e.nombre} <span class="nivel">{t(`ent.${e.tipo}` as any)} · {e.notas}</span></a></li>)}</ul>
-    </div>
-    <div>
-      <h2>{t('home.sources')} [{fuentes.length}]</h2>
-      <ul>{fuentes.map(f => <li><a href={localePath(lang, `/fuente/${f.dominio}`)}>{f.dominio} <span class="nivel">{t(`src.${f.tipo}` as any)} · {f.pais === 'sin_dato' ? t('src.sin_dato') : f.pais} · {f.citas}</span></a></li>)}</ul>
-    </div>
-  </section>
+  <script>
+    const ctx = JSON.parse(document.getElementById('ctx-inicio')!.textContent || '{}');
+    const { dict, base, lang } = ctx as { dict: Record<string, string>; base: string; lang: string };
+    const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+    const area = $<HTMLTextAreaElement>('entrada');
+    const estado = $('estado');
+    const progreso = $('progreso');
+    const botonVerificar = $<HTMLButtonElement>('btn-verificar');
+    const composer = $('composer');
+    let ocupado = false;
 
-  <section class="herramientas wrap">
-    <a class="btn btn-b" href={localePath(lang, '/historias')}>{t('story.list')}</a>
-    <a class="btn btn-b" href={localePath(lang, '/soberania')}>{t('sov.page')}</a>
-    <a class="btn btn-b" href={localePath(lang, '/tv')}>{t('home.tv')}</a>
-  </section>
+    const ajustar = () => { area.style.height = 'auto'; area.style.height = Math.min(area.scrollHeight, 360) + 'px'; };
+    area.addEventListener('input', ajustar);
 
-  <script define:vars={{ ctx }}>
-    const { dict, base, dateLoc } = ctx;
-    const $ = (id) => document.getElementById(id);
-    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const host = (u) => { try { return new URL(u).hostname; } catch { return ''; } };
-    const locales = () => { try { return JSON.parse(localStorage.getItem('faro_local_notes') || '[]'); } catch { return []; } };
-
-    const irAVerificar = (url) => {
-      const dup = [...ctx.notas, ...locales()].some(n => n.url === url);
-      if (dup && !confirm(dict['home.alert.duplicate'])) return;
+    const ocupar = (si: boolean) => {
+      ocupado = si;
+      botonVerificar.disabled = si;
+      composer.classList.toggle('ocupado', si);
+      progreso.classList.toggle('oculto', !si);
+      if (!si) { progreso.classList.remove('indefinido'); (progreso.firstElementChild as HTMLElement).style.width = '0%'; }
+    };
+    const subiendo = (p?: number) => {
+      const barra = progreso.firstElementChild as HTMLElement;
+      progreso.classList.toggle('indefinido', p === undefined);
+      barra.style.width = p === undefined ? '' : `${p}%`;
+      estado.textContent = p === undefined ? dict['home.upload.start'] : dict['home.upload.progress'].replace('{p}', String(p));
+    };
+    const irAVerificarTexto = (texto: string) => {
+      if (texto.length < 80) { estado.textContent = dict['home.upload.short']; return false; }
+      sessionStorage.setItem('faro_texto', texto.slice(0, 20000));
+      location.href = `${base}/verificar?modo=texto`;
+      return true;
+    };
+    const irAVerificarUrl = (url: string) => {
+      if (ctx.urls.includes(url) && !confirm(dict['home.alert.duplicate'])) return;
       location.href = `${base}/verificar?url=${encodeURIComponent(url)}`;
     };
     const verificar = () => {
-      const valor = $('entrada').value.trim();
-      if (/^https?:\/\/\S+\.\S+$/.test(valor)) { irAVerificar(valor); return; }
-      if (valor.length >= 80) {
-        sessionStorage.setItem('faro_texto', valor);
-        location.href = `${base}/verificar?modo=texto`;
-        return;
-      }
-      alert(/^https?:/.test(valor) ? dict['home.alert.url'] : dict['home.alert.empty']);
+      if (ocupado) return;
+      const valor = area.value.trim();
+      if (/^https?:\/\/\S+\.\S+$/.test(valor)) { irAVerificarUrl(valor); return; }
+      if (valor.length >= 80) { irAVerificarTexto(valor); return; }
+      estado.textContent = /^https?:/.test(valor) ? dict['home.alert.url'] : dict['home.alert.empty'];
     };
-    $('btn-verificar').addEventListener('click', verificar);
-    $('entrada').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && /^https?:\/\/\S+$/.test($('entrada').value.trim())) { e.preventDefault(); verificar(); } });
-    $('entrada').addEventListener('input', e => { e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 360) + 'px'; });
+    botonVerificar.addEventListener('click', verificar);
+    area.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && /^https?:\/\/\S+$/.test(area.value.trim())) { e.preventDefault(); verificar(); } });
 
-    const porId = new Map();
-    ctx.notas.forEach(n => porId.set(n.id, { ...n, soloLocal: false }));
-    const urlsServidor = new Set(ctx.notas.map(n => n.url));
-    locales().forEach(n => { if (!porId.has(n.id) && !urlsServidor.has(n.url)) porId.set(n.id, { ...n, soloLocal: true }); });
-    const todas = [...porId.values()].sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
-
-    $('contador').textContent = `${dict['home.archive']} [${todas.length}]`;
-    $('vacio').classList.toggle('oculto', todas.length > 0);
-
-    const palabras = { es: /\b(el|los|las|que|del|por|una|para|con|según|también)\b/g, pt: /\b(não|são|uma|com|para|do|da|dos|das|também|é)\b/g, en: /\b(the|and|of|to|is|that|with|for|was|from)\b/g };
-    const idiomaDe = (n) => {
-      const declarado = String(n.idioma || '').slice(0, 2).toLowerCase();
-      if (['es', 'en', 'pt'].includes(declarado)) return declarado;
-      const texto = ` ${typeof n.resumen === 'string' ? n.resumen : ''} ${n.tema_principal || ''} `.toLowerCase();
-      const puntos = Object.entries(palabras).map(([k, r]) => [k, (texto.match(r) || []).length]).sort((a, b) => b[1] - a[1]);
-      return puntos[0][1] > 0 ? puntos[0][0] : ctx.lang;
-    };
-    const grid = $('grid');
-    const otros = $('otros-idiomas');
-    const grupos = {};
-    todas.forEach(n => {
-      const idioma = idiomaDe(n);
-      let destino = grid;
-      if (idioma !== ctx.lang) {
-        if (!grupos[idioma]) {
-          const d = document.createElement('details');
-          d.className = 'otro-idioma';
-          d.innerHTML = `<summary></summary><div class="grid-notas"></div>`;
-          grupos[idioma] = { d, n: 0 };
-        }
-        grupos[idioma].n++;
-        destino = grupos[idioma].d.querySelector('.grid-notas');
-      }
-      const ideas = Array.isArray(n.ideas) ? n.ideas : [];
-      const fav = ideas.filter(i => i.estado_evidencia?.includes('A FAVOR')).length;
-      const con = ideas.filter(i => i.estado_evidencia?.includes('EN CONTRA')).length;
-      const sin = ideas.length - fav - con;
-      const total = ideas.length || 1;
-      const resumen = typeof n.resumen === 'string' ? n.resumen : (n.resumen?.es || '');
-      const fecha = new Date(n.fecha);
-      const card = document.createElement('a');
-      card.className = 'tarjeta';
-      card.href = `${base}/nota/${encodeURIComponent(n.id)}`;
-      card.dataset.search = `${resumen} ${n.tema_principal || ''} ${(n.figuras || []).join(' ')}`.toLowerCase();
-      card.innerHTML = `
-        <div class="t-top"><span>${isNaN(fecha) ? '' : fecha.toLocaleDateString(dateLoc)}<b class="idioma">${esc(idioma.toUpperCase())}</b></span><span>${n.soloLocal ? esc(dict['home.local']) : esc(host(n.url))}</span></div>
-        <p class="t-res">${esc(resumen.length > 160 ? resumen.slice(0, 160) + '…' : resumen)}</p>
-        <div class="t-barra"><i style="width:${fav / total * 100}%;background:#2e7d32"></i><i style="width:${con / total * 100}%;background:#d32f2f"></i><i style="width:${sin / total * 100}%;background:#757575"></i></div>
-        <div class="t-pie"><span><b class="v">${fav}✓</b> <b class="r">${con}✗</b> <b class="g">${sin}?</b></span><span class="ver">${esc(dict['home.view'])}</span></div>`;
-      destino.appendChild(card);
-    });
-    ['es', 'en', 'pt'].filter(k => grupos[k]).forEach(k => {
-      grupos[k].d.querySelector('summary').textContent = `${dict['home.otherLang'].replace('{idioma}', dict['lang.name.' + k])} [${grupos[k].n}]`;
-      otros.appendChild(grupos[k].d);
-    });
-
-    $('buscador').addEventListener('input', e => {
-      const q = e.target.value.toLowerCase();
-      document.querySelectorAll('.archivo .tarjeta').forEach(c => { c.style.display = c.dataset.search.includes(q) ? '' : 'none'; });
-      otros.querySelectorAll('details').forEach(d => { if (q) d.open = [...d.querySelectorAll('.tarjeta')].some(c => c.style.display !== 'none'); });
-    });
-  </script>
-
-  <script>
-    const area = document.getElementById('entrada') as HTMLTextAreaElement;
-    const estado = document.getElementById('estado') as HTMLElement;
-    const textos = estado.dataset;
-    const ajustar = () => { area.style.height = 'auto'; area.style.height = Math.min(area.scrollHeight, 360) + 'px'; };
-    const subiendo = (p?: number) => { estado.textContent = p === undefined ? (textos.uploadStart ?? '') : (textos.uploadProgress ?? '').replace('{p}', String(p)); };
-    const enviar = (texto: string) => {
-      if (texto.length < 80) { estado.textContent = textos.uploadShort ?? ''; return; }
-      sessionStorage.setItem('faro_texto', texto.slice(0, 20000));
-      location.href = `${textos.base ?? ''}/verificar?modo=texto`;
-    };
-
-    const dictar = document.getElementById('btn-dictar') as HTMLButtonElement;
-    const Reconocimiento = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    let rec: any = null;
-    dictar.addEventListener('click', () => {
-      if (!Reconocimiento) { estado.textContent = dictar.dataset.unsupported ?? ''; return; }
-      if (rec) { rec.stop(); return; }
-      rec = new Reconocimiento();
-      rec.lang = ({ es: 'es-MX', en: 'en-US', pt: 'pt-BR' } as Record<string, string>)[dictar.dataset.lang ?? 'es'] ?? 'es-MX';
-      rec.continuous = true;
-      rec.interimResults = false;
-      rec.onresult = (e: any) => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) { area.value += (area.value ? ' ' : '') + e.results[i][0].transcript; ajustar(); } };
-      rec.onend = () => { rec = null; dictar.textContent = dictar.dataset.start ?? ''; dictar.classList.remove('activo'); };
-      rec.start();
-      dictar.textContent = dictar.dataset.stop ?? '';
-      dictar.classList.add('activo');
-    });
-
-    const archivoImagen = document.getElementById('file-input') as HTMLInputElement;
-    const botonVerificar = document.getElementById('btn-verificar') as HTMLButtonElement;
     const rutaOcr = `${location.origin}/ocr`;
-    const idiomaOcr = ({ es: 'spa', en: 'eng', pt: 'por' } as Record<string, string>)[textos.lang ?? 'es'] ?? 'spa';
+    const idiomaOcr = ({ es: 'spa', en: 'eng', pt: 'por' } as Record<string, string>)[lang] ?? 'spa';
     const ladoMaximo = 2000;
     const esperaMaxima = 90000;
-
-    const achicar = async (f: File): Promise<Blob> => {
+    const achicar = async (f: Blob): Promise<Blob> => {
       const img = await createImageBitmap(f);
       const escala = Math.min(1, ladoMaximo / Math.max(img.width, img.height));
       if (escala === 1) { img.close(); return f; }
@@ -207,13 +115,13 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
       return await new Promise<Blob>((ok, mal) => lienzo.toBlob(b => b ? ok(b) : mal(new Error('lienzo')), 'image/jpeg', 0.9));
     };
 
-    archivoImagen.addEventListener('change', async () => {
-      const f = archivoImagen.files?.[0];
-      if (!f) return;
+    const procesarImagen = async (f: Blob) => {
+      if (ocupado) return;
+      ocupar(true);
       subiendo(0);
-      botonVerificar.disabled = true;
       let worker: any = null;
       let reloj = 0;
+      let enviado = false;
       const vigilar = (mal: (e: Error) => void) => { clearTimeout(reloj); reloj = window.setTimeout(() => mal(new Error('lento')), esperaMaxima); };
       try {
         const imagen = await achicar(f).catch(() => f);
@@ -236,24 +144,22 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
             ok((data.text ?? '').trim());
           })().catch(mal);
         });
-        enviar(texto);
+        enviado = irAVerificarTexto(texto);
       } catch {
-        estado.textContent = textos.ocrFail ?? '';
+        estado.textContent = dict['home.ocr.fail'];
       } finally {
         clearTimeout(reloj);
         if (worker) await worker.terminate().catch(() => {});
-        botonVerificar.disabled = false;
-        archivoImagen.value = '';
+        if (!enviado) ocupar(false);
       }
-    });
+    };
 
-    const archivoAudio = document.getElementById('audio-input') as HTMLInputElement;
     let transcriptor: any = null;
-    archivoAudio.addEventListener('change', async () => {
-      const f = archivoAudio.files?.[0];
-      if (!f) return;
+    const procesarAudio = async (f: Blob) => {
+      if (ocupado) return;
+      ocupar(true);
       subiendo();
-      botonVerificar.disabled = true;
+      let enviado = false;
       try {
         const contexto = new AudioContext({ sampleRate: 16000 });
         const decodificado = await contexto.decodeAudioData(await f.arrayBuffer());
@@ -274,82 +180,134 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
               if (e?.status !== 'progress' || !e.file) return;
               avance[e.file] = e.progress ?? 0;
               const valores = Object.values(avance);
-              const p = Math.round(valores.reduce((a, b) => a + b, 0) / valores.length);
-              subiendo(p);
+              subiendo(Math.round(valores.reduce((a, b) => a + b, 0) / valores.length));
             },
           });
         }
         subiendo();
-        const salida = await transcriptor(muestras, { language: textos.lang ?? 'es', task: 'transcribe', chunk_length_s: 30, stride_length_s: 5 });
+        const salida = await transcriptor(muestras, { language: lang, task: 'transcribe', chunk_length_s: 30, stride_length_s: 5 });
         const texto = String(Array.isArray(salida) ? salida.map((x: any) => x.text).join(' ') : salida?.text ?? '').replace(/\s+/g, ' ').trim();
-        enviar(texto);
+        enviado = irAVerificarTexto(texto);
       } catch (e) {
         console.error('[faro] Audio:', e);
-        estado.textContent = textos.audioFail ?? '';
+        estado.textContent = dict['home.audio.fail'];
       } finally {
-        botonVerificar.disabled = false;
-        archivoAudio.value = '';
+        if (!enviado) ocupar(false);
       }
+    };
+
+    const procesarArchivo = async (f: File) => {
+      if (f.type.startsWith('image/')) return procesarImagen(f);
+      if (f.type.startsWith('audio/') || f.type.startsWith('video/')) return procesarAudio(f);
+      if (f.type.startsWith('text/') || /\.(txt|md)$/i.test(f.name)) { irAVerificarTexto((await f.text()).trim()); return; }
+      estado.textContent = dict['home.drop.unsupported'];
+    };
+
+    const entradaImagen = $<HTMLInputElement>('file-input');
+    entradaImagen.addEventListener('change', () => { const f = entradaImagen.files?.[0]; entradaImagen.value = ''; if (f) procesarArchivo(f); });
+    const entradaAudio = $<HTMLInputElement>('audio-input');
+    entradaAudio.addEventListener('change', () => { const f = entradaAudio.files?.[0]; entradaAudio.value = ''; if (f) procesarArchivo(f); });
+
+    area.addEventListener('paste', e => {
+      const f = [...(e.clipboardData?.files ?? [])][0];
+      if (f) { e.preventDefault(); procesarArchivo(f); }
     });
 
-    let aviso: any = null;
-    const instalar = document.getElementById('instalar') as HTMLElement;
-    window.addEventListener('beforeinstallprompt', (e: any) => { e.preventDefault(); aviso = e; instalar.classList.remove('oculto'); });
-    document.getElementById('btn-instalar')?.addEventListener('click', async () => {
-      if (!aviso) return;
-      aviso.prompt();
-      await aviso.userChoice.catch(() => null);
-      aviso = null;
-      instalar.classList.add('oculto');
+    const soltar = $('soltar');
+    let capas = 0;
+    const conArchivos = (e: DragEvent) => [...(e.dataTransfer?.types ?? [])].some(x => x === 'Files' || x === 'text/plain' || x === 'text/uri-list');
+    window.addEventListener('dragenter', e => { if (!conArchivos(e)) return; e.preventDefault(); capas++; soltar.classList.remove('oculto'); });
+    window.addEventListener('dragover', e => { if (conArchivos(e)) e.preventDefault(); });
+    window.addEventListener('dragleave', () => { capas = Math.max(0, capas - 1); if (!capas) soltar.classList.add('oculto'); });
+    window.addEventListener('drop', e => {
+      e.preventDefault();
+      capas = 0;
+      soltar.classList.add('oculto');
+      const f = e.dataTransfer?.files?.[0];
+      if (f) { procesarArchivo(f); return; }
+      const texto = (e.dataTransfer?.getData('text/uri-list') || e.dataTransfer?.getData('text/plain') || '').trim();
+      if (!texto) return;
+      area.value = texto;
+      ajustar();
+      verificar();
     });
-    window.addEventListener('appinstalled', () => instalar.classList.add('oculto'));
+
+    const dictar = $<HTMLButtonElement>('btn-dictar');
+    const grabando = $('grabando');
+    const Reconocimiento = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    let rec: any = null;
+    let inicio = 0;
+    let cronometro = 0;
+    const reloj = () => {
+      const s = Math.floor((Date.now() - inicio) / 1000);
+      (grabando.lastElementChild as HTMLElement).textContent = dict['home.recording'].replace('{t}', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
+    };
+    const terminar = () => {
+      rec = null;
+      clearInterval(cronometro);
+      grabando.classList.add('oculto');
+      dictar.classList.remove('activo');
+      dictar.title = dict['home.dictate'];
+      dictar.setAttribute('aria-label', dict['home.dictate']);
+    };
+    dictar.addEventListener('click', () => {
+      if (!Reconocimiento) { estado.textContent = dict['home.dictate.unsupported']; return; }
+      if (rec) { rec.stop(); return; }
+      rec = new Reconocimiento();
+      rec.lang = ({ es: 'es-MX', en: 'en-US', pt: 'pt-BR' } as Record<string, string>)[lang] ?? 'es-MX';
+      rec.continuous = true;
+      rec.interimResults = false;
+      rec.onresult = (e: any) => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) { area.value += (area.value ? ' ' : '') + e.results[i][0].transcript; ajustar(); } };
+      rec.onerror = () => terminar();
+      rec.onend = () => terminar();
+      rec.start();
+      inicio = Date.now();
+      reloj();
+      cronometro = window.setInterval(reloj, 1000);
+      grabando.classList.remove('oculto');
+      dictar.classList.add('activo');
+      dictar.title = dict['home.dictate.stop'];
+      dictar.setAttribute('aria-label', dict['home.dictate.stop']);
+    });
   </script>
 
   <style>
-    .wrap { max-width: 1300px; margin: 0 auto; padding: 0 1.5rem; }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 0 1.25rem; }
     .oculto { display: none !important; }
-    .ingesta { padding: 2.5rem 0 3.5rem; text-align: center; }
-    @media (max-width: 600px) { .ingesta { padding: 1.5rem 0 2.5rem; } .sub { font-size: 1rem; margin-bottom: 1.25rem; } }
-    .ingesta h1 { font-family: var(--fuente-periodico); font-size: clamp(2rem, 4vw, 3rem); margin: 0 0 1rem; font-weight: 900; text-transform: uppercase; }
-    .sub { color: #666; font-size: 1.1rem; max-width: 600px; margin: 0 auto 2rem; }
-    .caja { max-width: 720px; margin: 0 auto; text-align: left; display: flex; flex-direction: column; gap: 0.9rem; }
-    #entrada { width: 100%; min-height: 3.6rem; padding: 1rem 1.1rem; font-size: 1.05rem; line-height: 1.5; border: 2px solid #111; border-radius: 12px; font-family: var(--fuente-sans); color: #111; resize: none; background: #fff; }
-    #entrada:focus { outline: 3px solid #111; outline-offset: 2px; }
-    .btn { width: 100%; padding: 1.05rem; background: #111; color: #fff; border: none; border-radius: 12px; font-family: var(--fuente-mono); font-size: 1rem; font-weight: 700; text-transform: uppercase; cursor: pointer; }
-    .btn:disabled { opacity: .45; cursor: wait; }
-    .confianza { margin: 0; text-align: center; font-family: var(--fuente-mono); font-size: 0.78rem; color: #555; }
-    .extras { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
-    .extra { padding: 0.55rem 0.9rem; border: 1px solid #c8c8c8; border-radius: 999px; background: #fff; font-family: var(--fuente-mono); font-size: 0.78rem; text-transform: uppercase; color: #111; cursor: pointer; }
-    .extra.activo { border-color: #111; background: #111; color: #fff; }
-    .instalar { display: flex; align-items: center; justify-content: center; gap: 0.75rem; flex-wrap: wrap; font-size: 0.85rem; color: #444; border-top: 1px solid #eaeaea; padding-top: 0.9rem; text-align: center; }
-    .archivo { padding: 3rem 0; background: #fafafa; border-top: 1px solid #eaeaea; border-bottom: 1px solid #eaeaea; }
-    .archivo-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem; }
-    .archivo-top h2 { font-family: var(--fuente-periodico); font-size: 1.5rem; margin: 0; text-transform: uppercase; }
-    #buscador { padding: 0.8rem 1rem; border: 1px solid #767676; width: 100%; max-width: 300px; border-radius: 4px; font-family: var(--fuente-sans); }
-    .archivo :global(.grid-notas) { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem; }
-    .archivo :global(.otro-idioma) { margin-top: 2.5rem; border-top: 1px solid #ddd; padding-top: 1rem; }
-    .archivo :global(.otro-idioma summary) { cursor: pointer; font-family: var(--fuente-mono); font-size: 0.9rem; text-transform: uppercase; font-weight: 700; padding: 0.5rem 0; }
-    .archivo :global(.otro-idioma .grid-notas) { margin-top: 1rem; }
-    .vacio { font-family: var(--fuente-mono); color: #666; }
-    .archivo :global(.tarjeta) { display: flex; flex-direction: column; background: #fff; border: 1px solid #eaeaea; border-radius: 6px; transition: transform 0.2s; }
-    .archivo :global(.tarjeta:hover) { transform: translateY(-2px); }
-    .archivo :global(.t-top) { padding: 1rem 1.5rem; border-bottom: 1px solid #eaeaea; display: flex; justify-content: space-between; gap: 1rem; font-size: 0.8rem; color: #666; font-family: var(--fuente-mono); }
-    .archivo :global(.idioma) { margin-left: 0.5rem; padding: 0.05rem 0.35rem; border: 1px solid #111; color: #111; font-size: 0.7rem; }
-    .archivo :global(.t-res) { padding: 1.5rem; margin: 0; flex-grow: 1; color: #333; }
-    .archivo :global(.t-barra) { display: flex; height: 4px; background: #f0f0f0; }
-    .archivo :global(.t-pie) { padding: 1rem 1.5rem; border-top: 1px solid #eaeaea; display: flex; justify-content: space-between; font-family: var(--fuente-mono); font-size: 0.9rem; }
-    .archivo :global(.v) { color: #2e7d32; } .archivo :global(.r) { color: #d32f2f; } .archivo :global(.g) { color: #666; }
-    .archivo :global(.ver) { font-weight: 700; text-decoration: underline; text-transform: uppercase; }
-    .contexto { display: grid; grid-template-columns: 1fr; gap: 3rem; padding-top: 4rem; padding-bottom: 4rem; }
-    @media (min-width: 768px) { .contexto { grid-template-columns: 1fr 1fr; } }
-    .contexto h2 { font-family: var(--fuente-periodico); font-size: 1.3rem; border-bottom: 2px solid #111; padding-bottom: 0.5rem; display: inline-block; text-transform: uppercase; }
-    .contexto ul { list-style: none; padding: 0; margin: 0; }
-    .contexto li { border-bottom: 1px solid #eaeaea; }
-    .contexto a { display: flex; justify-content: space-between; padding: 1rem 0; font-weight: 600; text-transform: uppercase; font-size: 0.9rem; }
-    .nivel { color: #666; font-family: var(--fuente-mono); font-size: 0.75rem; text-align: right; }
-    .btn-b { background: #fff; color: #111 !important; border: 1px solid #111; text-align: center; display: block; }
-    .estado { font-family: var(--fuente-mono); font-size: 0.85rem; color: #555; margin: 0; min-height: 1.2em; text-align: center; }
-    .herramientas { display: flex; gap: 1rem; flex-wrap: wrap; padding-bottom: 4rem; }
-    .herramientas .btn { width: auto; flex: 1; min-width: 220px; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .ingesta { padding: 3rem 0 4rem; text-align: center; min-height: 60vh; }
+    .ingesta h1 { font-family: var(--fuente-periodico); font-size: clamp(1.9rem, 5vw, 3rem); margin: 0 0 0.8rem; font-weight: 900; text-transform: uppercase; line-height: 1.1; }
+    .sub { color: #555; font-size: 1.1rem; line-height: 1.55; max-width: 620px; margin: 0 auto 2rem; }
+    .composer { position: relative; text-align: left; border: 2px solid #111; border-radius: 20px; background: #fff; padding: 0.4rem 0.5rem 0.5rem; transition: box-shadow .2s; }
+    .composer:focus-within { box-shadow: 0 0 0 4px rgba(17,17,17,.12); }
+    .composer.ocupado { border-color: #777; }
+    #entrada { display: block; width: 100%; min-height: 4.2rem; padding: 0.8rem 0.8rem 0.4rem; font-size: 1.08rem; line-height: 1.5; border: none; outline: none; font-family: var(--fuente-sans); color: #111; resize: none; background: transparent; }
+    .acciones { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+    .herr { display: flex; align-items: center; gap: 0.2rem; min-width: 0; }
+    .ico { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; border: none; background: transparent; color: #333; cursor: pointer; flex-shrink: 0; }
+    .ico:hover, .ico:focus-visible { background: #f2f2f2; color: #111; }
+    .ico :global(svg), .enviar :global(svg), .soltar :global(svg) { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .ico .i-parar { display: none; }
+    .ico.activo { background: #111; color: #fff; }
+    .ico.activo .i-micro { display: none; }
+    .ico.activo .i-parar { display: inline-flex; }
+    .i-micro { display: inline-flex; }
+    .grabando { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--fuente-mono); font-size: 0.8rem; color: #111; white-space: nowrap; margin-left: 0.3rem; }
+    .grabando i { width: 9px; height: 9px; border-radius: 50%; background: #b4533a; animation: latido 1.2s ease-in-out infinite; }
+    @keyframes latido { 50% { opacity: .25; } }
+    .enviar { display: inline-flex; align-items: center; gap: 0.45rem; height: 44px; padding: 0 1rem 0 1.1rem; border: none; border-radius: 999px; background: #111; color: #fff; font-family: var(--fuente-mono); font-size: 0.9rem; font-weight: 700; text-transform: uppercase; cursor: pointer; flex-shrink: 0; }
+    .enviar:disabled { opacity: .4; cursor: wait; }
+    @media (max-width: 420px) { .enviar span { display: none; } .enviar { width: 44px; padding: 0; justify-content: center; } }
+    .progreso { height: 3px; background: #eee; border-radius: 3px; overflow: hidden; margin: 0.2rem 0.6rem 0.4rem; }
+    .progreso i { display: block; height: 100%; width: 0; background: #111; transition: width .3s; }
+    .progreso.indefinido i { width: 35% !important; animation: vaiven 1.3s ease-in-out infinite; }
+    @keyframes vaiven { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+    .estado { font-family: var(--fuente-mono); font-size: 0.85rem; color: #333; margin: 0.9rem 0 0; min-height: 1.3em; }
+    .confianza { margin: 0.4rem 0 0; font-family: var(--fuente-mono); font-size: 0.78rem; color: #555; }
+    .al-archivo { display: inline-block; margin-top: 2.2rem; font-family: var(--fuente-mono); font-size: 0.85rem; font-weight: 700; text-transform: uppercase; border-bottom: 1px solid #111; }
+    .soltar { position: fixed; inset: 0; z-index: 50; background: rgba(255,255,255,.92); display: flex; align-items: center; justify-content: center; padding: 1.5rem; }
+    .soltar div { border: 2px dashed #111; border-radius: 24px; padding: 3rem 2rem; text-align: center; max-width: 520px; width: 100%; }
+    .soltar :global(svg) { width: 44px; height: 44px; }
+    .soltar p { font-family: var(--fuente-mono); font-weight: 700; text-transform: uppercase; margin: 1rem 0 0; }
   </style>
 </Base>

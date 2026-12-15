@@ -52,12 +52,12 @@ const ctx = { items, dict, dateLoc: dateLocale[lang] };
       const total = (n.fav + n.con + n.sin) || 1;
       document.getElementById('pantalla')!.innerHTML = `
         <section class="lado">
-          <p class="marca">DS<b>.</b> FARO</p>
+          <p class="marca">DS<b>.</b></p>
           <h1>${esc(n.tema)}</h1>
           <p class="res">${esc(n.resumen)}</p>
         </section>
         <section class="lado datos">
-          <div class="barra"><i style="width:${n.fav / total * 100}%;background:#2e7d32"></i><i style="width:${n.con / total * 100}%;background:#c62828"></i><i style="width:${n.sin / total * 100}%;background:#757575"></i></div>
+          <div class="barra"><i style="width:${n.fav / total * 100}%;background:#2e7d32"></i><i style="width:${n.con / total * 100}%;background:#b4533a"></i><i style="width:${n.sin / total * 100}%;background:#757575"></i></div>
           <p class="num"><span class="v">${n.fav}</span> ${esc(dict['note.favor'])}</p>
           <p class="num"><span class="r">${n.con}</span> ${esc(dict['note.against'])}</p>
           <p class="num"><span class="g">${n.sin}</span> ${esc(dict['note.noEvidence'])}</p>
@@ -84,13 +84,13 @@ const ctx = { items, dict, dateLoc: dateLocale[lang] };
     .lado { padding: 5vh 4vw; display: flex; flex-direction: column; justify-content: center; }
     .datos { border-left: 1px solid #eaeaea; background: #fafafa; gap: 0.6rem; }
     .marca { font-family: 'JetBrains Mono', monospace; font-weight: 700; letter-spacing: 0.1em; margin: 0 0 2rem; }
-    .marca b { color: #d32f2f; }
+    .marca b { color: #b4533a; }
     h1 { font-family: 'Merriweather', serif; font-size: clamp(2rem, 4.5vw, 4.5rem); line-height: 1.1; margin: 0 0 2rem; }
     .res { font-size: clamp(1rem, 1.6vw, 1.6rem); line-height: 1.6; color: #333; margin: 0; }
     .barra { display: flex; height: 10px; background: #eee; margin-bottom: 1rem; }
     .num { font-size: clamp(1.2rem, 2vw, 2rem); margin: 0; }
     .num span { font-weight: 700; font-size: 1.6em; margin-right: 0.4rem; }
-    .v { color: #2e7d32; } .r { color: #c62828; } .g { color: #666; }
+    .v { color: #2e7d32; } .r { color: #b4533a; } .g { color: #666; }
     .mono { font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: #555; margin: 0; }
     .qr { width: 120px; height: 120px; margin: 1rem 0; }
     .qr svg { width: 100%; height: 100%; }

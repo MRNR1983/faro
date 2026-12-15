@@ -8,6 +8,7 @@ import { parecido } from '../../../lib/parecido';
 import { calcularSoberania } from '../../../lib/fuentes';
 import { historiaDe, enIdioma, idiomaNota } from '../../../lib/historias';
 import QRCode from 'qrcode';
+import { anilloSVG, contar, dominante } from '../../../lib/anillo';
 
 export const prerender = false;
 const { locale, id = '' } = Astro.params;
@@ -18,7 +19,7 @@ const nota = id.startsWith('local-') ? null : await obtenerNota(id);
 const resumen = nota?.resumen ?? '';
 const noteUrl = new URL(localePath(lang, `/nota/${encodeURIComponent(id)}`), Astro.url).href;
 const qrSvg = await QRCode.toString(noteUrl, { type: 'svg', margin: 0, color: { dark: '#111111', light: '#ffffff' } });
-const dict = clientDict(lang, ['note.empty.favor', 'note.empty.against', 'note.empty.none', 'note.sources', 'note.notFound', 'card.copied', 'card.copy', 'card.shareText', 'card.noShare', 'note.favor', 'note.against', 'note.noEvidence', 'note.sources.count', 'eco.repeated', 'eco.copied', 'eco.agencies', 'eco.none', 'eco.family.agency', 'eco.family.copy', 'eco.family.repeat', 'eco.card', 'eco.card.none', 'ent.persona', 'ent.institucion', 'ent.experto', 'lang.bajo', 'lang.medio', 'lang.alto', 'lang.none', 'note.missing.none', 'tl.first', 'tl.same', 'tl.added', 'tl.removed', 'tl.changed', 'hash.ok', 'hash.bad', 'hash.none', 'src.gobierno', 'src.agencia', 'src.medio', 'src.academia', 'src.red_social', 'src.otro', 'src.sin_dato', 'card.independent', 'card.missing', 'card.language', 'time.analyzed', 'time.viewing', 'quotes.found', 'quotes.only', 'quotes.none', 'memory.copy.none', 'memory.words', 'tl.textChanged', 'tl.textAdded', 'tl.textRemoved', 'tl.copy', 'lang.headline', 'lang.headline.level', 'card.quotes', 'prior.rating', 'prior.claim', 'prior.none', 'idea.base', 'idea.primary', 'idea.review', 'idea.related', 'tipo.hecho', 'tipo.opinion', 'tipo.acusacion', 'tipo.prediccion', 'tipo.noVerifica', 'card.timeline']);
+const dict = clientDict(lang, ['note.empty.favor', 'note.empty.against', 'note.empty.none', 'note.sources', 'note.notFound', 'card.copied', 'card.copy', 'card.shareText', 'card.noShare', 'note.favor', 'note.against', 'note.noEvidence', 'note.sources.count', 'eco.repeated', 'eco.copied', 'eco.agencies', 'eco.none', 'eco.family.agency', 'eco.family.copy', 'eco.family.repeat', 'eco.card', 'eco.card.none', 'ent.persona', 'ent.institucion', 'ent.experto', 'lang.bajo', 'lang.medio', 'lang.alto', 'lang.none', 'note.missing.none', 'tl.first', 'tl.same', 'tl.added', 'tl.removed', 'tl.changed', 'hash.ok', 'hash.bad', 'hash.none', 'src.gobierno', 'src.agencia', 'src.medio', 'src.academia', 'src.red_social', 'src.otro', 'src.sin_dato', 'card.independent', 'card.missing', 'card.language', 'time.analyzed', 'time.viewing', 'quotes.found', 'quotes.only', 'quotes.none', 'memory.copy.none', 'memory.words', 'tl.textChanged', 'tl.textAdded', 'tl.textRemoved', 'tl.copy', 'lang.headline', 'lang.headline.level', 'card.quotes', 'prior.rating', 'prior.claim', 'prior.none', 'idea.base', 'idea.primary', 'idea.review', 'idea.related', 'tipo.hecho', 'tipo.opinion', 'tipo.acusacion', 'tipo.prediccion', 'tipo.noVerifica', 'card.timeline', 'card.localOnly', 'ring.aria', 'ring.favor', 'ring.contra', 'ring.sin', 'card.shareImage']);
 const todas = nota ? await obtenerNotas() : [];
 const otras = todas.filter(n => n.id !== nota?.id);
 const historia = nota ? historiaDe(nota, todas.some(n => n.id === nota.id) ? todas : [...todas, nota]) : null;
@@ -31,7 +32,13 @@ const soberania = nota && /^https?:\/\//.test(nota.url) ? calcularSoberania(nota
 const nombrePais = (() => { const d = new Intl.DisplayNames([dateLocale[lang]], { type: 'region' }); return (c: string) => { if (!c || c === 'sin_dato') return t('sov.unknown'); try { return d.of(c) ?? c; } catch { return c; } }; })();
 const porcentajeNacional = soberania && soberania.pais_nota !== 'sin_dato' && soberania.nacionales + soberania.extranjeras > 0 ? Math.round(soberania.nacionales / (soberania.nacionales + soberania.extranjeras) * 100) : null;
 const datoSoberania = porcentajeNacional === null ? '' : t('card.national', { p: porcentajeNacional, pais: nombrePais(soberania!.pais_nota) });
-const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang}`, relacionadas, datoSoberania, servidor: Date.now() };
+const conteo = contar(nota?.ideas ?? []);
+const etiquetaAnillo = { favor: t('ring.favor'), contra: t('ring.contra'), sin: t('ring.sin') };
+const anilloGrande = nota ? anilloSVG(conteo, { tam: 132, etiqueta: etiquetaAnillo[dominante(conteo)] }) : '';
+const orden = (['contra', 'favor', 'sin'] as const).slice().sort((a, b) => conteo[b] - conteo[a]);
+const tituloNota = nota ? ((nota.idioma ?? '').slice(0, 2) === lang && nota.analisis.lenguaje?.titular?.texto) || enIdioma(nota.analisis.traduccion?.tema, lang, nota.tema_principal || nota.ideas[0]?.enunciado || t('note.summary')) : t('note.summary');
+const imagenes = ['cuadrado', 'vertical', 'horizontal'].map(f => ({ f, url: `/og/${encodeURIComponent(id)}.png?lang=${lang}${f === 'horizontal' ? '' : `&formato=${f}`}` }));
+const ctx = { id, nota, noteUrl, dict, imagenes, dateLoc: dateLocale[lang], base: `/${lang}`, relacionadas, datoSoberania, servidor: Date.now() };
 ---
 
 <Base title={`${t('note.meta')}${nota?.tema_principal ? ' // ' + nota.tema_principal : ''}`} description={resumen.slice(0, 150)} image={`/og/${encodeURIComponent(id)}.png?lang=${lang}`}>
@@ -51,9 +58,18 @@ const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang
       <span>{t('time.viewing')}: <b class="t-ahora"></b></span>
       <button type="button" class="btn-imprimir" onclick="window.print()">{t('note.print')}</button>
     </div>
+    <p id="aviso-local" class="aviso-suave oculto">{t('card.localOnly')}</p>
     <div class="meta"><span id="tema"></span></div>
-    <h1>{t('note.summary')}</h1>
-    <div class="resumen"><p id="resumen"></p></div>
+    <h1 id="titulo">{tituloNota}</h1>
+    <div class="cabecera">
+      <div class="anillo-grande" id="anillo" role="img" aria-label={t('ring.aria', { f: conteo.favor, c: conteo.contra, s: conteo.sin })} set:html={anilloGrande} />
+      <div class="cab-der">
+        <ul class="numeros">
+          {orden.map(k => <li class={`n-${k}`}><b>{conteo[k]}</b><span>{etiquetaAnillo[k]}</span></li>)}
+        </ul>
+        <div class="resumen"><span class="etq-res">{t('note.summary')}</span><p id="resumen"></p></div>
+      </div>
+    </div>
     <p id="fuente" class="fuente oculto">{t('note.source')}: <a id="fuente-link" class="enlace-real" target="_blank" rel="noopener"></a> <span id="fuente-tipo" class="chip"></span></p>
     <div id="caja-actualizar" class="actualizar oculto">
       <p>{t('time.warning')}</p>
@@ -65,54 +81,12 @@ const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang
       <div id="entidades" class="chips"></div>
     </section>
 
+    <h2 class="h-afirm">{t('note.claims')}</h2>
     <div class="columnas">
-      <section><h2 class="h-v">{t('note.favor')}</h2><div id="lista-favor" class="lista"></div></section>
-      <section><h2 class="h-r">{t('note.against')}</h2><div id="lista-contra" class="lista"></div></section>
-      <section><h2 class="h-g">{t('note.noEvidence')}</h2><div id="lista-sin" class="lista"></div></section>
+      <section style={`order:${orden.indexOf('favor')}`}><h2 class="h-v">{t('note.favor')} <span>{conteo.favor}</span></h2><div id="lista-favor" class="lista"></div></section>
+      <section style={`order:${orden.indexOf('contra')}`}><h2 class="h-r">{t('note.against')} <span>{conteo.contra}</span></h2><div id="lista-contra" class="lista"></div></section>
+      <section style={`order:${orden.indexOf('sin')}`}><h2 class="h-g">{t('note.noEvidence')} <span>{conteo.sin}</span></h2><div id="lista-sin" class="lista"></div></section>
     </div>
-
-    <section id="sec-previas" class="bloque oculto">
-      <h2>{t('prior.title')}</h2>
-      <p class="mono">{t('prior.intro')}</p>
-      <ul id="previas" class="citas"></ul>
-    </section>
-    <div class="rejilla">
-      <section class="bloque">
-        <h2>{t('note.sources.title')}</h2>
-        <p id="fuentes-conteo" class="mono"></p>
-        <h3>{t('eco.title')}</h3>
-        <div id="eco" class="eco"></div>
-        <ul id="fuentes-lista" class="tabla"></ul>
-      </section>
-
-      <section class="bloque">
-        <h2>{t('note.language')}</h2>
-        <p id="lenguaje-nivel" class="nivel"></p>
-        <p id="titular" class="titular oculto"></p>
-        <ul id="lenguaje-marcas" class="marcas"></ul>
-        <h2 class="sep">{t('note.missing')}</h2>
-        <ul id="faltante" class="marcas"></ul>
-      </section>
-    </div>
-
-    {soberania && soberania.total > 0 && (
-      <section class="bloque soberania">
-        <h2>{t('sov.title')}</h2>
-        <p class="mono">{t('sov.intro')}</p>
-        <p>{soberania.pais_nota !== 'sin_dato' ? t('sov.origin', { n: soberania.nacionales, t: soberania.nacionales + soberania.extranjeras, pais: nombrePais(soberania.pais_nota), e: soberania.extranjeras }) : t('sov.noCountry')}</p>
-        <ul class="paises">
-          {soberania.por_pais.map(p => <li class={p.pais === soberania.pais_nota ? 'propio' : ''}><span>{nombrePais(p.pais)}</span><i style={`width:${Math.max(4, p.n / soberania.total * 100)}%`}></i><b>{p.n}</b></li>)}
-        </ul>
-        {soberania.agencias_nota.length > 0 && <p><span class="mono">{t('sov.agencies')}:</span> {soberania.agencias_nota.map(a => `${a.nombre} (${nombrePais(a.pais)})`).join(', ')}</p>}
-        {soberania.dependencias.length > 0 ? (
-          <ul class="flujos">
-            {soberania.dependencias.map(d => <li><b>{d.origen}</b> ({nombrePais(d.pais_origen)}) {t('sov.feeds')}: {d.receptores.map(r => `${r.dominio} (${nombrePais(r.pais)})`).join(', ')}</li>)}
-          </ul>
-        ) : <p class="mono">{t('sov.none')}</p>}
-        <p><a class="enlace-real" href={`/${lang}/soberania`}>{t('sov.page')}</a></p>
-      </section>
-    )}
-
     {nota && historia && (
       <section class="bloque historia">
         <h2>{t('story.title')}</h2>
@@ -134,8 +108,53 @@ const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang
       </section>
     )}
 
-    <section class="bloque">
-      <h2>{t('memory.title')}</h2>
+    <p class="h-afirm detalles-titulo">{t('note.details')}</p>
+
+    <details id="sec-previas" class="bloque plegable oculto">
+      <summary><h2>{t('prior.title')}</h2></summary>
+      <p class="mono">{t('prior.intro')}</p>
+      <ul id="previas" class="citas"></ul>
+    </details>
+    <div class="rejilla">
+      <details class="bloque plegable">
+        <summary><h2>{t('note.sources.title')}</h2></summary>
+        <p id="fuentes-conteo" class="mono"></p>
+        <h3>{t('eco.title')}</h3>
+        <div id="eco" class="eco"></div>
+        <ul id="fuentes-lista" class="tabla"></ul>
+      </details>
+
+      <details class="bloque plegable">
+        <summary><h2>{t('note.language')}</h2></summary>
+        <p id="lenguaje-nivel" class="nivel"></p>
+        <p id="titular" class="titular oculto"></p>
+        <ul id="lenguaje-marcas" class="marcas"></ul>
+        <h2 class="sep">{t('note.missing')}</h2>
+        <ul id="faltante" class="marcas"></ul>
+      </details>
+    </div>
+
+    {soberania && soberania.total > 0 && (
+      <details class="bloque plegable soberania">
+        <summary><h2>{t('sov.title')}</h2></summary>
+        <p class="mono">{t('sov.intro')}</p>
+        <p>{soberania.pais_nota !== 'sin_dato' ? t('sov.origin', { n: soberania.nacionales, t: soberania.nacionales + soberania.extranjeras, pais: nombrePais(soberania.pais_nota), e: soberania.extranjeras }) : t('sov.noCountry')}</p>
+        <ul class="paises">
+          {soberania.por_pais.map(p => <li class={p.pais === soberania.pais_nota ? 'propio' : ''}><span>{nombrePais(p.pais)}</span><i style={`width:${Math.max(4, p.n / soberania.total * 100)}%`}></i><b>{p.n}</b></li>)}
+        </ul>
+        {soberania.agencias_nota.length > 0 && <p><span class="mono">{t('sov.agencies')}:</span> {soberania.agencias_nota.map(a => `${a.nombre} (${nombrePais(a.pais)})`).join(', ')}</p>}
+        {soberania.dependencias.length > 0 ? (
+          <ul class="flujos">
+            {soberania.dependencias.map(d => <li><b>{d.origen}</b> ({nombrePais(d.pais_origen)}) {t('sov.feeds')}: {d.receptores.map(r => `${r.dominio} (${nombrePais(r.pais)})`).join(', ')}</li>)}
+          </ul>
+        ) : <p class="mono">{t('sov.none')}</p>}
+        <p><a class="enlace-real" href={`/${lang}/soberania`}>{t('sov.page')}</a></p>
+      </details>
+    )}
+
+
+    <details class="bloque plegable">
+      <summary><h2>{t('memory.title')}</h2></summary>
       <p class="mono">{t('memory.intro')}</p>
       <h3>{t('quotes.title')}</h3>
       <ul id="citas" class="citas"></ul>
@@ -143,10 +162,10 @@ const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang
         <p><span class="mono">{t('memory.copy')}</span> <span id="copia"></span></p>
         <p><span class="mono">{t('memory.textHash')}</span> <code id="texto-huella"></code> <span id="texto-palabras" class="mono"></span></p>
       </div>
-    </section>
+    </details>
 
-    <section class="bloque">
-      <h2>{t('note.timeline')}</h2>
+    <details class="bloque plegable">
+      <summary><h2>{t('note.timeline')}</h2></summary>
       <ol id="linea" class="linea"></ol>
       <div class="huella">
         <span class="mono">{t('note.hash')}</span>
@@ -154,19 +173,21 @@ const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang
         <button id="btn-huella" class="btn btn-b" type="button">{t('hash.check')}</button>
         <p id="huella-estado" class="mono" aria-live="polite"></p>
       </div>
-    </section>
+    </details>
 
     <section class="compartir">
       <h2>{t('card.title')}</h2>
       <a id="tarjeta" class="tarjeta" href={noteUrl}>
         <div class="tj-top">
-          <span class="tj-marca"><i class="tj-punto"></i>DS<b>.</b> FARO</span>
+          <span class="tj-marca"><i class="tj-punto"></i>DS<b>.</b></span>
           <span class="tj-lang">[{lang.toUpperCase()}]</span>
         </div>
         <p id="tj-tema" class="tj-tema"></p>
         <p id="tj-resumen" class="tj-resumen"></p>
-        <div id="tj-barra" class="tj-barra"></div>
-        <div id="tj-conteo" class="tj-conteo"></div>
+        <div class="tj-medio">
+          <div class="tj-anillo" role="img" aria-label={t('ring.aria', { f: conteo.favor, c: conteo.contra, s: conteo.sin })} set:html={nota ? anilloSVG(conteo, { tam: 96 }) : ''} />
+          <div id="tj-conteo" class="tj-conteo"></div>
+        </div>
         <ul id="tj-datos" class="tj-datos"></ul>
         <div id="tj-linea" class="tj-linea"></div>
         <div class="tj-qr">
@@ -183,6 +204,12 @@ const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang
         <button id="btn-compartir" class="btn">{t('card.share')}</button>
         <button id="btn-copiar" class="btn btn-b">{t('card.copy')}</button>
       </div>
+      <div class="descargas">
+        <span>{t('card.download')}</span>
+        <a href={imagenes[0].url} download={`${id}-cuadrada.png`}>{t('card.download.square')}</a>
+        <a href={imagenes[1].url} download={`${id}-vertical.png`}>{t('card.download.story')}</a>
+        <a href={imagenes[2].url} download={`${id}.png`}>{t('card.download.link')}</a>
+      </div>
       <p class="redes"><span>{t('share.label')}</span>
         <a id="r-whatsapp" target="_blank" rel="noopener">WhatsApp</a>
         <a id="r-x" target="_blank" rel="noopener">X</a>
@@ -192,6 +219,7 @@ const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang
       </p>
     </section>
   </main>
+  <div class="barra-compartir"><button id="btn-compartir-fijo" type="button" class="btn">{t('card.shareImage')}</button></div>
 
   <script>
     import { clasificarFuente, dominioDe } from '../../../lib/fuentes';
@@ -216,9 +244,13 @@ const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang
       try { nota = JSON.parse(localStorage.getItem('faro_local_notes') || '[]').find((n: any) => n.id === id) || null; } catch { nota = null; }
     }
 
+    if (nota && !ctx.nota) $('aviso-local').classList.remove('oculto');
+    if (window.matchMedia('(min-width: 900px)').matches) document.querySelectorAll<HTMLDetailsElement>('details.plegable').forEach(d => { d.open = true; });
+    window.addEventListener('beforeprint', () => document.querySelectorAll<HTMLDetailsElement>('main details').forEach(d => { d.open = true; }));
+
     if (!nota) {
       $('no-encontrada').classList.remove('oculto');
-      document.querySelectorAll('.columnas, .rejilla, .bloque, .compartir, .tiempos').forEach(e => e.classList.add('oculto'));
+      document.querySelectorAll('.columnas, .rejilla, .bloque, .compartir, .tiempos, .cabecera, .h-afirm, .barra-compartir').forEach(e => e.classList.add('oculto'));
     } else {
       const resumen = typeof nota.resumen === 'string' ? nota.resumen : (nota.resumen?.es || '');
       const analisis = nota.analisis ?? {};
@@ -260,7 +292,7 @@ const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang
         const revisar = i.revisar ? `<p class="revisar">${esc(dict['idea.review'])}</p>` : '';
         const tipo = i.tipo && i.tipo !== 'hecho' ? `<p class="tipo-idea">${esc(dict['tipo.' + i.tipo] ?? i.tipo)}${i.tipo === 'opinion' || i.tipo === 'prediccion' ? ` · ${esc(dict['tipo.noVerifica'])}` : ''}</p>` : '';
         const rel = (relacionadas[ideas.indexOf(i)] ?? []).map((r: any) => `<a class="enlace-real" href="${base}/nota/${encodeURIComponent(r.id)}">${esc(r.tema || r.id)}</a> (${esc(estadoTxt(r.estado))}, ${esc(fechaTxt(r.fecha))})`).join(' · ');
-        return `<article class="idea"><p class="en">“${esc(i.enunciado)}”</p>${tipo}${revisar}${i.explicacion ? `<p class="ex">${esc(i.explicacion)}</p>` : ''}${baseTxt}${links ? `<p class="fu">${esc(dict['note.sources'])}: ${links}</p>` : ''}${rel ? `<p class="rel">${esc(dict['idea.related'])}: ${rel}</p>` : ''}</article>`;
+        return `<details class="idea"><summary><p class="en">“${esc(i.enunciado)}”</p>${tipo}${revisar}</summary><div class="idea-cuerpo">${i.explicacion ? `<p class="ex">${esc(i.explicacion)}</p>` : ''}${baseTxt}${links ? `<p class="fu">${esc(dict['note.sources'])}: ${links}</p>` : ''}${rel ? `<p class="rel">${esc(dict['idea.related'])}: ${rel}</p>` : ''}</div></details>`;
       };
       const vacio = (k: string) => `<p class="vacio">${esc(dict[k])}</p>`;
       $('lista-favor').innerHTML = fav.map(render).join('') || vacio('note.empty.favor');
@@ -275,7 +307,7 @@ const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang
       const enFamilia = new Set(familias.flatMap((f: any) => [f.origen, ...f.miembros]));
       const independientes = eco?.independientes ?? [...porDominio.keys()].filter(d => d !== dominioDe(nota.url)).length;
       $('fuentes-conteo').textContent = dict['note.sources.count'].replace('{t}', String(eco?.total ?? citas.length)).replace('{i}', String(independientes));
-      const fila = (d: string, n?: number) => `<li><a href="${base}/fuente/${esc(d)}">${esc(d)}</a><span>${esc(tipoTxt('https://' + d))}</span><b>${n ?? ''}</b></li>`;
+      const fila = (d: string, n?: number) => `<li><a class="chip-f" href="${base}/fuente/${esc(d)}" title="${esc(tipoTxt('https://' + d))}">${esc(d)}${n ? ` <b>${n}</b>` : ''}</a></li>`;
       $('fuentes-lista').innerHTML = [...porDominio.entries()].filter(([d]) => !enFamilia.has(d)).sort((a, b) => b[1] - a[1]).map(([d, n]) => fila(d, n)).join('');
       const arbol = familias.map((f: any) => {
         const titulo = (f.tipo === 'agencia' ? dict['eco.family.agency'] : dict['eco.family.copy']).replace('{x}', f.origen);
@@ -339,10 +371,8 @@ const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang
         $('huella-estado').textContent = calc === ultima.huella ? dict['hash.ok'] : dict['hash.bad'];
       });
 
-      const total = ideas.length || 1;
       $('tj-tema').textContent = nota.tema_principal || '';
       $('tj-resumen').textContent = resumen.length > 200 ? resumen.slice(0, 200) + '…' : resumen;
-      $('tj-barra').innerHTML = `<i style="width:${fav.length / total * 100}%;background:#2e7d32"></i><i style="width:${con.length / total * 100}%;background:#c62828"></i><i style="width:${sin.length / total * 100}%;background:#757575"></i>`;
       $('tj-conteo').innerHTML = `<span class="v">${fav.length} ${esc(dict['note.favor'])}</span><span class="r">${con.length} ${esc(dict['note.against'])}</span><span class="g">${sin.length} ${esc(dict['note.noEvidence'])}</span>`;
       const medios = familias.reduce((a: number, f: any) => a + f.miembros.length, 0);
       const datos = [
@@ -366,8 +396,21 @@ const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang
     ($('r-telegram') as HTMLAnchorElement).href = `https://t.me/share/url?url=${urlRed}&text=${encodeURIComponent(dict['card.shareText'])}`;
     ($('r-reddit') as HTMLAnchorElement).href = `https://www.reddit.com/submit?url=${urlRed}`;
     $('btn-compartir').addEventListener('click', () => {
-      if (navigator.share) navigator.share({ title: 'Faro', text: dict['card.shareText'], url: noteUrl }).catch(() => {});
+      if (navigator.share) navigator.share({ title: document.title, text: dict['card.shareText'], url: noteUrl }).catch(() => {});
       else alert(dict['card.noShare']);
+    });
+    $('btn-compartir-fijo').addEventListener('click', async () => {
+      const datos: ShareData = { title: document.title, text: `${dict['card.shareText']} ${noteUrl}`, url: noteUrl };
+      try {
+        if (ctx.nota) {
+          const r = await fetch(ctx.imagenes[0].url);
+          const archivo = new File([await r.blob()], `${id}.png`, { type: 'image/png' });
+          if (navigator.canShare?.({ files: [archivo] })) { await navigator.share({ ...datos, files: [archivo] }); return; }
+        }
+        if (navigator.share) { await navigator.share(datos); return; }
+        await navigator.clipboard.writeText(noteUrl);
+        alert(dict['card.copied']);
+      } catch {}
     });
     $('btn-copiar').addEventListener('click', async () => {
       try { await navigator.clipboard.writeText(noteUrl); } catch {}
@@ -408,7 +451,7 @@ const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang
     .columnas { display: grid; grid-template-columns: 1fr; gap: 1.5rem; margin: 1rem 0 2rem; }
     @media (min-width: 768px) { .columnas { grid-template-columns: repeat(3, 1fr); } }
     .columnas h2 { font-family: var(--fuente-periodico); font-size: 1.2rem; margin: 0 0 1rem; padding-bottom: 0.5rem; text-transform: uppercase; }
-    .h-v { color: #2e7d32; border-bottom: 2px solid #2e7d32; } .h-r { color: #c62828; border-bottom: 2px solid #c62828; } .h-g { color: #666; border-bottom: 2px solid #757575; }
+    .h-v { color: #2e7d32; border-bottom: 2px solid #2e7d32; } .h-r { color: #b4533a; border-bottom: 2px solid #b4533a; } .h-g { color: #666; border-bottom: 2px solid #757575; }
     .lista { display: flex; flex-direction: column; gap: 1rem; }
     .lista :global(.idea) { border: 1px solid #eaeaea; border-radius: 6px; padding: 1rem; }
     .lista :global(.en) { font-weight: 700; margin: 0 0 0.6rem; }
@@ -486,14 +529,66 @@ const ctx = { id, nota, noteUrl, dict, dateLoc: dateLocale[lang], base: `/${lang
     .tarjeta { display: block; max-width: 460px; border: 1px solid #111; background: #fff; padding: 1.5rem; }
     .tj-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; font-family: var(--fuente-mono); font-size: 0.8rem; }
     .tj-marca { display: flex; align-items: center; gap: 0.4rem; font-weight: 900; letter-spacing: 0.05em; }
-    .tj-marca b { color: #d32f2f; }
+    .tj-marca b { color: #b4533a; }
     .tj-punto { width: 10px; height: 10px; border-radius: 50%; background: #111; display: inline-block; }
-    .tj-lang { color: #d32f2f; font-weight: 700; }
+    .tj-lang { color: #b4533a; font-weight: 700; }
     .tj-tema { font-family: var(--fuente-periodico); font-weight: 900; font-size: 1.25rem; line-height: 1.3; margin: 0 0 0.6rem; }
     .tj-resumen { color: #444; font-size: 0.92rem; margin: 0 0 1rem; }
-    .tj-barra { display: flex; height: 6px; background: #f0f0f0; margin-bottom: 0.6rem; }
+    .tj-medio { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.8rem; }
+    .tj-anillo { width: 96px; height: 96px; flex-shrink: 0; }
+    .tj-anillo :global(svg) { display: block; }
+    .tj-medio .tj-conteo { flex-direction: column; gap: 0.3rem; margin: 0; }
+    .cabecera { display: flex; gap: 1.5rem; align-items: center; margin: 0.5rem 0 1.5rem; }
+    .anillo-grande { width: 132px; height: 132px; flex-shrink: 0; }
+    .anillo-grande :global(svg) { display: block; }
+    .cab-der { flex: 1; min-width: 0; }
+    .numeros { list-style: none; padding: 0; margin: 0 0 1rem; display: flex; gap: 1.4rem; flex-wrap: wrap; }
+    .numeros li { display: flex; flex-direction: column; line-height: 1.1; }
+    .numeros b { font-size: 2rem; font-weight: 900; }
+    .numeros span { font-family: var(--fuente-mono); font-size: 0.72rem; text-transform: uppercase; }
+    .numeros li:first-child b { font-size: 2.6rem; }
+    .n-favor { color: #2e7d32; } .n-contra { color: #b4533a; } .n-sin { color: #666; }
+    .etq-res { display: block; font-family: var(--fuente-mono); font-size: 0.72rem; text-transform: uppercase; color: #666; margin-bottom: 0.3rem; }
+    @media (max-width: 640px) {
+      .cabecera { flex-direction: column; align-items: flex-start; gap: 1rem; }
+      .cabecera .anillo-grande { align-self: center; }
+      .numeros { justify-content: center; width: 100%; }
+      .resumen p { font-size: 1.12rem; }
+      h1 { font-size: 1.7rem !important; text-transform: none !important; }
+      .wrap { padding-bottom: 6rem !important; }
+    }
+    .h-afirm { font-family: var(--fuente-mono); font-size: 0.9rem; color: #555; text-transform: uppercase; margin: 2rem 0 0.5rem; }
+    .columnas h2 span { font-family: var(--fuente-mono); font-size: 0.9rem; margin-left: 0.3rem; }
+    .lista :global(details.idea) { border: 1px solid #eaeaea; border-radius: 10px; padding: 0; background: #fff; }
+    .lista :global(details.idea summary) { list-style: none; cursor: pointer; padding: 0.9rem 2.4rem 0.9rem 1rem; position: relative; }
+    .lista :global(details.idea summary::-webkit-details-marker) { display: none; }
+    .lista :global(details.idea summary::after) { content: ''; position: absolute; right: 1rem; top: 1.2rem; width: 8px; height: 8px; border-right: 2px solid #555; border-bottom: 2px solid #555; transform: rotate(45deg); transition: transform .2s; }
+    .lista :global(details.idea[open] summary::after) { transform: rotate(-135deg); top: 1.4rem; }
+    .lista :global(details.idea .en) { margin: 0; }
+    .lista :global(.idea-cuerpo) { padding: 0 1rem 1rem; }
+    details.plegable > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    details.plegable > summary::-webkit-details-marker { display: none; }
+    details.plegable > summary::after { content: ''; width: 8px; height: 8px; border-right: 2px solid #555; border-bottom: 2px solid #555; transform: rotate(45deg); margin-right: 0.4rem; transition: transform .2s; }
+    details.plegable[open] > summary::after { transform: rotate(-135deg); }
+    details.plegable > summary h2 { margin: 0 !important; }
+    details.plegable[open] > summary { margin-bottom: 1rem; }
+    .detalles-titulo { border-top: 2px solid #111; padding-top: 1rem; }
+    .tabla :global(li) { display: inline-block !important; border: none !important; padding: 0 !important; margin: 0 0.4rem 0.4rem 0; }
+    .tabla :global(.chip-f) { display: inline-flex; gap: 0.35rem; align-items: center; padding: 0.3rem 0.75rem; border: 1px solid #ddd; border-radius: 999px; font-size: 0.85rem; background: #fafafa; font-weight: 400 !important; }
+    .tabla :global(.chip-f:hover) { border-color: #111; }
+    .tabla :global(.chip-f b) { font-family: var(--fuente-mono); font-size: 0.75rem; color: #777; }
+    .chips :global(.chip-ent) { flex-direction: row !important; align-items: center; gap: 0.45rem; border-radius: 999px !important; padding: 0.35rem 0.85rem !important; background: #fafafa; }
+    .descargas { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; margin-top: 1rem; font-family: var(--fuente-mono); font-size: 0.8rem; }
+    .descargas span { color: #555; text-transform: uppercase; }
+    .descargas a { font-weight: 700; text-decoration: underline !important; text-underline-offset: 3px; }
+    .barra-compartir { display: none; }
+    @media (max-width: 640px) {
+      .barra-compartir { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; padding: 0.7rem 1rem calc(0.7rem + env(safe-area-inset-bottom)); background: rgba(255,255,255,.96); border-top: 1px solid #e5e5e5; }
+      .barra-compartir .btn { width: 100%; border-radius: 999px; padding: 0.9rem; }
+    }
+    @media print { .barra-compartir, .descargas { display: none !important; } }
     .tj-conteo { display: flex; gap: 1rem; flex-wrap: wrap; font-family: var(--fuente-mono); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; margin-bottom: 0.8rem; }
-    .tarjeta :global(.v) { color: #2e7d32; } .tarjeta :global(.r) { color: #c62828; } .tarjeta :global(.g) { color: #666; }
+    .tarjeta :global(.v) { color: #2e7d32; } .tarjeta :global(.r) { color: #b4533a; } .tarjeta :global(.g) { color: #666; }
     .tj-datos { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem 1rem; font-family: var(--fuente-mono); font-size: 0.72rem; color: #333; }
     .tj-datos :global(li) { border-left: 2px solid #111; padding-left: 0.5rem; }
     .tj-qr { display: flex; gap: 1rem; align-items: center; background: #f9f9f9; border: 1px solid #eaeaea; padding: 0.8rem; }

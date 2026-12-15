@@ -16,6 +16,17 @@ function desdeEncabezado(header: string | null): Lang {
   return (opciones[0]?.code as Lang) ?? defaultLang;
 }
 
+const POR_PAIS: Record<string, Lang> = Object.fromEntries([
+  ...['MX', 'ES', 'AR', 'CO', 'CL', 'PE', 'VE', 'EC', 'GT', 'CU', 'BO', 'DO', 'HN', 'PY', 'SV', 'NI', 'CR', 'PA', 'UY', 'PR', 'GQ'].map(c => [c, 'es']),
+  ...['BR', 'PT', 'AO', 'MZ', 'CV', 'GW', 'ST', 'TL'].map(c => [c, 'pt']),
+  ...['US', 'GB', 'CA', 'AU', 'NZ', 'IE', 'IN', 'ZA', 'NG', 'KE', 'SG', 'PH'].map(c => [c, 'en']),
+].filter(([, l]) => (locales as string[]).includes(l))) as Record<string, Lang>;
+
+function desdePais(request: Request): Lang | undefined {
+  const pais = (request.headers.get('x-vercel-ip-country') ?? '').toUpperCase();
+  return POR_PAIS[pais];
+}
+
 export const onRequest = defineMiddleware(async (context, next) => {
   const { url, cookies, request } = context;
   const path = url.pathname;
@@ -33,7 +44,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
 
   const guardado = cookies.get(COOKIE)?.value;
-  const lang: Lang = isLang(guardado) ? guardado : desdeEncabezado(request.headers.get('accept-language'));
+  const lang: Lang = isLang(guardado) ? guardado : desdePais(request) ?? desdeEncabezado(request.headers.get('accept-language'));
   const destino = `/${lang}${path === '/' ? '/' : path}${url.search}`;
   return context.redirect(destino, 302);
 });

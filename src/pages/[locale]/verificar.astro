@@ -8,7 +8,7 @@ const { locale } = Astro.params;
 if (!isLang(locale)) return new Response(null, { status: 404 });
 const lang = locale;
 const t = useTranslations(lang);
-const dict = clientDict(lang, ['verify.log.connect', 'verify.log.extract', 'verify.log.ok', 'verify.log.search', 'verify.log.eval', 'verify.log.save', 'verify.none', 'verify.missingUrl', 'verify.select.min', 'prior.early', 'prior.rating', 'err.limite', 'err.invalida', 'err.link', 'err.corto', 'err.falta', 'err.seleccion', 'err.ilegible', 'err.ia', 'err.servidor', 'err.red', 'err.retry', 'tipo.hecho', 'tipo.opinion', 'tipo.acusacion', 'tipo.prediccion']);
+const dict = clientDict(lang, ['verify.log.connect', 'verify.log.extract', 'verify.log.ok', 'verify.log.search', 'verify.log.eval', 'verify.log.save', 'verify.none', 'verify.missingUrl', 'verify.select.min', 'prior.early', 'prior.rating', 'err.limite', 'err.invalida', 'err.link', 'err.corto', 'err.falta', 'err.seleccion', 'err.ilegible', 'err.ia', 'err.servidor', 'err.red', 'err.retry', 'tipo.hecho', 'tipo.opinion', 'tipo.acusacion', 'tipo.prediccion', 'verify.localOnly']);
 const ctx = { dict, base: `/${lang}` };
 ---
 
@@ -97,7 +97,8 @@ const ctx = { dict, base: `/${lang}` };
         guardadas.push(data.data);
         localStorage.setItem('faro_local_notes', JSON.stringify(guardadas));
         sessionStorage.removeItem('faro_texto');
-        setTimeout(() => { location.href = `${base}/nota/${encodeURIComponent(data.data.id)}`; }, 800);
+        if (data.guardado === false) log('consola-final', dict['verify.localOnly'], true);
+        setTimeout(() => { location.href = `${base}/nota/${encodeURIComponent(data.data.id)}`; }, data.guardado === false ? 4000 : 800);
       } catch (e) { fallo('consola-final', e); }
     });
 
@@ -118,7 +119,7 @@ const ctx = { dict, base: `/${lang}` };
     .lista :global(.caja::after) { content: ''; width: 5px; height: 10px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); margin-bottom: 2px; opacity: 0; }
     .lista :global(.chk input:checked + .caja) { background: #111; }
     .lista :global(.chk input:checked + .caja::after) { opacity: 1; }
-    .lista :global(.chk input:focus-visible + .caja) { outline: 2px solid #d32f2f; outline-offset: 2px; }
+    .lista :global(.chk input:focus-visible + .caja) { outline: 2px solid #b4533a; outline-offset: 2px; }
     .lista :global(.txt) { font-size: 1.05rem; line-height: 1.5; }
     .previas { border-left: 4px solid #111; background: #f5f5f5; padding: 1rem 1.25rem; margin: 0 0 1.5rem; font-size: 0.9rem; }
     .previas :global(ul) { margin: 0.5rem 0 0; padding-left: 1.1rem; }

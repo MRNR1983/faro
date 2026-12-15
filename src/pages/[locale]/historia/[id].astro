@@ -1,4 +1,5 @@
 ---
+import { MARCA } from '../../../lib/marca';
 import Base from '../../../layouts/Base.astro';
 import Header from '../../../components/Header.astro';
 import { isLang, useTranslations, localePath } from '../../../i18n/utils';
@@ -20,7 +21,7 @@ const ultima = historia?.notas.at(-1);
 const titulo = ultima ? enIdioma(ultima.analisis.traduccion?.tema, lang, ultima.tema_principal ?? '') : '';
 ---
 {!historia ? <NoEncontrado /> : (
-<Base title={`Faro // ${t('story.list')} // ${titulo}`} description={t('story.intro')}>
+<Base title={`${MARCA} // ${t('story.list')} // ${titulo}`} description={t('story.intro')}>
   <Header back />
   <main class="wrap">
     <p class="mono">{t('story.list')} · {t('story.notes', { n: historia.notas.length })} · {t('story.langs', { l: historia.idiomas.map(l => l.toUpperCase()).join(', ') })}</p>

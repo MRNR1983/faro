@@ -1,5 +1,7 @@
 ---
+import { MARCA } from '../lib/marca';
 import '../styles/global.css';
+import AvisoInstalar from '../components/AvisoInstalar.astro';
 import { getLangFromUrl, useTranslations, localePath, stripLocale } from '../i18n/utils';
 import { locales } from '../i18n/ui';
 interface Props { title?: string; description?: string; image?: string; noindex?: boolean; }
@@ -38,7 +40,7 @@ const imagen = new URL(image, Astro.url).href;
     <meta property="og:image:height" content="630" />
     <meta property="og:url" content={canonica} />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Faro" />
+    <meta property="og:site_name" content={MARCA} />
     <meta property="og:locale" content={{ es: 'es_MX', en: 'en_US', pt: 'pt_BR' }[lang]} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
@@ -52,7 +54,7 @@ const imagen = new URL(image, Astro.url).href;
     <style is:global>
       :root {
         --negro: #111111; --blanco: #ffffff; --bg: #fcfcfc;
-        --verde: #2e7d32; --rojo: #d32f2f; --gris: #666666;
+        --verde: #2e7d32; --rojo: #b4533a; --contra: #b4533a; --gris: #666666;
         --fuente-periodico: 'Merriweather', serif;
         --fuente-sans: 'Inter', sans-serif;
         --fuente-mono: 'JetBrains Mono', monospace;
@@ -67,6 +69,7 @@ const imagen = new URL(image, Astro.url).href;
   </head>
   <body>
     <slot />
+    <AvisoInstalar />
     <footer class="faro-pie">
       <nav>
         <a href={localePath(lang, '/manifiesto')}>{t('nav.manifesto')}</a>
@@ -74,7 +77,7 @@ const imagen = new URL(image, Astro.url).href;
         <a href={localePath(lang, '/privacidad')}>{t('nav.privacy')}</a>
         <a href={localePath(lang, '/terminos')}>{t('nav.terms')}</a>
       </nav>
-      <p>Faro · Disrupthings</p>
+      <p>Disrupthings</p>
     </footer>
     <style is:global>
       .faro-pie { border-top: 1px solid #eaeaea; margin-top: 4rem; padding: 2rem 1.5rem; font-family: var(--fuente-mono); font-size: 0.8rem; color: #555; text-align: center; }

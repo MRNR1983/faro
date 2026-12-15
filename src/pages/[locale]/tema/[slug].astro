@@ -1,4 +1,5 @@
 ---
+import { MARCA } from '../../../lib/marca';
 import Base from '../../../layouts/Base.astro';
 import Header from '../../../components/Header.astro';
 import ListaNotas from '../../../components/ListaNotas.astro';
@@ -14,7 +15,7 @@ if (!tema) return new Response(null, { status: 404 });
 const t = useTranslations(locale);
 const notas = (await obtenerNotas()).filter(n => n.tema_principal === tema.titulo || n.tema_principal === tema.slug || n.ideas.some((i: any) => i.tema === tema.slug));
 ---
-<Base title={`Faro // ${tema.titulo}`}>
+<Base title={`${MARCA} // ${tema.titulo}`}>
   <Header back />
   <main style="max-width: 1000px; margin: 0 auto; padding: 3rem 1.5rem;">
     <p style="font-family: var(--fuente-mono); font-size: 0.85rem; color: #666; text-transform: uppercase;">{t('topic.label')} · {tema.snapshot}</p>

@@ -1,0 +1,263 @@
+---
+import { MARCA } from '../../lib/marca';
+import Base from '../../layouts/Base.astro';
+import Header from '../../components/Header.astro';
+import { isLang, useTranslations, localePath, clientDict } from '../../i18n/utils';
+import { dateLocale } from '../../i18n/ui';
+import { obtenerNotas, agruparEntidades, slugify, type NotaFaro } from '../../lib/notas';
+import { agruparFuentes, clasificarFuente, dominioDe } from '../../lib/fuentes';
+import { agruparHistorias, enIdioma, idiomaNota } from '../../lib/historias';
+import { anilloSVG, contar } from '../../lib/anillo';
+
+export const prerender = false;
+const { locale } = Astro.params;
+if (!isLang(locale)) return new Response(null, { status: 404 });
+const lang = locale;
+const t = useTranslations(lang);
+const notas = (await obtenerNotas()).sort((a, b) => b.fecha.localeCompare(a.fecha));
+const entidades = agruparEntidades(notas).slice(0, 24);
+const fuentes = agruparFuentes(notas).slice(0, 24);
+const historias = agruparHistorias(notas).filter(h => h.notas.length > 1).slice(0, 12);
+const nombrePais = (() => { const d = new Intl.DisplayNames([dateLocale[lang]], { type: 'region' }); return (c: string) => { try { return d.of(c) ?? c; } catch { return c; } }; })();
+
+type Tarjeta = { id: string; titulo: string; resumen: string; fecha: string; idioma: string; dominio: string; pais: string; personas: string[]; conteo: { favor: number; contra: number; sin: number } };
+
+const titulo = (n: NotaFaro) => {
+  const propio = idiomaNota(n) === lang ? n.analisis.lenguaje?.titular?.texto : '';
+  const respaldo = n.tema_principal || n.resumen || n.ideas[0]?.enunciado || n.ideas[0]?.idea_es || dominioDe(n.url) || n.id;
+  const base = propio || enIdioma(n.analisis.traduccion?.tema, lang, respaldo);
+  return base.length > 110 ? base.slice(0, 107).trimEnd() + '…' : base;
+};
+const tarjetas: Tarjeta[] = notas.map(n => {
+  const resumen = enIdioma(n.analisis.traduccion?.resumen, lang, n.resumen);
+  const info = /^https?:/.test(n.url) ? clasificarFuente(n.url) : null;
+  return {
+    id: n.id,
+    titulo: titulo(n),
+    resumen: resumen.length > 170 ? resumen.slice(0, 167).trimEnd() + '…' : resumen,
+    fecha: n.fecha,
+    idioma: idiomaNota(n),
+    dominio: info?.dominio || dominioDe(n.url) || '',
+    pais: info && info.pais !== 'sin_dato' ? info.pais : '',
+    personas: (n.analisis.entidades ?? []).filter(e => e.tipo !== 'institucion').map(e => e.nombre).slice(0, 3),
+    conteo: contar(n.ideas),
+  };
+});
+const paises = [...new Set(tarjetas.map(x => x.pais).filter(Boolean))].map(c => ({ c, n: nombrePais(c), k: tarjetas.filter(x => x.pais === c).length })).sort((a, b) => b.k - a.k);
+const personas = [...tarjetas.flatMap(x => x.personas).reduce((m, p) => m.set(p, (m.get(p) ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([p]) => p);
+const idiomas = [...new Set(tarjetas.map(x => x.idioma))];
+const fechaServ = (iso: string) => new Date(iso).toLocaleString(dateLocale[lang], { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC';
+const etiquetas = { favor: t('ring.favor'), contra: t('ring.contra'), sin: t('ring.sin') };
+const aria = (c: Tarjeta['conteo']) => t('ring.aria', { f: c.favor, c: c.contra, s: c.sin });
+const dict = clientDict(lang, ['arch.results', 'home.local', 'ring.aria', 'ring.favor', 'ring.contra', 'ring.sin']);
+const ctx = { lang, base: `/${lang}`, dateLoc: dateLocale[lang], dict, ids: tarjetas.map(x => x.id) };
+---
+
+<Base title={`${MARCA} // ${t('arch.title')}`} description={t('arch.intro')}>
+  <Header />
+  <script id="ctx-archivo" type="application/json" set:html={JSON.stringify(ctx).replace(/</g, '\\u003c')} />
+  <main class="wrap">
+    <h1>{t('arch.title')}</h1>
+    <p class="intro">{t('arch.intro')}</p>
+
+    {historias.length > 0 && (
+      <section class="historias" aria-labelledby="h-historias">
+        <h2 id="h-historias">{t('arch.stories')}</h2>
+        <ul class="carrusel">
+          {historias.map(h => {
+            const u = h.notas.at(-1)!;
+            return (
+              <li><a href={localePath(lang, `/historia/${encodeURIComponent(h.id)}`)}>
+                <b>{enIdioma(u.analisis.traduccion?.tema, lang, u.tema_principal ?? u.id)}</b>
+                <span>{t('arch.story.meta', { n: h.notas.length, idiomas: h.idiomas.map(l => l.toUpperCase()).join(' · ') })}</span>
+                <time datetime={h.ultima}>{fechaServ(h.ultima)}</time>
+              </a></li>
+            );
+          })}
+        </ul>
+      </section>
+    )}
+
+    <section class="filtros" aria-label={t('arch.search')}>
+      <input type="search" id="buscador" placeholder={t('arch.search')} aria-label={t('arch.search')} />
+      <div class="fila" data-grupo="fecha">
+        <span class="etq">{t('arch.f.date')}</span>
+        <button type="button" class="chip activo" data-valor="">{t('arch.d.all')}</button>
+        <button type="button" class="chip" data-valor="1">{t('arch.d.today')}</button>
+        <button type="button" class="chip" data-valor="7">{t('arch.d.week')}</button>
+        <button type="button" class="chip" data-valor="30">{t('arch.d.month')}</button>
+      </div>
+      {idiomas.length > 1 && (
+        <div class="fila" data-grupo="idioma">
+          <span class="etq">{t('arch.f.lang')}</span>
+          <button type="button" class="chip activo" data-valor="">{t('arch.d.all')}</button>
+          {idiomas.map(l => <button type="button" class="chip" data-valor={l}>{t(`lang.name.${l}` as any)}</button>)}
+        </div>
+      )}
+      {paises.length > 0 && (
+        <div class="fila" data-grupo="pais">
+          <span class="etq">{t('arch.f.country')}</span>
+          <button type="button" class="chip activo" data-valor="">{t('arch.d.all')}</button>
+          {paises.map(p => <button type="button" class="chip" data-valor={p.c}>{p.n}</button>)}
+        </div>
+      )}
+      {personas.length > 0 && (
+        <div class="fila" data-grupo="persona">
+          <span class="etq">{t('arch.f.person')}</span>
+          <button type="button" class="chip activo" data-valor="">{t('arch.d.all')}</button>
+          {personas.map(p => <button type="button" class="chip" data-valor={p}>{p}</button>)}
+        </div>
+      )}
+      <div class="resumen-filtros"><span id="conteo">{t('arch.results', { n: tarjetas.length })}</span><button type="button" id="limpiar" class="limpiar oculto">{t('arch.clear')}</button></div>
+    </section>
+
+    <div id="grid" class="grid">
+      {tarjetas.map(x => (
+        <article class="tarjeta" data-id={x.id} data-fecha={x.fecha} data-idioma={x.idioma} data-pais={x.pais} data-personas={x.personas.join('|')} data-buscar={`${x.titulo} ${x.resumen} ${x.dominio} ${x.personas.join(' ')}`.toLowerCase()}>
+          <div class="t-cab">
+            <time datetime={x.fecha} class="t-fecha">{fechaServ(x.fecha)}</time>
+            <span class="t-idioma">{x.idioma.toUpperCase()}</span>
+          </div>
+          <div class="t-cuerpo">
+            <div class="t-texto">
+              <h3><a class="t-link" href={localePath(lang, `/nota/${encodeURIComponent(x.id)}`)}>{x.titulo}</a></h3>
+              <p class="t-res">{x.resumen}</p>
+            </div>
+            <div class="t-anillo" role="img" aria-label={aria(x.conteo)} set:html={anilloSVG(x.conteo, { tam: 72 })} />
+          </div>
+          <p class="t-conteo"><span class="v">{x.conteo.favor} {etiquetas.favor}</span><span class="r">{x.conteo.contra} {etiquetas.contra}</span><span class="g">{x.conteo.sin} {etiquetas.sin}</span></p>
+          <div class="t-chips">
+            {x.dominio && <a class="chip-s" href={localePath(lang, `/fuente/${x.dominio}`)}>{x.dominio}</a>}
+            {x.personas.map(p => <a class="chip-s" href={localePath(lang, `/entidad/${slugify(p)}`)}>{p}</a>)}
+          </div>
+        </article>
+      ))}
+    </div>
+    <p id="vacio" class="vacio oculto">{tarjetas.length ? t('arch.empty') : t('home.empty')}</p>
+
+    <section id="locales" class="locales oculto">
+      <h2>{t('home.local')}</h2>
+      <div id="grid-locales" class="grid"></div>
+    </section>
+
+    <section class="indices">
+      <div>
+        <h2>{t('arch.people')}</h2>
+        <div class="chips-indice">{entidades.map(e => <a class="chip-s" href={localePath(lang, `/entidad/${e.slug}`)}>{e.nombre} {e.notas > 0 && <small>{e.notas}</small>}</a>)}</div>
+      </div>
+      <div>
+        <h2>{t('arch.sources')}</h2>
+        <div class="chips-indice">{fuentes.map(f => <a class="chip-s" href={localePath(lang, `/fuente/${f.dominio}`)}>{f.dominio} {f.citas > 0 && <small>{f.citas}</small>}</a>)}</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    import { anilloSVG, contar } from '../../lib/anillo';
+    const ctx = JSON.parse(document.getElementById('ctx-archivo')!.textContent || '{}');
+    const { dict, dateLoc, base } = ctx;
+    const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+    const fechaTxt = (iso: string) => { const d = new Date(iso); return isNaN(+d) ? '' : d.toLocaleString(dateLoc, { dateStyle: 'medium', timeStyle: 'short' }); };
+    document.querySelectorAll<HTMLTimeElement>('time[datetime]').forEach(el => { const f = fechaTxt(el.dateTime); if (f) el.textContent = f; });
+
+    const filtros: Record<string, string> = { fecha: '', idioma: '', pais: '', persona: '' };
+    const buscador = document.getElementById('buscador') as HTMLInputElement;
+    const tarjetas = [...document.querySelectorAll<HTMLElement>('#grid .tarjeta')];
+    const aplicar = () => {
+      const q = buscador.value.trim().toLowerCase();
+      const limite = filtros.fecha ? Date.now() - Number(filtros.fecha) * 86400000 : 0;
+      let visibles = 0;
+      tarjetas.forEach(tj => {
+        const d = tj.dataset;
+        const ok = (!q || (d.buscar ?? '').includes(q))
+          && (!limite || new Date(d.fecha ?? '').getTime() >= limite)
+          && (!filtros.idioma || d.idioma === filtros.idioma)
+          && (!filtros.pais || d.pais === filtros.pais)
+          && (!filtros.persona || (d.personas ?? '').split('|').includes(filtros.persona));
+        tj.classList.toggle('oculto', !ok);
+        if (ok) visibles++;
+      });
+      document.getElementById('conteo')!.textContent = dict['arch.results'].replace('{n}', String(visibles));
+      document.getElementById('vacio')!.classList.toggle('oculto', visibles > 0);
+      document.getElementById('limpiar')!.classList.toggle('oculto', !q && Object.values(filtros).every(v => !v));
+    };
+    document.querySelectorAll<HTMLElement>('.fila').forEach(fila => {
+      fila.addEventListener('click', e => {
+        const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button.chip');
+        if (!b) return;
+        filtros[fila.dataset.grupo!] = b.dataset.valor ?? '';
+        fila.querySelectorAll('.chip').forEach(c => c.classList.toggle('activo', c === b));
+        aplicar();
+      });
+    });
+    buscador.addEventListener('input', aplicar);
+    document.getElementById('limpiar')!.addEventListener('click', () => {
+      buscador.value = '';
+      Object.keys(filtros).forEach(k => { filtros[k] = ''; });
+      document.querySelectorAll('.fila').forEach(f => f.querySelectorAll('.chip').forEach((c, i) => c.classList.toggle('activo', i === 0)));
+      aplicar();
+    });
+    aplicar();
+
+    let locales: any[] = [];
+    try { locales = JSON.parse(localStorage.getItem('faro_local_notes') || '[]'); } catch { locales = []; }
+    const servidor = new Set(ctx.ids);
+    const solo = locales.filter(n => n?.id && !servidor.has(n.id)).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+    if (solo.length) {
+      document.getElementById('locales')!.classList.remove('oculto');
+      document.getElementById('grid-locales')!.innerHTML = solo.map(n => {
+        const c = contar(Array.isArray(n.ideas) ? n.ideas : []);
+        const resumen = typeof n.resumen === 'string' ? n.resumen : '';
+        const aria = dict['ring.aria'].replace('{f}', String(c.favor)).replace('{c}', String(c.contra)).replace('{s}', String(c.sin));
+        return `<article class="tarjeta"><div class="t-cab"><span class="t-fecha">${esc(fechaTxt(n.fecha))}</span><span class="t-idioma">${esc(String(n.idioma || '').slice(0, 2).toUpperCase())}</span></div><div class="t-cuerpo"><div class="t-texto"><h3><a class="t-link" href="${base}/nota/${encodeURIComponent(n.id)}">${esc(n.tema_principal || resumen.slice(0, 90))}</a></h3><p class="t-res">${esc(resumen.length > 170 ? resumen.slice(0, 167) + '…' : resumen)}</p></div><div class="t-anillo" role="img" aria-label="${esc(aria)}">${anilloSVG(c, { tam: 72 })}</div></div><p class="t-conteo"><span class="v">${c.favor} ${esc(dict['ring.favor'])}</span><span class="r">${c.contra} ${esc(dict['ring.contra'])}</span><span class="g">${c.sin} ${esc(dict['ring.sin'])}</span></p></article>`;
+      }).join('');
+    }
+  </script>
+
+  <style>
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+    .oculto { display: none !important; }
+    h1 { font-family: var(--fuente-periodico); font-size: clamp(1.8rem, 5vw, 2.6rem); font-weight: 900; text-transform: uppercase; margin: 0 0 0.4rem; }
+    .intro { color: #555; margin: 0 0 1.8rem; font-size: 1.02rem; }
+    h2 { font-family: var(--fuente-mono); font-size: 0.85rem; text-transform: uppercase; color: #555; margin: 0 0 0.8rem; }
+    .historias { margin-bottom: 2rem; }
+    .carrusel { list-style: none; margin: 0; padding: 0 0 0.5rem; display: flex; gap: 0.8rem; overflow-x: auto; scroll-snap-type: x mandatory; }
+    .carrusel li { flex: 0 0 min(280px, 80vw); scroll-snap-align: start; }
+    .carrusel a { display: flex; flex-direction: column; gap: 0.35rem; height: 100%; border: 1px solid #111; border-radius: 14px; padding: 1rem; background: #fff; }
+    .carrusel b { font-size: 1rem; line-height: 1.35; }
+    .carrusel span, .carrusel time { font-family: var(--fuente-mono); font-size: 0.75rem; color: #555; }
+    .filtros { display: flex; flex-direction: column; gap: 0.7rem; margin-bottom: 1.5rem; position: sticky; top: 0; z-index: 5; background: #fff; padding: 0.8rem 0; border-bottom: 1px solid #eee; }
+    #buscador { width: 100%; padding: 0.8rem 1rem; border: 1px solid #999; border-radius: 999px; font-size: 1rem; font-family: var(--fuente-sans); }
+    .fila { display: flex; gap: 0.45rem; overflow-x: auto; align-items: center; padding-bottom: 2px; scrollbar-width: none; }
+    .fila::-webkit-scrollbar { display: none; }
+    .etq { font-family: var(--fuente-mono); font-size: 0.72rem; text-transform: uppercase; color: #666; flex-shrink: 0; min-width: 4.5rem; }
+    .chip { flex-shrink: 0; padding: 0.4rem 0.85rem; border: 1px solid #ccc; border-radius: 999px; background: #fff; font-size: 0.85rem; cursor: pointer; color: #111; white-space: nowrap; }
+    .chip.activo { background: #111; color: #fff; border-color: #111; }
+    .resumen-filtros { display: flex; justify-content: space-between; align-items: center; font-family: var(--fuente-mono); font-size: 0.78rem; color: #555; }
+    .limpiar { border: none; background: none; text-decoration: underline; cursor: pointer; font: inherit; color: #111; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1rem; }
+    @media (max-width: 400px) { .grid { grid-template-columns: 1fr; } }
+    :global(.tarjeta) { position: relative; display: flex; flex-direction: column; gap: 0.6rem; border: 1px solid #e3e3e3; border-radius: 14px; padding: 1rem 1.1rem; background: #fff; transition: border-color .2s; }
+    :global(.tarjeta:hover) { border-color: #111; }
+    :global(.t-cab) { display: flex; justify-content: space-between; font-family: var(--fuente-mono); font-size: 0.75rem; color: #555; }
+    :global(.t-idioma) { border: 1px solid #111; padding: 0 0.35rem; color: #111; }
+    :global(.t-cuerpo) { display: flex; gap: 0.9rem; align-items: flex-start; }
+    :global(.t-texto) { flex: 1; min-width: 0; }
+    :global(.tarjeta h3) { font-size: 1.08rem; line-height: 1.35; margin: 0 0 0.35rem; font-weight: 700; }
+    :global(.t-link::after) { content: ''; position: absolute; inset: 0; border-radius: 14px; }
+    :global(.t-res) { margin: 0; color: #444; font-size: 0.92rem; line-height: 1.5; }
+    :global(.t-anillo) { flex-shrink: 0; width: 72px; height: 72px; }
+    :global(.t-anillo svg) { display: block; }
+    :global(.t-conteo) { display: flex; gap: 0.9rem; flex-wrap: wrap; margin: 0; font-family: var(--fuente-mono); font-size: 0.75rem; font-weight: 700; }
+    :global(.t-conteo .v) { color: #2e7d32; } :global(.t-conteo .r) { color: #b4533a; } :global(.t-conteo .g) { color: #666; }
+    :global(.t-chips) { display: flex; flex-wrap: wrap; gap: 0.35rem; position: relative; z-index: 1; }
+    :global(.chip-s) { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.25rem 0.65rem; border: 1px solid #ddd; border-radius: 999px; font-size: 0.78rem; background: #fafafa; }
+    :global(.chip-s:hover) { border-color: #111; }
+    :global(.chip-s small) { font-family: var(--fuente-mono); color: #777; }
+    .vacio { font-family: var(--fuente-mono); color: #666; text-align: center; padding: 2rem 0; }
+    .locales { margin-top: 2.5rem; }
+    .indices { display: grid; grid-template-columns: 1fr; gap: 2rem; margin-top: 3rem; border-top: 1px solid #eee; padding-top: 2rem; }
+    @media (min-width: 800px) { .indices { grid-template-columns: 1fr 1fr; } }
+    .chips-indice { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+  </style>
+</Base>

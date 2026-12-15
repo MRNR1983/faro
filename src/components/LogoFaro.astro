@@ -1,4 +1,7 @@
-<a href="/" class="logo-faro" title="Faro">
+---
+import { MARCA } from '../lib/marca';
+---
+<a href="/" class="logo-faro" title={MARCA}>
   <span class="lf-wrap">
     <span class="lf-punto"></span>
     <span class="lf-haz"></span>
@@ -13,5 +16,5 @@
   .lf-haz { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 140px; height: 35px; background: linear-gradient(90deg, rgba(17,17,17,0.15) 0%, rgba(17,17,17,0) 100%); clip-path: polygon(0 40%, 100% 0, 100% 100%, 0 60%); z-index: 1; pointer-events: none; }
   .lf-letras { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 2.2rem; line-height: 1; font-weight: 900; letter-spacing: -1px; margin-left: 10px; z-index: 2; display: flex; align-items: baseline; }
   .lf-ds { color: #fff; text-shadow: -1px -1px 1px rgba(255,255,255,1), 1px 1px 1px rgba(0,0,0,0.25); }
-  .lf-dot { color: #d32f2f; }
+  .lf-dot { color: #b4533a; }
 </style>

@@ -1,4 +1,5 @@
 ---
+import { MARCA } from '../../../lib/marca';
 import Base from '../../../layouts/Base.astro';
 import Header from '../../../components/Header.astro';
 import ListaNotas from '../../../components/ListaNotas.astro';
@@ -25,7 +26,7 @@ const dichos = todas.flatMap(n => (n.analisis.citas ?? []).filter(c => coincide(
 const fecha = (iso: string) => new Date(iso).toLocaleString(dateLocale[locale], { dateStyle: 'medium', timeStyle: 'short' });
 const dominio = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 ---
-<Base title={`Faro // ${nombre}`}>
+<Base title={`${MARCA} // ${nombre}`}>
   <Header back />
   <main style="max-width: 1000px; margin: 0 auto; padding: 3rem 1.5rem;">
     <p style="font-family: var(--fuente-mono); font-size: 0.85rem; color: #666; text-transform: uppercase;">{t(`ent.${tipo}` as any)}</p>

@@ -1,0 +1,55 @@
+---
+import { getLangFromUrl, useTranslations } from '../i18n/utils';
+const t = useTranslations(getLangFromUrl(Astro.url));
+---
+<aside id="aviso-instalar" class="aviso-instalar oculto" role="dialog" aria-labelledby="ai-titulo">
+  <img src="/icono-192.png" alt="" width="44" height="44" />
+  <div class="ai-texto">
+    <p id="ai-titulo" class="ai-titulo">{t('install.title')}</p>
+    <p class="ai-cuerpo">{t('install.body')}</p>
+    <p class="ai-ios oculto">{t('install.ios')}</p>
+    <button id="ai-instalar" class="ai-btn" type="button">{t('install.btn')}</button>
+  </div>
+  <button id="ai-cerrar" class="ai-cerrar" type="button" aria-label={t('install.close')} title={t('install.close')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+</aside>
+
+<script>
+  const caja = document.getElementById('aviso-instalar') as HTMLElement;
+  const boton = document.getElementById('ai-instalar') as HTMLButtonElement;
+  const instalada = window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) && !/crios|fxios/i.test(navigator.userAgent);
+  let aviso: any = null;
+  const mostrar = () => { if (!instalada) caja.classList.remove('oculto'); };
+  const ocultar = () => caja.classList.add('oculto');
+  window.addEventListener('beforeinstallprompt', (e: any) => { e.preventDefault(); aviso = e; mostrar(); });
+  if (ios && !instalada) {
+    caja.querySelector('.ai-ios')!.classList.remove('oculto');
+    boton.classList.add('oculto');
+    mostrar();
+  }
+  boton.addEventListener('click', async () => {
+    if (!aviso) return;
+    aviso.prompt();
+    await aviso.userChoice.catch(() => null);
+    aviso = null;
+    ocultar();
+  });
+  document.getElementById('ai-cerrar')!.addEventListener('click', ocultar);
+  window.addEventListener('appinstalled', ocultar);
+</script>
+
+<style>
+  .aviso-instalar { position: fixed; right: 1rem; bottom: 1rem; z-index: 40; width: min(340px, calc(100vw - 2rem)); display: flex; gap: 0.8rem; align-items: flex-start; background: #fff; border: 1px solid #ddd; border-radius: 16px; padding: 1rem 2.6rem 1rem 1rem; box-shadow: 0 10px 30px rgba(0,0,0,.12); animation: entra .3s ease-out; }
+  .aviso-instalar.oculto { display: none; }
+  .aviso-instalar img { border-radius: 10px; flex-shrink: 0; }
+  .ai-texto p { margin: 0; }
+  .ai-titulo { font-weight: 700; font-size: 0.95rem; }
+  .ai-cuerpo, .ai-ios { font-size: 0.85rem; color: #444; line-height: 1.45; margin-top: 0.2rem !important; }
+  .ai-ios.oculto, .ai-btn.oculto { display: none; }
+  .ai-btn { margin-top: 0.7rem; padding: 0.5rem 1.1rem; border: none; border-radius: 999px; background: #111; color: #fff; font-family: var(--fuente-mono); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; cursor: pointer; }
+  .ai-cerrar { position: absolute; top: 0.5rem; right: 0.5rem; width: 36px; height: 36px; border: none; background: transparent; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; color: #555; }
+  .ai-cerrar:hover, .ai-cerrar:focus-visible { background: #f2f2f2; color: #111; }
+  .ai-cerrar svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  @keyframes entra { from { transform: translateY(12px); opacity: 0; } }
+  @media print { .aviso-instalar { display: none !important; } }
+</style>

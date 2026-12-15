@@ -1,4 +1,5 @@
 import { ui, defaultLang, locales, dateLocale, type Lang, type UIKey } from './ui';
+import { MARCA } from '../lib/marca';
 
 export function isLang(value: unknown): value is Lang {
   return typeof value === 'string' && (locales as string[]).includes(value);
@@ -12,6 +13,7 @@ export function getLangFromUrl(url: URL): Lang {
 export function useTranslations(lang: Lang) {
   return function t(key: UIKey, vars?: Record<string, string | number>): string {
     let text = ui[lang][key] ?? ui[defaultLang][key];
+    text = text.split('{marca}').join(MARCA);
     if (vars) for (const [k, v] of Object.entries(vars)) text = text.replace(`{${k}}`, String(v));
     return text;
   };
