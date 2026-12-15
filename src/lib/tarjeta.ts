@@ -35,7 +35,9 @@ export function dominios(urls: string[], max = 3): string[] {
 export type GrupoTarjeta<T> = { k: ClaveEstado; mostradas: T[]; resto: number };
 
 export function agruparParaTarjeta<T extends IdeaTarjeta>(ideas: T[], porEstado = 1, minimo = 3): GrupoTarjeta<T>[] {
-  const orden: ClaveEstado[] = ['contra', 'favor', 'sin'];
+  const base: ClaveEstado[] = ['contra', 'favor', 'sin'];
+  const cuenta = (k: ClaveEstado) => ideas.filter(i => claveEstado(i.estado_evidencia) === k).length;
+  const orden = base.slice().sort((a, b) => cuenta(b) - cuenta(a));
   const grupos = orden.map(k => ({ k, todas: ideas.filter(i => claveEstado(i.estado_evidencia) === k), n: 0 })).filter(g => g.todas.length);
   grupos.forEach(g => { g.n = Math.min(porEstado, g.todas.length); });
   let total = grupos.reduce((a, g) => a + g.n, 0);

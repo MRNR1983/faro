@@ -357,6 +357,7 @@ const es = {
   'card.atLink': "Ver el análisis completo",
   'card.more.one': "+1 afirmación más en el link",
   'card.seeMoreState': "Ver {n} más",
+  'card.qrCta': "La evidencia puede cambiar. Escanea y mira la versión de hoy.",
 };
 
 type Dict = Record<keyof typeof es, string>;
@@ -708,6 +709,7 @@ const en: Dict = {
   'card.atLink': "See the full analysis",
   'card.more.one': "+1 more claim at the link",
   'card.seeMoreState': "See {n} more",
+  'card.qrCta': "Evidence can change. Scan to see today's version.",
 };
 
 const pt: Dict = {
@@ -1057,6 +1059,7 @@ const pt: Dict = {
   'card.atLink': "Ver a análise completa",
   'card.more.one': "+1 afirmação a mais no link",
   'card.seeMoreState': "Ver mais {n}",
+  'card.qrCta': "A evidência pode mudar. Escaneie e veja a versão de hoje.",
 };
 
 export const ui: Record<Lang, Dict> = { es, en, pt };

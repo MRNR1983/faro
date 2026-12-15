@@ -8,7 +8,7 @@ import { parecido } from '../../../lib/parecido';
 import { calcularSoberania } from '../../../lib/fuentes';
 import { historiaDe, enIdioma, idiomaNota } from '../../../lib/historias';
 import QRCode from 'qrcode';
-import { anilloSVG, contar, dominante } from '../../../lib/anillo';
+import { semaforoSVG, contar } from '../../../lib/anillo';
 
 export const prerender = false;
 const { locale, id = '' } = Astro.params;
@@ -34,7 +34,7 @@ const porcentajeNacional = soberania && soberania.pais_nota !== 'sin_dato' && so
 const datoSoberania = porcentajeNacional === null ? '' : t('card.national', { p: porcentajeNacional, pais: nombrePais(soberania!.pais_nota) });
 const conteo = contar(nota?.ideas ?? []);
 const etiquetaAnillo = { favor: t('ring.favor'), contra: t('ring.contra'), sin: t('ring.sin') };
-const anilloGrande = nota ? anilloSVG(conteo, { tam: 132, etiqueta: etiquetaAnillo[dominante(conteo)] }) : '';
+const semaforoGrande = nota ? semaforoSVG(conteo, { tam: 46, etiquetas: etiquetaAnillo }) : '';
 const orden = (['contra', 'favor', 'sin'] as const).slice().sort((a, b) => conteo[b] - conteo[a]);
 const tituloNota = nota ? ((nota.idioma ?? '').slice(0, 2) === lang && nota.analisis.lenguaje?.titular?.texto) || enIdioma(nota.analisis.traduccion?.tema, lang, nota.tema_principal || nota.ideas[0]?.enunciado || t('note.summary')) : t('note.summary');
 const imagenes = ['cuadrado', 'vertical', 'horizontal'].map(f => ({ f, url: `/og/${encodeURIComponent(id)}.png?lang=${lang}${f === 'horizontal' ? '' : `&formato=${f}`}` }));
@@ -62,11 +62,8 @@ const ctx = { id, nota, noteUrl, dict, imagenes, dateLoc: dateLocale[lang], base
     <div class="meta"><span id="tema"></span></div>
     <h1 id="titulo">{tituloNota}</h1>
     <div class="cabecera">
-      <div class="anillo-grande" id="anillo" role="img" aria-label={t('ring.aria', { f: conteo.favor, c: conteo.contra, s: conteo.sin })} set:html={anilloGrande} />
+      <div class="semaforo-grande" id="semaforo" role="img" aria-label={t('ring.aria', { f: conteo.favor, c: conteo.contra, s: conteo.sin })} set:html={semaforoGrande} />
       <div class="cab-der">
-        <ul class="numeros">
-          {orden.map(k => <li class={`n-${k}`}><b>{conteo[k]}</b><span>{etiquetaAnillo[k]}</span></li>)}
-        </ul>
         <div class="resumen"><span class="etq-res">{t('note.summary')}</span><p id="resumen"></p></div>
       </div>
     </div>
@@ -184,14 +181,14 @@ const ctx = { id, nota, noteUrl, dict, imagenes, dateLoc: dateLocale[lang], base
         </div>
         <div class="tj-cab">
           <p id="tj-tema" class="tj-tema"></p>
-          <div class="tj-anillo" role="img" aria-label={t('ring.aria', { f: conteo.favor, c: conteo.contra, s: conteo.sin })} set:html={nota ? anilloSVG(conteo, { tam: 64 }) : ''} />
+          <div class="tj-anillo" role="img" aria-label={t('ring.aria', { f: conteo.favor, c: conteo.contra, s: conteo.sin })} set:html={nota ? semaforoSVG(conteo, { tam: 26 }) : ''} />
         </div>
         <ol id="tj-afirm" class="tj-afirm"></ol>
         <p class="tj-pie"><a class="enlace-real" href={noteUrl}>{t('card.atLink')}</a></p>
         <div class="tj-qr">
           <div class="tj-qr-img" role="img" aria-label={t('qr.aria')} set:html={qrSvg} />
           <div>
-            <p>{t('qr.text')}</p>
+            <p class="tj-qr-cta">{t('card.qrCta')}</p>
             <span id="tj-huella" class="tj-fecha"></span>
           </div>
         </div>
@@ -454,7 +451,7 @@ const ctx = { id, nota, noteUrl, dict, imagenes, dateLoc: dateLocale[lang], base
     .columnas { display: grid; grid-template-columns: 1fr; gap: 1.5rem; margin: 1rem 0 2rem; }
     @media (min-width: 768px) { .columnas { grid-template-columns: repeat(3, 1fr); } }
     .columnas h2 { font-family: var(--fuente-periodico); font-size: 1.2rem; margin: 0 0 1rem; padding-bottom: 0.5rem; text-transform: uppercase; }
-    .h-v { color: #2e7d32; border-bottom: 2px solid #2e7d32; } .h-r { color: #b4533a; border-bottom: 2px solid #b4533a; } .h-g { color: #666; border-bottom: 2px solid #757575; }
+    .h-v { color: #2e6b31; border-bottom: 2px solid #388e3c; } .h-r { color: #c62828; border-bottom: 2px solid #d32f2f; } .h-g { color: #8a6200; border-bottom: 2px solid #e0a100; }
     .lista { display: flex; flex-direction: column; gap: 1rem; }
     .lista :global(.idea) { border: 1px solid #eaeaea; border-radius: 6px; padding: 1rem; }
     .lista :global(.en) { font-weight: 700; margin: 0 0 0.6rem; }
@@ -530,11 +527,11 @@ const ctx = { id, nota, noteUrl, dict, imagenes, dateLoc: dateLocale[lang], base
     .tj-fecha-top { font-family: var(--fuente-mono); font-size: 0.72rem; color: #555; }
     .tj-cab { display: flex; gap: 1rem; align-items: flex-start; justify-content: space-between; margin-bottom: 0.9rem; }
     .tj-cab .tj-tema { margin: 0; }
-    .tj-anillo { width: 64px; height: 64px; flex-shrink: 0; }
+    .tj-anillo { flex-shrink: 0; padding-top: 0.3rem; }
     .tj-anillo :global(svg) { display: block; }
     .tj-afirm { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1.1rem; }
     .tj-afirm :global(li li) { border-left: 4px solid #9e9e9e; padding-left: 0.8rem; }
-    .tj-afirm :global(li li.tj-favor) { border-color: #2e7d32; } .tj-afirm :global(li li.tj-contra) { border-color: #b4533a; }
+    .tj-afirm :global(li li.tj-favor) { border-color: #388e3c; } .tj-afirm :global(li li.tj-sin) { border-color: #e0a100; } .tj-afirm :global(li li.tj-contra) { border-color: #d32f2f; }
     .tj-afirm :global(li li.tj-extra) { display: none; }
     .tj-afirm :global(.tj-grupo.abierto li.tj-extra) { display: block; }
     .tj-afirm :global(.tj-grupo) { border: none; padding: 0; }
@@ -543,33 +540,33 @@ const ctx = { id, nota, noteUrl, dict, imagenes, dateLoc: dateLocale[lang], base
     .tj-afirm :global(.tj-frase) { font-weight: 400; font-size: 1rem; line-height: 1.45; color: #111; }
     .tj-afirm :global(.tj-estado) { font-size: 0.9rem; line-height: 1.45; color: #555; margin-top: 0.2rem; }
     .tj-afirm :global(.tj-estado b) { font-weight: 600; }
-    .tj-afirm :global(.tj-favor .tj-estado b) { color: #2e7d32; } .tj-afirm :global(.tj-contra .tj-estado b) { color: #b4533a; } .tj-afirm :global(.tj-sin .tj-estado b) { color: #555; }
+    .tj-afirm :global(.tj-favor .tj-estado b) { color: #2e6b31; } .tj-afirm :global(.tj-contra .tj-estado b) { color: #c62828; } .tj-afirm :global(.tj-sin .tj-estado b) { color: #8a6200; }
     .tj-afirm :global(.tj-src) { font-family: var(--fuente-mono); font-size: 0.7rem; color: #777; margin-top: 0.25rem; }
     .tj-afirm :global(.tj-src a) { text-decoration: underline !important; text-underline-offset: 2px; }
     .tj-afirm :global(.tj-mas) { margin: 0.5rem 0 0 calc(4px + 0.8rem); border: none; background: none; padding: 0.2rem 0; font-family: var(--fuente-sans); font-size: 0.85rem; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; color: #555; }
-    .tj-afirm :global(.tj-mas-favor) { color: #2e7d32; } .tj-afirm :global(.tj-mas-contra) { color: #b4533a; }
+    .tj-afirm :global(.tj-mas-favor) { color: #2e6b31; } .tj-afirm :global(.tj-mas-contra) { color: #c62828; } .tj-afirm :global(.tj-mas-sin) { color: #8a6200; }
     .tj-pie { margin: 1rem 0 0; font-size: 0.85rem; }
     @media print { .tj-afirm :global(li li.tj-extra) { display: block !important; } .tj-afirm :global(.tj-mas) { display: none !important; } }
     .tj-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; font-family: var(--fuente-mono); font-size: 0.8rem; }
     .tj-marca { display: flex; align-items: center; gap: 0.4rem; font-weight: 900; letter-spacing: 0.05em; }
-    .tj-marca b { color: #b4533a; }
+    .tj-marca b { color: #d32f2f; }
     .tj-punto { width: 10px; height: 10px; border-radius: 50%; background: #111; display: inline-block; }
-    .tj-lang { color: #b4533a; font-weight: 700; }
+    .tj-lang { color: #d32f2f; font-weight: 700; }
     .tj-tema { font-family: var(--fuente-periodico); font-weight: 700; font-size: 1.25rem; line-height: 1.3; margin: 0 0 0.6rem; }
     .cabecera { display: flex; gap: 1.5rem; align-items: center; margin: 0.5rem 0 1.5rem; }
-    .anillo-grande { width: 132px; height: 132px; flex-shrink: 0; }
-    .anillo-grande :global(svg) { display: block; }
+    .semaforo-grande { flex-shrink: 0; }
+    .semaforo-grande :global(svg) { display: block; max-width: 100%; height: auto; }
     .cab-der { flex: 1; min-width: 0; }
     .numeros { list-style: none; padding: 0; margin: 0 0 1rem; display: flex; gap: 1.4rem; flex-wrap: wrap; }
     .numeros li { display: flex; flex-direction: column; line-height: 1.1; }
     .numeros b { font-size: 2rem; font-weight: 900; }
     .numeros span { font-family: var(--fuente-mono); font-size: 0.72rem; text-transform: uppercase; }
     .numeros li:first-child b { font-size: 2.6rem; }
-    .n-favor { color: #2e7d32; } .n-contra { color: #b4533a; } .n-sin { color: #666; }
+    .n-favor { color: #2e6b31; } .n-contra { color: #c62828; } .n-sin { color: #8a6200; }
     .etq-res { display: block; font-family: var(--fuente-mono); font-size: 0.72rem; text-transform: uppercase; color: #666; margin-bottom: 0.3rem; }
     @media (max-width: 640px) {
       .cabecera { flex-direction: column; align-items: flex-start; gap: 1rem; }
-      .cabecera .anillo-grande { align-self: center; }
+      .cabecera .semaforo-grande { align-self: center; }
       .numeros { justify-content: center; width: 100%; }
       .resumen p { font-size: 1.12rem; }
       h1 { font-size: 1.7rem !important; text-transform: none !important; }
@@ -608,7 +605,8 @@ const ctx = { id, nota, noteUrl, dict, imagenes, dateLoc: dateLocale[lang], base
     .tj-qr { display: flex; gap: 1rem; align-items: center; background: #f9f9f9; border: 1px solid #eaeaea; border-radius: 10px; padding: 0.8rem; margin-top: 1rem; }
     .tj-qr-img { width: 88px; height: 88px; flex-shrink: 0; }
     .tj-qr-img :global(svg) { width: 100%; height: 100%; display: block; }
-    .tj-qr p { font-family: var(--fuente-mono); font-size: 0.72rem; line-height: 1.4; margin: 0 0 0.3rem; }
+    .tj-qr p { font-family: var(--fuente-sans); font-size: 0.85rem; line-height: 1.4; margin: 0 0 0.3rem; color: #333; }
+    .tj-qr .tj-qr-cta { font-weight: 600; }
     .tj-fecha { font-family: var(--fuente-mono); font-size: 0.66rem; color: #666; display: block; }
     .botones { display: flex; gap: 1rem; max-width: 460px; margin-top: 1rem; }
     .btn { flex: 1; padding: 0.8rem 1rem; background: #111; color: #fff; border: 1px solid #111; font-family: var(--fuente-mono); font-weight: 700; text-transform: uppercase; cursor: pointer; text-align: center; }
