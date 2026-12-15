@@ -1,0 +1,33 @@
+export type ClaveEstado = 'favor' | 'contra' | 'sin';
+type IdeaTarjeta = { estado_evidencia?: string; enunciado?: string; explicacion?: string; fuentes?: string[] };
+
+export function claveEstado(estado?: string): ClaveEstado {
+  if (estado?.includes('EN CONTRA')) return 'contra';
+  if (estado?.includes('A FAVOR')) return 'favor';
+  return 'sin';
+}
+
+export function ordenarParaTarjeta<T extends IdeaTarjeta>(ideas: T[]): T[] {
+  const peso: Record<ClaveEstado, number> = { contra: 0, favor: 1, sin: 2 };
+  return ideas.map((i, k) => ({ i, k })).sort((a, b) => peso[claveEstado(a.i.estado_evidencia)] - peso[claveEstado(b.i.estado_evidencia)] || a.k - b.k).map(x => x.i);
+}
+
+export function porQue(explicacion: string, max = 140): string {
+  const limpio = String(explicacion ?? '').replace(/\s+/g, ' ').trim();
+  if (!limpio) return '';
+  const primera = limpio.match(/^.+?[.!?](?=\s|$)/)?.[0] ?? limpio;
+  const corta = primera.length <= max ? primera : primera.slice(0, max).replace(/\s+\S*$/, '') + '…';
+  return corta.replace(/\.$/, '');
+}
+
+export function dominios(urls: string[], max = 3): string[] {
+  const out: string[] = [];
+  for (const u of urls ?? []) {
+    try {
+      const d = new URL(u).hostname.replace(/^www\./, '');
+      if (!out.includes(d)) out.push(d);
+    } catch {}
+    if (out.length === max) break;
+  }
+  return out;
+}

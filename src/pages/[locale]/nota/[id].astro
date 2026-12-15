@@ -19,7 +19,7 @@ const nota = id.startsWith('local-') ? null : await obtenerNota(id);
 const resumen = nota?.resumen ?? '';
 const noteUrl = new URL(localePath(lang, `/nota/${encodeURIComponent(id)}`), Astro.url).href;
 const qrSvg = await QRCode.toString(noteUrl, { type: 'svg', margin: 0, color: { dark: '#111111', light: '#ffffff' } });
-const dict = clientDict(lang, ['note.empty.favor', 'note.empty.against', 'note.empty.none', 'note.sources', 'note.notFound', 'card.copied', 'card.copy', 'card.shareText', 'card.noShare', 'note.favor', 'note.against', 'note.noEvidence', 'note.sources.count', 'eco.repeated', 'eco.copied', 'eco.agencies', 'eco.none', 'eco.family.agency', 'eco.family.copy', 'eco.family.repeat', 'eco.card', 'eco.card.none', 'ent.persona', 'ent.institucion', 'ent.experto', 'lang.bajo', 'lang.medio', 'lang.alto', 'lang.none', 'note.missing.none', 'tl.first', 'tl.same', 'tl.added', 'tl.removed', 'tl.changed', 'hash.ok', 'hash.bad', 'hash.none', 'src.gobierno', 'src.agencia', 'src.medio', 'src.academia', 'src.red_social', 'src.otro', 'src.sin_dato', 'card.independent', 'card.missing', 'card.language', 'time.analyzed', 'time.viewing', 'quotes.found', 'quotes.only', 'quotes.none', 'memory.copy.none', 'memory.words', 'tl.textChanged', 'tl.textAdded', 'tl.textRemoved', 'tl.copy', 'lang.headline', 'lang.headline.level', 'card.quotes', 'prior.rating', 'prior.claim', 'prior.none', 'idea.base', 'idea.primary', 'idea.review', 'idea.related', 'tipo.hecho', 'tipo.opinion', 'tipo.acusacion', 'tipo.prediccion', 'tipo.noVerifica', 'card.timeline', 'card.localOnly', 'ring.aria', 'ring.favor', 'ring.contra', 'ring.sin', 'card.shareImage']);
+const dict = clientDict(lang, ['note.empty.favor', 'note.empty.against', 'note.empty.none', 'note.sources', 'note.notFound', 'card.copied', 'card.copy', 'card.shareText', 'card.noShare', 'note.favor', 'note.against', 'note.noEvidence', 'note.sources.count', 'eco.repeated', 'eco.copied', 'eco.agencies', 'eco.none', 'eco.family.agency', 'eco.family.copy', 'eco.family.repeat', 'eco.card', 'eco.card.none', 'ent.persona', 'ent.institucion', 'ent.experto', 'lang.bajo', 'lang.medio', 'lang.alto', 'lang.none', 'note.missing.none', 'tl.first', 'tl.same', 'tl.added', 'tl.removed', 'tl.changed', 'hash.ok', 'hash.bad', 'hash.none', 'src.gobierno', 'src.agencia', 'src.medio', 'src.academia', 'src.red_social', 'src.otro', 'src.sin_dato', 'card.independent', 'card.missing', 'card.language', 'time.analyzed', 'time.viewing', 'quotes.found', 'quotes.only', 'quotes.none', 'memory.copy.none', 'memory.words', 'tl.textChanged', 'tl.textAdded', 'tl.textRemoved', 'tl.copy', 'lang.headline', 'lang.headline.level', 'card.quotes', 'prior.rating', 'prior.claim', 'prior.none', 'idea.base', 'idea.primary', 'idea.review', 'idea.related', 'tipo.hecho', 'tipo.opinion', 'tipo.acusacion', 'tipo.prediccion', 'tipo.noVerifica', 'card.timeline', 'card.localOnly', 'ring.aria', 'ring.favor', 'ring.contra', 'ring.sin', 'card.shareImage', 'card.src', 'card.noSrc', 'card.seeMore', 'card.seeLess']);
 const todas = nota ? await obtenerNotas() : [];
 const otras = todas.filter(n => n.id !== nota?.id);
 const historia = nota ? historiaDe(nota, todas.some(n => n.id === nota.id) ? todas : [...todas, nota]) : null;
@@ -177,29 +177,26 @@ const ctx = { id, nota, noteUrl, dict, imagenes, dateLoc: dateLocale[lang], base
 
     <section class="compartir">
       <h2>{t('card.title')}</h2>
-      <a id="tarjeta" class="tarjeta" href={noteUrl}>
+      <div id="tarjeta" class="tarjeta">
         <div class="tj-top">
           <span class="tj-marca"><i class="tj-punto"></i>DS<b>.</b></span>
-          <span class="tj-lang">[{lang.toUpperCase()}]</span>
+          <span class="tj-fecha-top" id="tj-analizado"></span>
         </div>
-        <p id="tj-tema" class="tj-tema"></p>
-        <p id="tj-resumen" class="tj-resumen"></p>
-        <div class="tj-medio">
-          <div class="tj-anillo" role="img" aria-label={t('ring.aria', { f: conteo.favor, c: conteo.contra, s: conteo.sin })} set:html={nota ? anilloSVG(conteo, { tam: 96 }) : ''} />
-          <div id="tj-conteo" class="tj-conteo"></div>
+        <div class="tj-cab">
+          <p id="tj-tema" class="tj-tema"></p>
+          <div class="tj-anillo" role="img" aria-label={t('ring.aria', { f: conteo.favor, c: conteo.contra, s: conteo.sin })} set:html={nota ? anilloSVG(conteo, { tam: 64 }) : ''} />
         </div>
-        <ul id="tj-datos" class="tj-datos"></ul>
-        <div id="tj-linea" class="tj-linea"></div>
-        <div class="tj-qr">
+        <ol id="tj-afirm" class="tj-afirm"></ol>
+        <button id="tj-mas" class="tj-mas oculto" type="button"></button>
+        <p class="tj-pie"><a class="enlace-real" href={noteUrl}>{t('card.atLink')}</a></p>
+        <div class="tj-qr solo-impresion">
           <div class="tj-qr-img" role="img" aria-label={t('qr.aria')} set:html={qrSvg} />
           <div>
             <p>{t('qr.text')}</p>
-            <span class="tj-fecha">{t('time.analyzed')}: <span id="tj-analizado"></span></span>
-            <span class="tj-fecha">{t('time.viewing')}: <span class="t-ahora"></span></span>
             <span id="tj-huella" class="tj-fecha"></span>
           </div>
         </div>
-      </a>
+      </div>
       <div class="botones">
         <button id="btn-compartir" class="btn">{t('card.share')}</button>
         <button id="btn-copiar" class="btn btn-b">{t('card.copy')}</button>
@@ -224,6 +221,7 @@ const ctx = { id, nota, noteUrl, dict, imagenes, dateLoc: dateLocale[lang], base
   <script>
     import { clasificarFuente, dominioDe } from '../../../lib/fuentes';
     import { huella } from '../../../lib/huella';
+    import { ordenarParaTarjeta, porQue, dominios, claveEstado } from '../../../lib/tarjeta';
 
     const ctx = JSON.parse(document.getElementById('ctx-nota')!.textContent || '{}');
     const { id, dict, dateLoc, noteUrl, base } = ctx;
@@ -371,20 +369,27 @@ const ctx = { id, nota, noteUrl, dict, imagenes, dateLoc: dateLocale[lang], base
         $('huella-estado').textContent = calc === ultima.huella ? dict['hash.ok'] : dict['hash.bad'];
       });
 
-      $('tj-tema').textContent = nota.tema_principal || '';
-      $('tj-resumen').textContent = resumen.length > 200 ? resumen.slice(0, 200) + '…' : resumen;
-      $('tj-conteo').innerHTML = `<span class="v">${fav.length} ${esc(dict['note.favor'])}</span><span class="r">${con.length} ${esc(dict['note.against'])}</span><span class="g">${sin.length} ${esc(dict['note.noEvidence'])}</span>`;
-      const medios = familias.reduce((a: number, f: any) => a + f.miembros.length, 0);
-      const datos = [
-        dict['card.independent'].replace('{n}', String(independientes)),
-        familias.length ? dict['eco.card'].replace('{m}', String(medios)).replace('{f}', String(familias.length)) : dict['eco.card.none'],
-        dict['card.language'].replace('{nivel}', dict['lang.' + lg.nivel] ?? lg.nivel),
-        dict['card.missing'].replace('{n}', String(faltante.length)),
-        ...(ctx.datoSoberania ? [ctx.datoSoberania] : []),
-        ...(citasDichas.length ? [dict['card.quotes'].replace('{c}', String(citasDichas.filter((c: any) => c.confirmada_en?.length).length)).replace('{t}', String(citasDichas.length))] : []),
-      ];
-      $('tj-datos').innerHTML = datos.map(d => `<li>${esc(d)}</li>`).join('');
-      $('tj-linea').innerHTML = versiones.length ? `<b>${esc(dict['card.timeline'])}</b>` + versiones.slice(-3).map((v: any) => `<span>v${versiones.indexOf(v) + 1} · ${esc(fechaTxt(v.fecha))}</span>`).join('') : '';
+      $('tj-tema').textContent = $('titulo').textContent || nota.tema_principal || '';
+      const estadoNombre: Record<string, string> = { favor: dict['note.favor'], contra: dict['note.against'], sin: dict['note.noEvidence'] };
+      const visibles = 3;
+      const ordenadas = ordenarParaTarjeta(ideas);
+      $('tj-afirm').innerHTML = ordenadas.map((i: any, n: number) => {
+        const k = claveEstado(i.estado_evidencia);
+        const motivo = porQue(i.explicacion, 160);
+        const doms = dominios(i.fuentes || [], 3);
+        const fuentesHtml = doms.length ? `${esc(dict['card.src'])}: ${doms.map((d: string) => `<a href="${base}/fuente/${esc(d)}">${esc(d)}</a>`).join(' · ')}` : esc(dict['card.noSrc']);
+        return `<li class="tj-${k}${n >= visibles ? ' tj-extra' : ''}"><p class="tj-frase">“${esc(i.enunciado)}”</p><p class="tj-estado"><b>${esc(estadoNombre[k])}</b>${motivo ? `: ${esc(motivo)}` : ''}</p><p class="tj-src">${fuentesHtml}</p></li>`;
+      }).join('');
+      const extra = ordenadas.length - visibles;
+      if (extra > 0) {
+        const mas = $('tj-mas');
+        mas.classList.remove('oculto');
+        mas.textContent = dict['card.seeMore'].replace('{n}', String(extra));
+        mas.addEventListener('click', () => {
+          const abierta = $('tarjeta').classList.toggle('tj-abierta');
+          mas.textContent = abierta ? dict['card.seeLess'] : dict['card.seeMore'].replace('{n}', String(extra));
+        });
+      }
       $('tj-huella').textContent = ultima?.huella ? `SHA-256 ${String(ultima.huella).slice(0, 16)}…` : '';
     }
 
@@ -500,9 +505,6 @@ const ctx = { id, nota, noteUrl, dict, imagenes, dateLoc: dateLocale[lang], base
     .huella p { flex-basis: 100%; margin: 0; }
     .tiempos .btn-imprimir { margin-left: auto; background: #fff; border: 1px solid #111; font-family: var(--fuente-mono); font-size: 0.75rem; text-transform: uppercase; padding: 0.35rem 0.8rem; cursor: pointer; color: #111; }
     .lista :global(.idea .tipo-idea) { font-family: var(--fuente-mono); font-size: 0.72rem; text-transform: uppercase; color: #444; margin: 0.3rem 0; }
-    .tj-linea { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; font-family: var(--fuente-mono); font-size: 0.7rem; color: #555; border-left: 2px solid #111; padding-left: 0.6rem; margin: 0.8rem 0; }
-    .tj-linea:empty { display: none; }
-    .tj-linea :global(b) { width: 100%; text-transform: uppercase; color: #111; }
     .redes { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; font-family: var(--fuente-mono); font-size: 0.8rem; margin-top: 1rem; }
     .redes span { color: #555; text-transform: uppercase; }
     .redes a { font-weight: 700; text-decoration: underline !important; text-underline-offset: 3px; }
@@ -526,18 +528,34 @@ const ctx = { id, nota, noteUrl, dict, imagenes, dateLoc: dateLocale[lang], base
     .soberania .flujos { padding-left: 1.2rem; line-height: 1.6; }
     .compartir { border-top: 1px solid #eaeaea; padding-top: 2rem; }
     .compartir > h2 { font-family: var(--fuente-mono); font-size: 0.9rem; color: #666; text-transform: uppercase; margin: 0 0 1rem; }
-    .tarjeta { display: block; max-width: 460px; border: 1px solid #111; background: #fff; padding: 1.5rem; }
+    .tarjeta { display: block; max-width: 520px; border: 1px solid #111; border-radius: 14px; background: #fff; padding: 1.3rem 1.4rem; }
+    .tj-fecha-top { font-family: var(--fuente-mono); font-size: 0.72rem; color: #555; }
+    .tj-cab { display: flex; gap: 1rem; align-items: flex-start; justify-content: space-between; margin-bottom: 0.9rem; }
+    .tj-cab .tj-tema { margin: 0; }
+    .tj-anillo { width: 64px; height: 64px; flex-shrink: 0; }
+    .tj-anillo :global(svg) { display: block; }
+    .tj-afirm { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.9rem; }
+    .tj-afirm :global(li) { border-left: 4px solid #9e9e9e; padding-left: 0.8rem; }
+    .tj-afirm :global(li.tj-favor) { border-color: #2e7d32; } .tj-afirm :global(li.tj-contra) { border-color: #b4533a; }
+    .tj-afirm :global(li.tj-extra) { display: none; }
+    .tarjeta.tj-abierta .tj-afirm :global(li.tj-extra) { display: block; }
+    .tj-afirm :global(p) { margin: 0; }
+    .tj-afirm :global(.tj-frase) { font-weight: 700; line-height: 1.4; }
+    .tj-afirm :global(.tj-estado) { font-size: 0.92rem; line-height: 1.45; color: #333; margin-top: 0.2rem; }
+    .tj-afirm :global(.tj-favor .tj-estado b) { color: #2e7d32; } .tj-afirm :global(.tj-contra .tj-estado b) { color: #b4533a; } .tj-afirm :global(.tj-sin .tj-estado b) { color: #555; }
+    .tj-afirm :global(.tj-src) { font-family: var(--fuente-mono); font-size: 0.72rem; color: #555; margin-top: 0.25rem; }
+    .tj-afirm :global(.tj-src a) { text-decoration: underline !important; text-underline-offset: 2px; }
+    .tj-mas { margin-top: 0.9rem; border: 1px solid #111; background: #fff; border-radius: 999px; padding: 0.45rem 1rem; font-family: var(--fuente-mono); font-size: 0.78rem; font-weight: 700; text-transform: uppercase; cursor: pointer; }
+    .tj-mas.oculto { display: none; }
+    .tj-pie { margin: 1rem 0 0; font-size: 0.85rem; }
+    .solo-impresion { display: none !important; }
+    @media print { .solo-impresion { display: flex !important; margin-top: 1rem; } .tj-afirm :global(li.tj-extra) { display: block !important; } .tj-mas { display: none !important; } }
     .tj-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; font-family: var(--fuente-mono); font-size: 0.8rem; }
     .tj-marca { display: flex; align-items: center; gap: 0.4rem; font-weight: 900; letter-spacing: 0.05em; }
     .tj-marca b { color: #b4533a; }
     .tj-punto { width: 10px; height: 10px; border-radius: 50%; background: #111; display: inline-block; }
     .tj-lang { color: #b4533a; font-weight: 700; }
     .tj-tema { font-family: var(--fuente-periodico); font-weight: 900; font-size: 1.25rem; line-height: 1.3; margin: 0 0 0.6rem; }
-    .tj-resumen { color: #444; font-size: 0.92rem; margin: 0 0 1rem; }
-    .tj-medio { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.8rem; }
-    .tj-anillo { width: 96px; height: 96px; flex-shrink: 0; }
-    .tj-anillo :global(svg) { display: block; }
-    .tj-medio .tj-conteo { flex-direction: column; gap: 0.3rem; margin: 0; }
     .cabecera { display: flex; gap: 1.5rem; align-items: center; margin: 0.5rem 0 1.5rem; }
     .anillo-grande { width: 132px; height: 132px; flex-shrink: 0; }
     .anillo-grande :global(svg) { display: block; }
@@ -587,10 +605,6 @@ const ctx = { id, nota, noteUrl, dict, imagenes, dateLoc: dateLocale[lang], base
       .barra-compartir .btn { width: 100%; border-radius: 999px; padding: 0.9rem; }
     }
     @media print { .barra-compartir, .descargas { display: none !important; } }
-    .tj-conteo { display: flex; gap: 1rem; flex-wrap: wrap; font-family: var(--fuente-mono); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; margin-bottom: 0.8rem; }
-    .tarjeta :global(.v) { color: #2e7d32; } .tarjeta :global(.r) { color: #b4533a; } .tarjeta :global(.g) { color: #666; }
-    .tj-datos { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem 1rem; font-family: var(--fuente-mono); font-size: 0.72rem; color: #333; }
-    .tj-datos :global(li) { border-left: 2px solid #111; padding-left: 0.5rem; }
     .tj-qr { display: flex; gap: 1rem; align-items: center; background: #f9f9f9; border: 1px solid #eaeaea; padding: 0.8rem; }
     .tj-qr-img { width: 88px; height: 88px; flex-shrink: 0; }
     .tj-qr-img :global(svg) { width: 100%; height: 100%; display: block; }

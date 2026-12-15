@@ -349,6 +349,13 @@ const es = {
   'card.shareImage': "Compartir imagen y link",
   'card.localOnly': "Este análisis no se guardó en línea: solo se ve en este navegador y su link no abre para otras personas.",
   'verify.localOnly': "No se pudo guardar en línea. El análisis queda solo en este navegador y su link no funcionará para otras personas.",
+  'card.more': "+{n} afirmaciones más en el link",
+  'card.seeMore': "Ver más ({n})",
+  'card.seeLess': "Ver menos",
+  'card.src': "Fuentes",
+  'card.noSrc': "Sin fuentes",
+  'card.atLink': "Fuentes completas en el link",
+  'card.more.one': "+1 afirmación más en el link",
 };
 
 type Dict = Record<keyof typeof es, string>;
@@ -692,6 +699,13 @@ const en: Dict = {
   'card.shareImage': "Share image and link",
   'card.localOnly': "This analysis wasn't saved online: it only shows in this browser and its link won't open for others.",
   'verify.localOnly': "It couldn't be saved online. The analysis stays only in this browser and its link won't work for others.",
+  'card.more': "+{n} more claims at the link",
+  'card.seeMore': "See more ({n})",
+  'card.seeLess': "See less",
+  'card.src': "Sources",
+  'card.noSrc': "No sources",
+  'card.atLink': "Full sources at the link",
+  'card.more.one': "+1 more claim at the link",
 };
 
 const pt: Dict = {
@@ -1033,6 +1047,13 @@ const pt: Dict = {
   'card.shareImage': "Compartilhar imagem e link",
   'card.localOnly': "Esta análise não foi salva online: só aparece neste navegador e o link não abre para outras pessoas.",
   'verify.localOnly': "Não foi possível salvar online. A análise fica só neste navegador e o link não funcionará para outras pessoas.",
+  'card.more': "+{n} afirmações a mais no link",
+  'card.seeMore': "Ver mais ({n})",
+  'card.seeLess': "Ver menos",
+  'card.src': "Fontes",
+  'card.noSrc': "Sem fontes",
+  'card.atLink': "Fontes completas no link",
+  'card.more.one': "+1 afirmação a mais no link",
 };
 
 export const ui: Record<Lang, Dict> = { es, en, pt };

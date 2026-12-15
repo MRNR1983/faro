@@ -4,13 +4,18 @@ import QRCode from 'qrcode';
 import { isLang, useTranslations } from '../../i18n/utils';
 import { dateLocale, defaultLang } from '../../i18n/ui';
 import { enIdioma } from '../../lib/historias';
-import { anilloSVG, contar, dominante, COLORES } from '../../lib/anillo';
+import { anilloSVG, contar, COLORES } from '../../lib/anillo';
+import { ordenarParaTarjeta, porQue, dominios, claveEstado } from '../../lib/tarjeta';
 import { Resvg } from '@resvg/resvg-js';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const FUENTES = ['DejaVuSans-Bold.ttf', 'DejaVuSansMono-Bold.ttf'].map(f => [path.join(process.cwd(), 'fonts', f), new URL(`../../../fonts/${f}`, import.meta.url).pathname].find(r => { try { return fs.existsSync(r); } catch { return false; } })).filter(Boolean) as string[];
-const FORMATOS = { horizontal: { w: 1200, h: 630 }, cuadrado: { w: 1080, h: 1080 }, vertical: { w: 1080, h: 1920 } } as const;
+const FUENTES = ['DejaVuSans-Bold.ttf', 'DejaVuSans.ttf', 'DejaVuSansMono-Bold.ttf', 'DejaVuSansMono.ttf'].map(f => [path.join(process.cwd(), 'fonts', f), new URL(`../../../fonts/${f}`, import.meta.url).pathname].find(r => { try { return fs.existsSync(r); } catch { return false; } })).filter(Boolean) as string[];
+const FORMATOS = {
+  horizontal: { w: 1200, h: 630, m: 56, max: 2, anillo: 120, tit: 40, af: 25, chars: 72 },
+  cuadrado: { w: 1080, h: 1080, m: 72, max: 3, anillo: 150, tit: 46, af: 29, chars: 56 },
+  vertical: { w: 1080, h: 1920, m: 80, max: 8, anillo: 190, tit: 56, af: 32, chars: 50 },
+} as const;
 type Formato = keyof typeof FORMATOS;
 const SANS = 'DejaVu Sans, Helvetica, Arial, sans-serif';
 const MONO = 'DejaVu Sans Mono, monospace';
@@ -20,15 +25,20 @@ const lineas = (texto: string, porLinea: number, max: number) => {
   const palabras = texto.split(/\s+/).filter(Boolean);
   const out: string[] = [];
   let actual = '';
+  let usadas = 0;
   for (const p of palabras) {
-    if ((actual + ' ' + p).trim().length > porLinea) { out.push(actual.trim()); actual = p; } else actual += ' ' + p;
-    if (out.length === max) break;
+    if ((actual + ' ' + p).trim().length > porLinea && actual) {
+      out.push(actual.trim());
+      actual = p;
+      if (out.length === max) break;
+    } else actual += ' ' + p;
+    usadas++;
   }
-  if (out.length < max && actual.trim()) out.push(actual.trim());
-  if (out.length === max && palabras.join(' ').length > out.join(' ').length) out[max - 1] = out[max - 1].replace(/\s*\S*$/, '') + '…';
+  if (out.length < max && actual.trim()) { out.push(actual.trim()); usadas = palabras.length; }
+  if (usadas < palabras.length && out.length) out[out.length - 1] = out[out.length - 1].replace(/[\s,;:.]*\S*$/, '') + '…';
   return out;
 };
-const bloqueTexto = (x: number, y: number, ls: string[], tam: number, alto: number, color: string, familia = SANS, peso = 'bold') =>
+const texto = (x: number, y: number, ls: string[], tam: number, alto: number, color: string, familia = SANS, peso = 'normal') =>
   `<text x="${x}" y="${y}" font-family="${familia}" font-weight="${peso}" font-size="${tam}" fill="${color}">${ls.map((l, i) => `<tspan x="${x}" dy="${i === 0 ? 0 : alto}">${xml(l)}</tspan>`).join('')}</text>`;
 
 export const prerender = false;
@@ -38,75 +48,69 @@ export const GET: APIRoute = async ({ params, url }) => {
   const pedido = url.searchParams.get('lang');
   const lang = isLang(pedido) ? pedido : defaultLang;
   const formato: Formato = (Object.keys(FORMATOS) as Formato[]).includes(url.searchParams.get('formato') as Formato) ? url.searchParams.get('formato') as Formato : 'horizontal';
-  const { w, h } = FORMATOS[formato];
+  const F = FORMATOS[formato];
+  const { w, h, m } = F;
   const t = useTranslations(lang);
-  let titulo = t('og.title');
-  let resumen = t('og.sub');
-  let fuentesTxt = url.host;
-  let analizado = '';
-  let conteo = { favor: 0, contra: 0, sin: 0 };
-  let hayNota = false;
-
-  if (id && !id.startsWith('local-') && id !== 'inicio') {
-    const nota = await obtenerNota(id);
-    if (nota) {
-      hayNota = true;
-      const propio = (nota.idioma ?? '').slice(0, 2) === lang ? nota.analisis.lenguaje?.titular?.texto : '';
-      titulo = propio || enIdioma(nota.analisis.traduccion?.tema, lang, nota.tema_principal || nota.resumen || nota.ideas[0]?.enunciado || id);
-      resumen = enIdioma(nota.analisis.traduccion?.resumen, lang, nota.resumen);
-      conteo = contar(nota.ideas);
-      const fechaUltima = nota.versiones.at(-1)?.fecha ?? nota.fecha;
-      analizado = `${t('og.analyzed')}: ${new Date(fechaUltima).toLocaleString(dateLocale[lang], { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })} UTC`;
-      const dominios = new Set<string>();
-      nota.ideas.forEach(i => (i.fuentes ?? []).forEach((f: string) => { try { dominios.add(new URL(f).hostname.replace(/^www\./, '')); } catch {} }));
-      fuentesTxt = [...dominios].slice(0, 3).join(' · ') || t('og.noSources');
-    }
-  }
-
-  const destino = hayNota ? `${url.origin}/${lang}/nota/${encodeURIComponent(id)}` : `${url.origin}/${lang}/`;
-  const etiquetas = { favor: t('ring.favor'), contra: t('ring.contra'), sin: t('ring.sin') };
-  const m = formato === 'horizontal' ? 64 : 80;
-  const marca = `<circle cx="${m + 14}" cy="${m + 26}" r="14" fill="#111"/><text x="${m + 40}" y="${m + 44}" font-family="${SANS}" font-weight="900" font-size="52" fill="#111">DS</text><circle cx="${m + 136}" cy="${m + 38}" r="7" fill="${COLORES.contra}"/>`;
-  const conteoTxt = (x: number, y: number, tam: number, alto: number) => (['favor', 'contra', 'sin'] as const).slice().sort((a, b) => conteo[b] - conteo[a]).map((k, i) =>
-    `<text x="${x}" y="${y + i * alto}" font-family="${MONO}" font-weight="bold" font-size="${tam}" fill="${COLORES[k] === COLORES.sin ? '#555' : COLORES[k]}">${conteo[k]} ${xml(etiquetas[k].toUpperCase())}</text>`).join('');
-
+  const estadoTxt = { favor: t('note.favor'), contra: t('note.against'), sin: t('note.noEvidence') };
+  const nota = id && !id.startsWith('local-') && id !== 'inicio' ? await obtenerNota(id) : null;
+  const destino = nota ? `${url.origin}/${lang}/nota/${encodeURIComponent(id)}` : `${url.origin}/${lang}/`;
+  const marca = `<circle cx="${m + 12}" cy="${m + 22}" r="12" fill="#111"/><text x="${m + 34}" y="${m + 38}" font-family="${SANS}" font-weight="bold" font-size="44" fill="#111">DS</text><circle cx="${m + 120}" cy="${m + 33}" r="6" fill="${COLORES.contra}"/>`;
   let cuerpo = '';
-  if (formato === 'horizontal') {
-    const tit = lineas(titulo, 30, 3);
-    const anillo = hayNota ? anilloSVG(conteo, { tam: 220, etiqueta: etiquetas[dominante(conteo)], fuente: SANS }) : '';
-    const qr = await QRCode.toString(destino, { type: 'svg', margin: 0, width: 110 });
-    cuerpo = `${marca}
-      ${bloqueTexto(m, 210, tit, 46, 58, '#111')}
-      ${hayNota ? conteoTxt(m, 210 + tit.length * 58 + 30, 26, 38) : bloqueTexto(m, 210 + tit.length * 58 + 20, lineas(resumen, 50, 2), 26, 36, '#555', SANS, 'normal')}
-      ${anillo ? `<g transform="translate(${w - m - 220}, 70)">${anillo}</g>` : ''}
-      <text x="${m}" y="${h - 86}" font-family="${MONO}" font-size="20" fill="#111">${xml(analizado)}</text>
-      <text x="${m}" y="${h - 56}" font-family="${MONO}" font-size="20" fill="#555">${xml(t('og.sources'))}: ${xml(fuentesTxt)}</text>
-      <g transform="translate(${w - m - 110}, ${h - m - 110})">${qr}</g>`;
+
+  if (!nota) {
+    const qr = await QRCode.toString(destino, { type: 'svg', margin: 0, width: 140 });
+    cuerpo = `${marca}${texto(m, m + 180, lineas(t('og.title'), Math.round(F.chars * 0.6), 3), F.tit + 8, Math.round((F.tit + 8) * 1.25), '#111', SANS, 'bold')}
+      ${texto(m, m + 330, lineas(t('og.sub'), F.chars, 3), F.af, Math.round(F.af * 1.4), '#444')}
+      <g transform="translate(${w - m - 140}, ${h - m - 140})">${qr}</g>`;
   } else {
-    const vertical = formato === 'vertical';
-    const tamAnillo = vertical ? 480 : 360;
-    const tit = lineas(titulo, vertical ? 24 : 30, vertical ? 5 : 3);
-    const tamTit = vertical ? 64 : 52;
-    const yTit = vertical ? 300 : 230;
-    const yAnillo = yTit + tit.length * (tamTit * 1.25) + (vertical ? 60 : 30);
-    const anillo = hayNota ? anilloSVG(conteo, { tam: tamAnillo, etiqueta: etiquetas[dominante(conteo)], fuente: SANS }) : '';
-    const qrTam = vertical ? 200 : 150;
-    const qr = await QRCode.toString(destino, { type: 'svg', margin: 0, width: qrTam });
-    const xConteo = m + tamAnillo + 50;
-    const res = vertical ? lineas(resumen, 40, 5) : [];
-    const yRes = yAnillo + tamAnillo + (vertical ? 90 : 60);
+    const propio = (nota.idioma ?? '').slice(0, 2) === lang ? nota.analisis.lenguaje?.titular?.texto : '';
+    const titulo = propio || enIdioma(nota.analisis.traduccion?.tema, lang, nota.tema_principal || nota.resumen || nota.ideas[0]?.enunciado || id);
+    const conteo = contar(nota.ideas);
+    const fecha = new Date(nota.versiones.at(-1)?.fecha ?? nota.fecha).toLocaleString(dateLocale[lang], { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC';
+    const anilloTam = F.anillo;
+    const anchoTit = Math.round(F.chars * (F.af / F.tit) * ((w - 2 * m - anilloTam - 30) / (w - 2 * m)));
+    const tit = lineas(titulo, anchoTit, 3);
+    const altoTit = Math.round(F.tit * 1.22);
+    const yTit = m + 110;
+    const finCab = Math.max(yTit + (tit.length - 1) * altoTit + 20, m + 40 + anilloTam);
+    const pie = h - m - (formato === 'horizontal' ? 24 : 40);
+    const tamA = F.af;
+    const altoA = Math.round(tamA * 1.32);
+    const tamM = Math.round(tamA * 0.82);
+    const ideas = ordenarParaTarjeta(nota.ideas);
+    let y = finCab + (formato === 'horizontal' ? 40 : 64);
+    const piezas: string[] = [];
+    let mostradas = 0;
+    for (const i of ideas.slice(0, F.max)) {
+      const k = claveEstado(i.estado_evidencia);
+      const frase = lineas(`“${i.enunciado ?? ''}”`, F.chars, 2);
+      const motivo = porQue(i.explicacion ?? '', 140);
+      const estado = lineas(`${estadoTxt[k]}${motivo ? ': ' + motivo : ''}`, F.chars, formato === 'horizontal' ? 1 : 2);
+      const doms = dominios(i.fuentes ?? [], 3);
+      const fuentesLinea = doms.length ? `${t('card.src')}: ${doms.join(' · ')}` : t('card.noSrc');
+      const separacion = formato === 'horizontal' ? 18 : 30;
+      const alto = (frase.length + estado.length) * altoA + Math.round(tamM * 1.2) + separacion;
+      if (y + alto - separacion > pie - 40 && mostradas > 0) break;
+      const color = k === 'sin' ? '#555' : COLORES[k];
+      piezas.push(`<rect x="${m}" y="${y - tamA}" width="6" height="${alto - separacion}" fill="${color}"/>`);
+      piezas.push(texto(m + 22, y, frase, tamA, altoA, '#111', SANS, 'bold'));
+      const yE = y + frase.length * altoA;
+      const etiqueta = estadoTxt[k] + (motivo ? ':' : '');
+      piezas.push(`<text x="${m + 22}" y="${yE}" font-family="${SANS}" font-size="${tamA}" fill="#333">${estado.map((l, n) => `<tspan x="${m + 22}" dy="${n === 0 ? 0 : altoA}">${n === 0 && l.startsWith(etiqueta) ? `<tspan font-weight="bold" fill="${color}">${xml(etiqueta)}</tspan>${xml(l.slice(etiqueta.length))}` : xml(l)}</tspan>`).join('')}</text>`);
+      piezas.push(texto(m + 22, yE + (estado.length - 1) * altoA + Math.round(tamM * 1.35), lineas(fuentesLinea, Math.round(F.chars * 1.15), 1), tamM, tamM, '#555', MONO));
+      y += alto;
+      mostradas++;
+    }
+    const resto = nota.ideas.length - mostradas;
     cuerpo = `${marca}
-      ${bloqueTexto(m, yTit, tit, tamTit, Math.round(tamTit * 1.25), '#111')}
-      ${anillo ? (vertical ? `<g transform="translate(${(w - tamAnillo) / 2}, ${yAnillo})">${anillo}</g>` : `<g transform="translate(${m}, ${yAnillo})">${anillo}</g>${conteoTxt(xConteo, yAnillo + 120, 34, 60)}`) : ''}
-      ${vertical && hayNota ? conteoTxt(m, yAnillo + tamAnillo + 60, 36, 56) : ''}
-      ${bloqueTexto(m, vertical ? yRes + 150 : yRes, res, vertical ? 34 : 28, vertical ? 48 : 40, '#444', SANS, 'normal')}
-      <text x="${m}" y="${h - m - qrTam + 30}" font-family="${MONO}" font-size="${vertical ? 26 : 22}" fill="#111">${xml(analizado)}</text>
-      ${bloqueTexto(m, h - m - qrTam + 75, lineas(`${t('og.sources')}: ${fuentesTxt}`, vertical ? 44 : 44, 2), vertical ? 26 : 22, vertical ? 36 : 30, '#555', MONO, 'normal')}
-      <text x="${m}" y="${h - m}" font-family="${MONO}" font-size="${vertical ? 26 : 22}" fill="#555">${xml(t('og.cta'))}</text>
-      <g transform="translate(${w - m - qrTam}, ${h - m - qrTam})">${qr}</g>`;
+      ${texto(m, yTit, tit, F.tit, altoTit, '#111', SANS, 'bold')}
+      <g transform="translate(${w - m - anilloTam}, ${m + 20})">${anilloSVG(conteo, { tam: anilloTam, fuente: SANS })}</g>
+      ${piezas.join('')}
+      ${resto > 0 ? `<text x="${m}" y="${pie - 18}" font-family="${SANS}" font-weight="bold" font-size="${tamM}" fill="#111">${xml(resto === 1 ? t('card.more.one') : t('card.more', { n: resto }))}</text>` : ''}
+      <text x="${m}" y="${pie + 22}" font-family="${MONO}" font-size="${tamM}" fill="#555">${xml(`${fecha} · ${url.host}`)}</text>`;
   }
 
-  const svg = `<svg width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#ffffff"/><rect x="0" y="0" width="${w}" height="16" fill="#111"/>${cuerpo}</svg>`;
+  const svg = `<svg width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#ffffff"/><rect x="0" y="0" width="${w}" height="14" fill="#111"/>${cuerpo}</svg>`;
   const png = new Resvg(svg, { fitTo: { mode: 'width', value: w }, font: { fontFiles: FUENTES, loadSystemFonts: FUENTES.length === 0, defaultFontFamily: 'DejaVu Sans' } }).render().asPng();
   return new Response(png, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=600, s-maxage=600' } });
 };
