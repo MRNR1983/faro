@@ -5,16 +5,16 @@ import { isLang, useTranslations } from '../../i18n/utils';
 import { dateLocale, defaultLang } from '../../i18n/ui';
 import { enIdioma } from '../../lib/historias';
 import { anilloSVG, contar, COLORES } from '../../lib/anillo';
-import { ordenarParaTarjeta, porQue, dominios, claveEstado } from '../../lib/tarjeta';
+import { agruparParaTarjeta, porQue, dominios } from '../../lib/tarjeta';
 import { Resvg } from '@resvg/resvg-js';
 import fs from 'node:fs';
 import path from 'node:path';
 
 const FUENTES = ['DejaVuSans-Bold.ttf', 'DejaVuSans.ttf', 'DejaVuSansMono-Bold.ttf', 'DejaVuSansMono.ttf'].map(f => [path.join(process.cwd(), 'fonts', f), new URL(`../../../fonts/${f}`, import.meta.url).pathname].find(r => { try { return fs.existsSync(r); } catch { return false; } })).filter(Boolean) as string[];
 const FORMATOS = {
-  horizontal: { w: 1200, h: 630, m: 56, max: 2, anillo: 120, tit: 40, af: 25, chars: 72 },
-  cuadrado: { w: 1080, h: 1080, m: 72, max: 3, anillo: 150, tit: 46, af: 29, chars: 56 },
-  vertical: { w: 1080, h: 1920, m: 80, max: 8, anillo: 190, tit: 56, af: 32, chars: 50 },
+  horizontal: { w: 1200, h: 630, m: 52, porEstado: 1, anillo: 104, qr: 104, tit: 34, af: 21, chars: 92, lineasFrase: 1, lineasEstado: 1, lineasTit: 2 },
+  cuadrado: { w: 1080, h: 1080, m: 72, porEstado: 1, anillo: 140, qr: 120, tit: 44, af: 27, chars: 62, lineasFrase: 2, lineasEstado: 2, lineasTit: 3 },
+  vertical: { w: 1080, h: 1920, m: 80, porEstado: 3, anillo: 180, qr: 170, tit: 54, af: 30, chars: 54, lineasFrase: 2, lineasEstado: 2, lineasTit: 3 },
 } as const;
 type Formato = keyof typeof FORMATOS;
 const SANS = 'DejaVu Sans, Helvetica, Arial, sans-serif';
@@ -68,46 +68,51 @@ export const GET: APIRoute = async ({ params, url }) => {
     const conteo = contar(nota.ideas);
     const fecha = new Date(nota.versiones.at(-1)?.fecha ?? nota.fecha).toLocaleString(dateLocale[lang], { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC';
     const anilloTam = F.anillo;
-    const anchoTit = Math.round(F.chars * (F.af / F.tit) * ((w - 2 * m - anilloTam - 30) / (w - 2 * m)));
-    const tit = lineas(titulo, anchoTit, 3);
+    const horizontal = formato === 'horizontal';
+    const derecha = horizontal ? anilloTam + F.qr + 24 : anilloTam;
+    const anchoTit = Math.round(F.chars * (F.af / F.tit) * ((w - 2 * m - derecha - 30) / (w - 2 * m)));
+    const tit = lineas(titulo, anchoTit, F.lineasTit);
     const altoTit = Math.round(F.tit * 1.22);
-    const yTit = m + 110;
-    const finCab = Math.max(yTit + (tit.length - 1) * altoTit + 20, m + 40 + anilloTam);
-    const pie = h - m - (formato === 'horizontal' ? 24 : 40);
+    const yTit = m + (horizontal ? 96 : 110);
+    const finCab = Math.max(yTit + (tit.length - 1) * altoTit + 14, m + 20 + anilloTam);
+    const pie = h - m - (horizontal ? 10 : F.qr + 20);
     const tamA = F.af;
-    const altoA = Math.round(tamA * 1.32);
-    const tamM = Math.round(tamA * 0.82);
-    const ideas = ordenarParaTarjeta(nota.ideas);
-    let y = finCab + (formato === 'horizontal' ? 40 : 64);
+    const altoA = Math.round(tamA * 1.34);
+    const tamM = Math.round(tamA * 0.8);
+    const separacion = horizontal ? 14 : 28;
+    let y = finCab + (horizontal ? 34 : 60);
     const piezas: string[] = [];
-    let mostradas = 0;
-    for (const i of ideas.slice(0, F.max)) {
-      const k = claveEstado(i.estado_evidencia);
-      const frase = lineas(`“${i.enunciado ?? ''}”`, F.chars, 2);
-      const motivo = porQue(i.explicacion ?? '', 140);
-      const estado = lineas(`${estadoTxt[k]}${motivo ? ': ' + motivo : ''}`, F.chars, formato === 'horizontal' ? 1 : 2);
-      const doms = dominios(i.fuentes ?? [], 3);
-      const fuentesLinea = doms.length ? `${t('card.src')}: ${doms.join(' · ')}` : t('card.noSrc');
-      const separacion = formato === 'horizontal' ? 18 : 30;
-      const alto = (frase.length + estado.length) * altoA + Math.round(tamM * 1.2) + separacion;
-      if (y + alto - separacion > pie - 40 && mostradas > 0) break;
-      const color = k === 'sin' ? '#555' : COLORES[k];
-      piezas.push(`<rect x="${m}" y="${y - tamA}" width="6" height="${alto - separacion}" fill="${color}"/>`);
-      piezas.push(texto(m + 22, y, frase, tamA, altoA, '#111', SANS, 'bold'));
-      const yE = y + frase.length * altoA;
-      const etiqueta = estadoTxt[k] + (motivo ? ':' : '');
-      piezas.push(`<text x="${m + 22}" y="${yE}" font-family="${SANS}" font-size="${tamA}" fill="#333">${estado.map((l, n) => `<tspan x="${m + 22}" dy="${n === 0 ? 0 : altoA}">${n === 0 && l.startsWith(etiqueta) ? `<tspan font-weight="bold" fill="${color}">${xml(etiqueta)}</tspan>${xml(l.slice(etiqueta.length))}` : xml(l)}</tspan>`).join('')}</text>`);
-      piezas.push(texto(m + 22, yE + (estado.length - 1) * altoA + Math.round(tamM * 1.35), lineas(fuentesLinea, Math.round(F.chars * 1.15), 1), tamM, tamM, '#555', MONO));
-      y += alto;
-      mostradas++;
+    const grupos = agruparParaTarjeta(nota.ideas, F.porEstado, 3);
+    let lleno = false;
+    for (const g of grupos) {
+      const color = g.k === 'sin' ? '#555' : COLORES[g.k];
+      g.mostradas.forEach((i, n) => {
+        const frase = lineas(`“${i.enunciado ?? ''}”`, F.chars, F.lineasFrase);
+        const motivo = porQue(i.explicacion ?? '', 150);
+        const etiqueta = estadoTxt[g.k] + (motivo ? ':' : '');
+        const estado = lineas(`${etiqueta}${motivo ? ' ' + motivo : ''}`, F.chars, F.lineasEstado);
+        const doms = dominios(i.fuentes ?? [], 3);
+        const fuentesLinea = doms.length ? `${t('card.src')}: ${doms.join(' · ')}` : t('card.noSrc');
+        const alto = (frase.length + estado.length) * altoA + Math.round(tamM * 1.25) + separacion;
+        if (lleno || y + alto - separacion > pie - 30) { lleno = true; return; }
+        piezas.push(`<rect x="${m}" y="${y - tamA}" width="5" height="${alto - separacion}" fill="${color}"/>`);
+        piezas.push(texto(m + 20, y, frase, tamA, altoA, '#111', SANS, 'normal'));
+        const yE = y + frase.length * altoA;
+        piezas.push(`<text x="${m + 20}" y="${yE}" font-family="${SANS}" font-size="${tamA}" fill="#444">${estado.map((l, k) => `<tspan x="${m + 20}" dy="${k === 0 ? 0 : altoA}">${k === 0 && l.startsWith(etiqueta) ? `<tspan font-weight="bold" fill="${color}">${xml(etiqueta)}</tspan>${xml(l.slice(etiqueta.length))}` : xml(l)}</tspan>`).join('')}</text>`);
+        const yF = yE + (estado.length - 1) * altoA + Math.round(tamM * 1.4);
+        const ultima = n === g.mostradas.length - 1;
+        piezas.push(texto(m + 20, yF, lineas(fuentesLinea, Math.round(F.chars * (ultima && g.resto ? 0.95 : 1.2)), 1), tamM, tamM, '#666', MONO));
+        if (ultima && g.resto > 0) piezas.push(`<text x="${w - m}" y="${yF}" text-anchor="end" font-family="${SANS}" font-weight="bold" font-size="${tamM}" fill="${color}">${xml(t('card.seeMoreState', { n: g.resto }))}</text>`);
+        y += alto;
+      });
     }
-    const resto = nota.ideas.length - mostradas;
+    const qr = await QRCode.toString(destino, { type: 'svg', margin: 0, width: F.qr });
     cuerpo = `${marca}
       ${texto(m, yTit, tit, F.tit, altoTit, '#111', SANS, 'bold')}
-      <g transform="translate(${w - m - anilloTam}, ${m + 20})">${anilloSVG(conteo, { tam: anilloTam, fuente: SANS })}</g>
+      <g transform="translate(${w - m - anilloTam}, ${m + 10})">${anilloSVG(conteo, { tam: anilloTam, fuente: SANS })}</g>
+      ${horizontal ? `<g transform="translate(${w - m - anilloTam - 24 - F.qr}, ${m + 10})">${qr}</g>` : `<g transform="translate(${w - m - F.qr}, ${h - m - F.qr})">${qr}</g>`}
       ${piezas.join('')}
-      ${resto > 0 ? `<text x="${m}" y="${pie - 18}" font-family="${SANS}" font-weight="bold" font-size="${tamM}" fill="#111">${xml(resto === 1 ? t('card.more.one') : t('card.more', { n: resto }))}</text>` : ''}
-      <text x="${m}" y="${pie + 22}" font-family="${MONO}" font-size="${tamM}" fill="#555">${xml(`${fecha} · ${url.host}`)}</text>`;
+      <text x="${m}" y="${horizontal ? h - m + 14 : h - m - 4}" font-family="${MONO}" font-size="${tamM}" fill="#555">${xml(`${fecha} · ${url.host}`)}</text>`;
   }
 
   const svg = `<svg width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#ffffff"/><rect x="0" y="0" width="${w}" height="14" fill="#111"/>${cuerpo}</svg>`;

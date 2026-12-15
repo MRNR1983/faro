@@ -354,8 +354,9 @@ const es = {
   'card.seeLess': "Ver menos",
   'card.src': "Fuentes",
   'card.noSrc': "Sin fuentes",
-  'card.atLink': "Fuentes completas en el link",
+  'card.atLink': "Ver el análisis completo",
   'card.more.one': "+1 afirmación más en el link",
+  'card.seeMoreState': "Ver {n} más",
 };
 
 type Dict = Record<keyof typeof es, string>;
@@ -704,8 +705,9 @@ const en: Dict = {
   'card.seeLess': "See less",
   'card.src': "Sources",
   'card.noSrc': "No sources",
-  'card.atLink': "Full sources at the link",
+  'card.atLink': "See the full analysis",
   'card.more.one': "+1 more claim at the link",
+  'card.seeMoreState': "See {n} more",
 };
 
 const pt: Dict = {
@@ -1052,8 +1054,9 @@ const pt: Dict = {
   'card.seeLess': "Ver menos",
   'card.src': "Fontes",
   'card.noSrc': "Sem fontes",
-  'card.atLink': "Fontes completas no link",
+  'card.atLink': "Ver a análise completa",
   'card.more.one': "+1 afirmação a mais no link",
+  'card.seeMoreState': "Ver mais {n}",
 };
 
 export const ui: Record<Lang, Dict> = { es, en, pt };
