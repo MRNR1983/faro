@@ -35,7 +35,7 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
           <label class="extra">{t('home.add.image')}<input type="file" id="file-input" accept="image/*" hidden /></label>
           <label class="extra">{t('home.add.audio')}<input type="file" id="audio-input" accept="audio/*,video/mp4,video/webm" hidden /></label>
         </div>
-        <p id="estado" class="estado" aria-live="polite" data-lang={lang} data-ocr-reading={t('home.ocr.reading')} data-ocr-done={t('home.ocr.done')} data-ocr-fail={t('home.ocr.fail')} data-audio-reading={t('home.audio.reading')} data-audio-progress={t('home.audio.progress')} data-audio-done={t('home.audio.done')} data-audio-fail={t('home.audio.fail')}></p>
+        <p id="estado" class="estado" aria-live="polite" data-lang={lang} data-ocr-reading={t('home.ocr.reading')} data-ocr-progress={t('home.ocr.progress')} data-ocr-done={t('home.ocr.done')} data-ocr-fail={t('home.ocr.fail')} data-audio-reading={t('home.audio.reading')} data-audio-progress={t('home.audio.progress')} data-audio-done={t('home.audio.done')} data-audio-fail={t('home.audio.fail')}></p>
         <div id="instalar" class="instalar oculto"><span>{t('home.install')}</span><button class="extra" id="btn-instalar" type="button">{t('home.install.btn')}</button></div>
       </div>
     </div>
@@ -184,23 +184,61 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
     });
 
     const archivoImagen = document.getElementById('file-input') as HTMLInputElement;
+    const botonVerificar = document.getElementById('btn-verificar') as HTMLButtonElement;
+    const rutaOcr = `${location.origin}/ocr`;
+    const idiomaOcr = ({ es: 'spa', en: 'eng', pt: 'por' } as Record<string, string>)[textos.lang ?? 'es'] ?? 'spa';
+    const ladoMaximo = 2000;
+    const esperaMaxima = 90000;
+
+    const achicar = async (f: File): Promise<Blob> => {
+      const img = await createImageBitmap(f);
+      const escala = Math.min(1, ladoMaximo / Math.max(img.width, img.height));
+      if (escala === 1) { img.close(); return f; }
+      const lienzo = document.createElement('canvas');
+      lienzo.width = Math.round(img.width * escala);
+      lienzo.height = Math.round(img.height * escala);
+      lienzo.getContext('2d')!.drawImage(img, 0, 0, lienzo.width, lienzo.height);
+      img.close();
+      return await new Promise<Blob>((ok, mal) => lienzo.toBlob(b => b ? ok(b) : mal(new Error('lienzo')), 'image/jpeg', 0.9));
+    };
+
     archivoImagen.addEventListener('change', async () => {
       const f = archivoImagen.files?.[0];
       if (!f) return;
       estado.textContent = textos.ocrReading ?? '';
+      botonVerificar.disabled = true;
+      let worker: any = null;
+      let reloj = 0;
+      const vigilar = (mal: (e: Error) => void) => { clearTimeout(reloj); reloj = window.setTimeout(() => mal(new Error('lento')), esperaMaxima); };
       try {
-        const ocr = 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.esm.min.js';
-        const modulo = await import(/* @vite-ignore */ ocr);
+        const imagen = await achicar(f).catch(() => f);
+        const modulo = await import(/* @vite-ignore */ `${rutaOcr}/tesseract.esm.min.js`);
         const { createWorker } = modulo.default ?? modulo;
-        const worker = await createWorker(['spa', 'eng', 'por']);
-        const { data } = await worker.recognize(f);
-        await worker.terminate();
-        const texto = (data.text ?? '').trim();
+        const idiomas = idiomaOcr === 'eng' ? ['eng'] : [idiomaOcr, 'eng'];
+        const texto = await new Promise<string>((ok, mal) => {
+          vigilar(mal);
+          (async () => {
+            worker = await createWorker(idiomas, 1, {
+              workerPath: `${rutaOcr}/worker.min.js`,
+              corePath: rutaOcr,
+              langPath: `${rutaOcr}/lang`,
+              logger: (m: any) => {
+                vigilar(mal);
+                if (m?.status === 'recognizing text') estado.textContent = (textos.ocrProgress ?? '').replace('{p}', String(Math.round((m.progress ?? 0) * 100)));
+              },
+            });
+            const { data } = await worker.recognize(imagen);
+            ok((data.text ?? '').trim());
+          })().catch(mal);
+        });
         if (texto.length < 20) throw new Error('vacio');
         listo(texto, textos.ocrDone);
       } catch {
         estado.textContent = textos.ocrFail ?? '';
       } finally {
+        clearTimeout(reloj);
+        if (worker) await worker.terminate().catch(() => {});
+        botonVerificar.disabled = false;
         archivoImagen.value = '';
       }
     });
@@ -273,6 +311,7 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
     #entrada { width: 100%; min-height: 3.6rem; padding: 1rem 1.1rem; font-size: 1.05rem; line-height: 1.5; border: 2px solid #111; border-radius: 12px; font-family: var(--fuente-sans); color: #111; resize: none; background: #fff; }
     #entrada:focus { outline: 3px solid #111; outline-offset: 2px; }
     .btn { width: 100%; padding: 1.05rem; background: #111; color: #fff; border: none; border-radius: 12px; font-family: var(--fuente-mono); font-size: 1rem; font-weight: 700; text-transform: uppercase; cursor: pointer; }
+    .btn:disabled { opacity: .45; cursor: wait; }
     .confianza { margin: 0; text-align: center; font-family: var(--fuente-mono); font-size: 0.78rem; color: #555; }
     .extras { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
     .extra { padding: 0.55rem 0.9rem; border: 1px solid #c8c8c8; border-radius: 999px; background: #fff; font-family: var(--fuente-mono); font-size: 0.78rem; text-transform: uppercase; color: #111; cursor: pointer; }
