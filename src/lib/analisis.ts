@@ -85,6 +85,8 @@ async function verificacionesPrevias(afirmaciones: unknown, idioma: unknown): Pr
 
 export class ErrorFaro extends Error { constructor(msg: string, public status = 500, public codigo = 'servidor') { super(msg); } }
 
+export const MOTOR = 2;
+
 export async function extraerNota(entrada: { url?: string; text?: string }) {
   let textoOriginal = '';
   let urlOriginal = '';
@@ -253,7 +255,7 @@ export async function verificarNota(e: EntradaVerificar) {
 
   const crudo = await pedirJSON([
     { role: 'system', content: `You are a fact checker. Evaluate these claims against the external evidence: ${JSON.stringify(afirmaciones)}. Write every text value in the SAME language as the claims (never translate them)${nombreIdioma ? `, that is, in ${nombreIdioma}, even when the evidence is in another language` : ''}. Return a JSON object with exactly these untranslated keys:
-ideas: array of objects {enunciado, estado_evidencia, explicacion, fuentes, confianza, matiz, fuente_interesada, falta}. falta: array of up to 2 objects {dato, fuente}: concrete facts from the evidence that this claim leaves out and that change how it should be read (figures, dates, who said it, what happened next); fuente MUST be one of the evidence URLs; empty array if none. matiz: one short sentence when the evidence only partly supports or contradicts the claim (for example the figures differ, the date or place does not match, or only part is confirmed); an empty string otherwise. fuente_interesada: true when the main evidence comes from a party with an interest in the claim (for example a government about its own results, a company about itself); false otherwise. estado_evidencia is exactly one of these codes, untranslated: CON EVIDENCIA A FAVOR, EN CONTRA, SIN EVIDENCIA. fuentes is an array of URLs taken only from the evidence. confianza is a number from 0 to 1: how clearly the evidence supports the estado you chose (below 0.6 when sources are few, indirect, old or contradict each other).
+ideas: array of objects {enunciado, estado_evidencia, explicacion, fuentes, confianza, matiz, fuente_interesada, falta}. falta: array of up to 2 objects {dato, fuente}: concrete facts from the evidence that this claim leaves out and that change how it should be read (figures, dates, who said it, what happened next); fuente MUST be one of the evidence URLs; empty array if none. porque: one plain line of at most 90 characters saying why the claim got its estado, written to stand alone on a social card. matiz: one short sentence when the evidence only partly supports or contradicts the claim (for example the figures differ, the date or place does not match, or only part is confirmed); an empty string otherwise. fuente_interesada: true when the main evidence comes from a party with an interest in the claim (for example a government about its own results, a company about itself); false otherwise. estado_evidencia is exactly one of these codes, untranslated: CON EVIDENCIA A FAVOR, EN CONTRA, SIN EVIDENCIA. fuentes is an array of URLs taken only from the evidence. confianza is a number from 0 to 1: how clearly the evidence supports the estado you chose (below 0.6 when sources are few, indirect, old or contradict each other).
 Weigh the balance of the evidence for every claim, including indirect evidence: if reliable sources contradict what the claim states or implies (for example, official data and independent analysts agree with figures the claim calls false or manipulated), mark EN CONTRA; if they confirm it, CON EVIDENCIA A FAVOR. Use SIN EVIDENCIA only when the evidence says nothing either way. Start explicacion with one short sentence that states that balance and why.
 Judge each source by its fit for the topic, not by a fixed ranking: an official site is reliable for its own statistics but may be partial on political matters about its own government; a specialized outlet can be reliable within its field. Prefer independent sources and say so in explicacion when the evidence comes from an interested party.
 resumen_final: neutral summary in 2 to 4 sentences of what the story says and what the evidence found, consistent with the estado of every claim; never say the information is unverifiable when claims have evidence.
@@ -275,6 +277,7 @@ contexto_faltante: array of up to 5 objects {dato, fuente}: relevant context tha
       fuentes: (Array.isArray(i.fuentes) ? i.fuentes : (i.fontes ?? i.sources ?? [])).map(String).filter((u: string) => /^https?:\/\//.test(u)),
       confianza: Number(i.confianza ?? i.confidence ?? NaN),
       matiz: String(i.matiz ?? i.nuance ?? '').trim().slice(0, 240),
+      porque: String(i.porque ?? i.why ?? '').trim().slice(0, 120),
       fuente_interesada: i.fuente_interesada === true || i.fuente_interesada === 'true',
       falta: (Array.isArray(i.falta) ? i.falta : []).map((f: any) => ({ dato: String(f?.dato ?? '').trim().slice(0, 240), fuente: String(f?.fuente ?? '').trim() })).filter((f: any) => f.dato && urlsEvidencia.has(f.fuente)).slice(0, 2),
     };
@@ -320,6 +323,7 @@ contexto_faltante: array of up to 5 objects {dato, fuente}: relevant context tha
     ...(cambio && cambio.similitud < 0.9 ? { cambio } : {}),
   };
   const analisis: Analisis = {
+    motor: MOTOR,
     entidades: entidadesNota,
     ...(entidadesEvidencia.length ? { entidades_evidencia: entidadesEvidencia } : {}),
     ...(resumenFinal !== (resumen ?? '') ? { resumen_original: resumen ?? '' } : {}),

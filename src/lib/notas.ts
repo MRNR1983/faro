@@ -17,6 +17,7 @@ export type IdeaNota = {
   matiz?: string;
   fuente_interesada?: boolean;
   falta?: { dato: string; fuente: string }[];
+  porque?: string;
 };
 
 export type TipoEntidad = 'persona' | 'institucion' | 'experto';
@@ -42,6 +43,7 @@ export type Analisis = {
   historia?: EnlaceHistoria;
   entidades_evidencia?: Entidad[];
   resumen_original?: string;
+  motor?: number;
 };
 
 export type Version = {

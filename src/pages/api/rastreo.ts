@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { extraerNota, verificarNota } from '../../lib/analisis';
+import { extraerNota, verificarNota, MOTOR } from '../../lib/analisis';
 import { obtenerNotas } from '../../lib/notas';
 
 export const prerender = false;
@@ -17,8 +17,8 @@ export const GET: APIRoute = async ({ request, url }) => {
   const ultima = (n: Awaited<ReturnType<typeof obtenerNotas>>[number]) => n.versiones.at(-1)?.fecha ?? n.fecha;
   const candidatas = (await obtenerNotas())
     .filter(n => n.origen === 'servidor' && /^https?:\/\//.test(n.url) && !saltar.has(n.id))
-    .filter(n => pendientes ? !n.analisis.memoria?.texto_huella : Date.now() - new Date(ultima(n)).getTime() > DIA)
-    .sort((a, b) => ultima(a).localeCompare(ultima(b)));
+    .filter(n => (n.analisis.motor ?? 1) < MOTOR || (pendientes ? !n.analisis.memoria?.texto_huella : Date.now() - new Date(ultima(n)).getTime() > DIA))
+    .sort((a, b) => Number((a.analisis.motor ?? 1) >= MOTOR) - Number((b.analisis.motor ?? 1) >= MOTOR) || ultima(a).localeCompare(ultima(b)));
   const nota = candidatas[0];
   if (!nota) return json({ success: true, revisada: null, pendientes: 0 });
 

@@ -98,7 +98,7 @@ export const GET: APIRoute = async ({ params, url }) => {
       const reserva = (grupos.length - gi - 1) * altoMin;
       let mostradasG = 0;
       for (const [n, i] of g.mostradas.entries()) {
-        const motivo = i.matiz ? porQue(i.matiz, 150) : porQue(i.explicacion ?? '', 150);
+        const motivo = i.porque ? i.porque : i.matiz ? porQue(i.matiz, 150) : porQue(i.explicacion ?? '', 150);
         const etiqueta = estadoTxt[g.k] + (i.matiz ? ` · ${t('flag.matiz').toLowerCase()}` : '') + (motivo ? ':' : '');
         const doms = dominios(fuentesUnicas(i.fuentes ?? []), 3);
         const fuentesLinea = doms.length ? `${t('card.src')}: ${doms.join(' · ')}` : t('card.noSrc');

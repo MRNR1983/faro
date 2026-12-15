@@ -13,6 +13,7 @@ import { contar } from '../../../lib/anillo';
 import { espacioSVG, puntosDeNota, qrConCinta } from '../../../lib/espacio';
 import Espacio3D from '../../../components/Espacio3D.astro';
 import { logoSVG } from '../../../lib/logo';
+import { MOTOR } from '../../../lib/analisis';
 
 export const prerender = false;
 const { locale, id = '' } = Astro.params;
@@ -44,7 +45,9 @@ const netoIdeas = conteo.favor - conteo.contra;
 const ariaVector = t('vec.aria', { b: netoIdeas > 0 ? `+${netoIdeas}` : netoIdeas, t: totalIdeas, p: totalIdeas ? Math.round((conteo.favor + conteo.contra) / totalIdeas * 100) : 0, f: conteo.favor, c: conteo.contra, s: conteo.sin });
 const puntosEspacio = nota ? puntosDeNota(nota) : [];
 const textosEspacio = { favor: t('ring.favor'), contra: t('ring.contra'), sin: t('ring.sin') };
-const vectorTarjeta = nota ? espacioSVG(puntosEspacio, { ancho: 340, alto: 250, textos: textosEspacio }) : '';
+const tarjetaCompacta = conteo.favor + conteo.contra + conteo.sin <= 4;
+const vectorTarjeta = nota ? (tarjetaCompacta ? espacioSVG(puntosEspacio, { ancho: 150, alto: 118 }) : espacioSVG(puntosEspacio, { ancho: 340, alto: 250, textos: textosEspacio })) : '';
+const motorViejo = Boolean(nota && (nota.analisis.motor ?? 1) < MOTOR);
 const qrTarjeta = qrConCinta(qrSvg, conteo, t('card.qrCta'), 150);
 const orden = (['contra', 'favor', 'sin'] as const).slice().sort((a, b) => conteo[b] - conteo[a]);
 const tituloNota = nota ? ((nota.idioma ?? '').slice(0, 2) === lang && nota.analisis.lenguaje?.titular?.texto) || enIdioma(nota.analisis.traduccion?.tema, lang, nota.tema_principal || nota.ideas[0]?.enunciado || t('note.summary')) : t('note.summary');
@@ -78,6 +81,7 @@ const ctx = { id, nota, noteUrl, dict, imagenes, independientes, totalCitas: url
       <button type="button" class="btn-imprimir" onclick="window.print()">{t('note.print')}</button>
     </div>
     <p id="aviso-local" class="aviso-suave oculto">{t('card.localOnly')}</p>
+    {motorViejo && <p class="aviso-suave">{t('motor.viejo')}</p>}
     <div class="meta"><span id="tema"></span></div>
     <h1 id="titulo">{tituloMostrado}</h1>
     {nota && <p class="frase-res">{fraseResumen} <Info texto={t('info.independientes')} /></p>}
@@ -228,8 +232,9 @@ const ctx = { id, nota, noteUrl, dict, imagenes, independientes, totalCitas: url
         </div>
         <div class="tj-cab">
           <p id="tj-tema" class="tj-tema"></p>
+          {tarjetaCompacta && <div class="tj-vector-chico" role="img" aria-label={ariaVector} set:html={vectorTarjeta} />}
         </div>
-        <div class="tj-vector" role="img" aria-label={ariaVector} set:html={vectorTarjeta} />
+        {!tarjetaCompacta && <div class="tj-vector" role="img" aria-label={ariaVector} set:html={vectorTarjeta} />}
         <ol id="tj-afirm" class="tj-afirm"></ol>
         <p class="tj-pie"><a class="enlace-real" href={noteUrl}>{t('card.atLink')}</a></p>
         <div class="tj-qr">
@@ -430,7 +435,7 @@ const ctx = { id, nota, noteUrl, dict, imagenes, independientes, totalCitas: url
       $('tj-tema').textContent = $('titulo').textContent || nota.tema_principal || '';
       const estadoNombre: Record<string, string> = { favor: dict['note.favor'], contra: dict['note.against'], sin: dict['note.noEvidence'] };
       const item = (i: any, k: string, oculta: boolean) => {
-        const motivo = i.matiz ? porQue(i.matiz, 160) : porQue(i.explicacion, 160);
+        const motivo = i.porque ? i.porque : i.matiz ? porQue(i.matiz, 160) : porQue(i.explicacion, 160);
         const doms = dominios(fuentesUnicas(i.fuentes || []), 3);
         const fuentesHtml = doms.length ? `${esc(dict['card.src'])}: ${doms.map((d: string) => `<a href="${base}/fuente/${esc(d)}">${esc(d)}</a>`).join(' · ')}` : esc(dict['card.noSrc']);
         return `<li class="tj-${k}${oculta ? ' tj-extra' : ''}"><p class="tj-frase">“${esc(i.enunciado)}”</p><p class="tj-estado"><b>${esc(estadoNombre[k])}${i.matiz ? ` · ${esc(dict['flag.matiz'].toLowerCase())}` : ''}</b>${motivo ? `: ${esc(motivo)}` : ''}</p>${Array.isArray(i.falta) && i.falta.length ? `<p class="tj-falta"><b>${esc(dict['card.falta'])}:</b> ${esc(i.falta[0].dato)} <a href="${esc(i.falta[0].fuente)}" target="_blank" rel="noopener">${esc(dominioDe(i.falta[0].fuente))}</a></p>` : ''}<p class="tj-src">${fuentesHtml}</p></li>`;
@@ -617,6 +622,8 @@ const ctx = { id, nota, noteUrl, dict, imagenes, independientes, totalCitas: url
     .tj-cab { display: flex; gap: 1rem; align-items: flex-start; justify-content: space-between; margin-bottom: 0.9rem; }
     .tj-cab .tj-tema { margin: 0; }
     .tj-vector { margin: 0 0 1rem; }
+    .tj-vector-chico { flex-shrink: 0; width: 150px; }
+    .tj-vector-chico :global(svg) { display: block; width: 100%; height: auto; }
     .tj-vector :global(svg) { display: block; width: 100%; height: auto; }
     .tj-anillo :global(svg) { display: block; }
     .tj-afirm { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1.1rem; }

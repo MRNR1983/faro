@@ -451,6 +451,7 @@ const es = {
   'lqf.general': "Contexto general",
   'lqf.corto': "Falta",
   'arch.falta': "Falta contexto en {n}",
+  'motor.viejo': "Este análisis se hizo con una versión anterior del método. Se actualiza solo; también puedes actualizarlo ahora.",
 };
 
 type Dict = Record<keyof typeof es, string>;
@@ -896,6 +897,7 @@ const en: Dict = {
   'lqf.general': "General context",
   'lqf.corto': "Missing",
   'arch.falta': "Missing context in {n}",
+  'motor.viejo': "This analysis was made with an earlier version of the method. It updates on its own; you can also update it now.",
 };
 
 const pt: Dict = {
@@ -1339,6 +1341,7 @@ const pt: Dict = {
   'lqf.general': "Contexto geral",
   'lqf.corto': "Falta",
   'arch.falta': "Falta contexto em {n}",
+  'motor.viejo': "Esta análise foi feita com uma versão anterior do método. Ela se atualiza sozinha; você também pode atualizá-la agora.",
 };
 
 export const ui: Record<Lang, Dict> = { es, en, pt };
