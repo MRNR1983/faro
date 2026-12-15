@@ -63,7 +63,7 @@ export function espacioSVG(puntos: PuntoEspacio[], opciones: { ancho?: number; a
   const P = (f: number, s: number, c: number) => proyectar(f, s, c, cam, escala, M, cx, cy);
   const linea = (a: number[], b: number[], color: string, ancho: number, guion = '', opacidad = 1) => `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${color}" stroke-width="${ancho}"${guion ? ` stroke-dasharray="${guion}"` : ''}${opacidad < 1 ? ` opacity="${opacidad}"` : ''} stroke-linecap="round"/>`;
   const gris = '#d6d6d6';
-  const fino = Math.max(0.6, W / 500);
+  const fino = Math.max(0.5, W / 700);
   const partes: string[] = [];
   const piso = [P(0, 0, 0), P(M, 0, 0), P(M, 0, M), P(0, 0, M)].map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
   partes.push(`<polygon points="${piso}" fill="#fafafa"/>`);
@@ -77,7 +77,7 @@ export function espacioSVG(puntos: PuntoEspacio[], opciones: { ancho?: number; a
       partes.push(linea(P(0, 0, i), P(0, M, i), gris, fino, '3 4'));
     }
   }
-  const ejeAncho = Math.max(1.5, W / 160);
+  const ejeAncho = Math.max(1, W / 300);
   partes.push(linea(P(0, 0, 0), P(M + 0.5, 0, 0), COLORES.favor, ejeAncho));
   partes.push(linea(P(0, 0, 0), P(0, 0, M + 0.5), COLORES.contra, ejeAncho));
   partes.push(linea(P(0, 0, 0), P(0, M + 0.5, 0), COLORES.sin, ejeAncho));
@@ -95,7 +95,7 @@ export function espacioSVG(puntos: PuntoEspacio[], opciones: { ancho?: number; a
     }
   }
   const o = P(0, 0, 0);
-  const grueso = Math.max(2.5, W / 75);
+  const grueso = Math.max(1.6, W / 130);
   const flechaSVG = (a: number[], b: number[], color: string, ancho: number, opacidad = 1) => {
     const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy);
     if (l < 1) return '';
@@ -113,7 +113,7 @@ export function espacioSVG(puntos: PuntoEspacio[], opciones: { ancho?: number; a
     const arco = (fn: (a: number) => number[]) => {
       const pts: string[] = [];
       for (let k = 0; k <= 24; k++) { const p = fn((k / 24) * Math.PI / 2); pts.push(`${p[0].toFixed(1)},${p[1].toFixed(1)}`); }
-      return `<polyline points="${pts.join(' ')}" fill="none" stroke="#8a8a8a" stroke-width="${Math.max(1, W / 320)}" stroke-dasharray="4 5"/>`;
+      return `<polyline points="${pts.join(' ')}" fill="none" stroke="#8a8a8a" stroke-width="${Math.max(0.8, W / 480)}" stroke-dasharray="4 5"/>`;
     };
     partes.push(arco(a => P(mayor * Math.cos(a), 0, mayor * Math.sin(a))));
     partes.push(arco(a => P(mayor * Math.cos(a), mayor * Math.sin(a), 0)));
@@ -121,7 +121,7 @@ export function espacioSVG(puntos: PuntoEspacio[], opciones: { ancho?: number; a
   }
   const pf = P(actual.f, 0, 0), pc = P(0, 0, actual.c), ps = P(0, actual.s, 0);
   const tri = [pf, pc, ps].map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
-  partes.push(`<polygon points="${tri}" fill="none" stroke="#555" stroke-width="${Math.max(1, W / 300)}" stroke-dasharray="4 5"/>`);
+  partes.push(`<polygon points="${tri}" fill="none" stroke="#555" stroke-width="${Math.max(0.8, W / 450)}" stroke-dasharray="4 5"/>`);
   const orden = ([['s', ps, COLORES.sin], ['c', pc, COLORES.contra], ['f', pf, COLORES.favor]] as [string, number[], string][]).sort((a, b) => a[1][2] - b[1][2]);
   orden.forEach(([, p, color]) => partes.push(flechaSVG(o, p, color, grueso)));
   if (tx) {

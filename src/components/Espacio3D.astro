@@ -79,13 +79,13 @@ const respaldo = espacioSVG(puntos, { ancho: 640, alto: 480, textos });
       [P(0, 0, 0), P(M, 0, 0), P(M, 0, M), P(0, 0, M)].forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
       g.closePath(); g.fill();
       for (let i = 0; i <= M; i++) {
-        L(P(i, 0, 0), P(i, 0, M), '#d6d6d6', 2);
-        L(P(0, 0, i), P(M, 0, i), '#d6d6d6', 2);
-        if (i % 2 === 0) { L(P(0, i, 0), P(0, i, M), '#d6d6d6', 2, [6, 8]); L(P(0, i, 0), P(M, i, 0), '#d6d6d6', 2, [6, 8]); L(P(i, 0, 0), P(i, M, 0), '#d6d6d6', 2, [6, 8]); L(P(0, 0, i), P(0, M, i), '#d6d6d6', 2, [6, 8]); }
+        L(P(i, 0, 0), P(i, 0, M), '#d6d6d6', 1.5);
+        L(P(0, 0, i), P(M, 0, i), '#d6d6d6', 1.5);
+        if (i % 2 === 0) { L(P(0, i, 0), P(0, i, M), '#d6d6d6', 1.5, [6, 8]); L(P(0, i, 0), P(M, i, 0), '#d6d6d6', 1.5, [6, 8]); L(P(i, 0, 0), P(i, M, 0), '#d6d6d6', 1.5, [6, 8]); L(P(0, 0, i), P(0, M, i), '#d6d6d6', 1.5, [6, 8]); }
       }
-      L(P(0, 0, 0), P(M + 0.5, 0, 0), COLORES.favor, 6);
-      L(P(0, 0, 0), P(0, 0, M + 0.5), COLORES.contra, 6);
-      L(P(0, 0, 0), P(0, M + 0.5, 0), COLORES.sin, 6);
+      L(P(0, 0, 0), P(M + 0.5, 0, 0), COLORES.favor, 3);
+      L(P(0, 0, 0), P(0, 0, M + 0.5), COLORES.contra, 3);
+      L(P(0, 0, 0), P(0, M + 0.5, 0), COLORES.sin, 3);
       const o = P(0, 0, 0);
       const pX = P(M + 1, 0, 0), pZ = P(0, 0, M + 1), pY = P(0, M + 0.9, 0);
       T(pX, datos.textos.favor, TEXTO.favor, 34, pX[0] > o[0] ? 'left' : 'right', 0, 12);
@@ -105,21 +105,21 @@ const respaldo = espacioSVG(puntos, { ancho: 640, alto: 480, textos });
       };
       const hasta = Math.floor(pos);
       puntos.slice(0, hasta).forEach(v => {
-        flecha(o, P(v.f, 0, 0), COLORES.favor, 5, 0.22);
-        flecha(o, P(0, 0, v.c), COLORES.contra, 5, 0.22);
-        flecha(o, P(0, v.s, 0), COLORES.sin, 5, 0.22);
+        flecha(o, P(v.f, 0, 0), COLORES.favor, 3, 0.22);
+        flecha(o, P(0, 0, v.c), COLORES.contra, 3, 0.22);
+        flecha(o, P(0, v.s, 0), COLORES.sin, 3, 0.22);
       });
       const p = actual();
       const mayor = Math.max(p.f, p.c, p.s);
       if (mayor > 0) {
-        const arco = (fn: (a: number) => number[]) => { g.strokeStyle = '#8a8a8a'; g.lineWidth = 3; g.setLineDash([8, 10]); g.beginPath(); for (let k = 0; k <= 30; k++) { const q = fn((k / 30) * Math.PI / 2); k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); } g.stroke(); g.setLineDash([]); };
+        const arco = (fn: (a: number) => number[]) => { g.strokeStyle = '#8a8a8a'; g.lineWidth = 2; g.setLineDash([8, 10]); g.beginPath(); for (let k = 0; k <= 30; k++) { const q = fn((k / 30) * Math.PI / 2); k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); } g.stroke(); g.setLineDash([]); };
         arco(a => P(mayor * Math.cos(a), 0, mayor * Math.sin(a)));
         arco(a => P(mayor * Math.cos(a), mayor * Math.sin(a), 0));
         arco(a => P(0, mayor * Math.sin(a), mayor * Math.cos(a)));
       }
       const pf = P(p.f, 0, 0), pc = P(0, 0, p.c), ps = P(0, p.s, 0);
-      L(pf, pc, '#555', 3, [8, 10]); L(pc, ps, '#555', 3, [8, 10]); L(ps, pf, '#555', 3, [8, 10]);
-      ([[ps, COLORES.sin], [pc, COLORES.contra], [pf, COLORES.favor]] as [number[], string][]).sort((a, b) => a[0][2] - b[0][2]).forEach(([q, color]) => flecha(o, q, color, 14));
+      L(pf, pc, '#555', 2, [8, 10]); L(pc, ps, '#555', 2, [8, 10]); L(ps, pf, '#555', 2, [8, 10]);
+      ([[ps, COLORES.sin], [pc, COLORES.contra], [pf, COLORES.favor]] as [number[], string][]).sort((a, b) => a[0][2] - b[0][2]).forEach(([q, color]) => flecha(o, q, color, 8));
       T(pf, String(Math.round(p.f)), TEXTO.favor, 44, 'left', 18, -12);
       T(pc, String(Math.round(p.c)), TEXTO.contra, 44, 'left', 18, -12);
       T(ps, String(Math.round(p.s)), TEXTO.sin, 44, 'left', 18, -8);

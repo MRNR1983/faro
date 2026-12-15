@@ -16,6 +16,7 @@ const FUENTES = ['DejaVuSans-Bold.ttf', 'DejaVuSans.ttf', 'DejaVuSansMono-Bold.t
 const FORMATOS = {
   horizontal: { w: 1200, h: 630, m: 48, porEstado: 1, anillo: 40, vw: 330, vh: 260, qr: 104, tit: 30, af: 19, chars: 70, lineasFrase: 1, lineasEstado: 1, lineasTit: 2 },
   cuadrado: { w: 1080, h: 1080, m: 72, porEstado: 1, anillo: 52, vw: 400, vh: 300, qr: 150, tit: 40, af: 27, chars: 62, lineasFrase: 2, lineasEstado: 2, lineasTit: 4 },
+  publicacion: { w: 1080, h: 1350, m: 72, porEstado: 2, anillo: 52, vw: 400, vh: 300, qr: 150, tit: 40, af: 27, chars: 62, lineasFrase: 2, lineasEstado: 2, lineasTit: 4 },
   vertical: { w: 1080, h: 1920, m: 80, porEstado: 3, anillo: 64, vw: 860, vh: 560, qr: 210, tit: 54, af: 30, chars: 54, lineasFrase: 2, lineasEstado: 2, lineasTit: 3 },
 } as const;
 type Formato = keyof typeof FORMATOS;
@@ -105,12 +106,13 @@ export const GET: APIRoute = async ({ params, url }) => {
           const es = lineas(`${etiqueta}${motivo ? ' ' + motivo : ''}`, F.chars, le);
           return { frase: fr, estado: es, alto: (fr.length + es.length) * altoA + Math.round(tamM * 1.25) + separacion };
         };
-        const cabe = (a: number) => y + a - separacion <= pie - 30 - reserva;
+        const holgura = horizontal ? 6 : 30;
+        const cabe = (a: number) => y + a - separacion <= pie - holgura - reserva;
         let medida = medir(F.lineasFrase, F.lineasEstado);
         if (!cabe(medida.alto)) medida = medir(1, 1);
-        if (!cabe(medida.alto) && (n > 0 || y + medida.alto - separacion > pie - 30)) break;
+        if (!cabe(medida.alto) && (n > 0 || y + medida.alto - separacion > pie - holgura)) break;
         const { frase, estado, alto } = medida;
-        piezas.push(`<rect x="${m}" y="${y - tamA}" width="5" height="${alto - separacion}" fill="${color}"/>`);
+        piezas.push(`<rect x="${m}" y="${y - tamA}" width="3" height="${alto - separacion}" fill="${color}"/>`);
         piezas.push(texto(m + 20, y, frase, tamA, altoA, '#111', SANS, 'normal'));
         const yE = y + frase.length * altoA;
         piezas.push(`<text x="${m + 20}" y="${yE}" font-family="${SANS}" font-size="${tamA}" fill="#444">${estado.map((l, k) => `<tspan x="${m + 20}" dy="${k === 0 ? 0 : altoA}">${k === 0 && l.startsWith(etiqueta) ? `<tspan font-weight="bold" fill="${colorTexto}">${xml(etiqueta)}</tspan>${xml(l.slice(etiqueta.length))}` : xml(l)}</tspan>`).join('')}</text>`);
@@ -130,14 +132,11 @@ export const GET: APIRoute = async ({ params, url }) => {
     const qr = qrConCinta(await QRCode.toString(destino, { type: 'svg', margin: 0 }), conteo, t('card.qrCta'), F.qr, SANS);
     const xLeyenda = m + F.qr + (horizontal ? 18 : 28);
     const yQr = h - m - F.qr;
-    const tamLey = horizontal ? 18 : Math.round(tamA * 0.9);
     cuerpo = `${marca}
       ${texto(m, yTit, tit, F.tit, altoTit, '#111', SANS, 'bold')}
       <g transform="translate(${junto ? w - m - anchoSem : (w - anchoSem) / 2}, ${ySem})">${semaforo}</g>
       ${piezas.join('')}
-      <rect x="${m - 8}" y="${yQr - 8}" width="${xDer - m + 16}" height="${F.qr + 16}" rx="14" fill="#f6f6f6"/>
       <g transform="translate(${m}, ${yQr})">${qr}</g>
-      ${texto(xLeyenda, yQr + F.qr / 2 - tamLey * 0.3, lineas(t('esp.legend'), horizontal ? 40 : 44, 2), Math.round(tamLey * 0.85), Math.round(tamLey * 1.2), '#444', SANS, 'normal')}
       <text x="${xLeyenda}" y="${yQr + F.qr - (horizontal ? 6 : 10)}" font-family="${MONO}" font-size="${tamM}" fill="#555">${xml(`${fecha} · ${url.host}`)}</text>`;
   }
 
