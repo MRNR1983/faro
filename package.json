@@ -11,7 +11,8 @@
     "pipeline": "tsx scripts/pipeline.ts",
     "obsidian": "tsx scripts/obsidian.ts",
     "reanalizar": "tsx scripts/reanalizar.ts",
-    "test": "tsx --test tests/*.test.ts"
+    "test": "tsx --test tests/*.test.ts",
+    "iconos": "tsx scripts/iconos.mjs"
   },
   "dependencies": {
     "@astrojs/vercel": "^8.2.11",

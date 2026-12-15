@@ -7,6 +7,7 @@ import { enIdioma } from '../../lib/historias';
 import { contar, COLORES, TEXTO } from '../../lib/anillo';
 import { espacioSVG, puntosDeNota, qrConCinta } from '../../lib/espacio';
 import { fuentesUnicas } from '../../lib/fuentes';
+import { logoGrupo } from '../../lib/logo';
 import { agruparParaTarjeta, porQue, dominios } from '../../lib/tarjeta';
 import { Resvg } from '@resvg/resvg-js';
 import fs from 'node:fs';
@@ -57,7 +58,7 @@ export const GET: APIRoute = async ({ params, url }) => {
   const estadoTxt = { favor: t('note.favor'), contra: t('note.against'), sin: t('note.noEvidence') };
   const nota = id && !id.startsWith('local-') && id !== 'inicio' ? await obtenerNota(id) : null;
   const destino = nota ? `${url.origin}/${lang}/nota/${encodeURIComponent(id)}` : `${url.origin}/${lang}/`;
-  const marca = `<circle cx="${m + 12}" cy="${m + 22}" r="12" fill="#111"/><text x="${m + 34}" y="${m + 38}" font-family="${SANS}" font-weight="bold" font-size="44" fill="#111">DS</text><circle cx="${m + 120}" cy="${m + 33}" r="6" fill="${COLORES.contra}"/>`;
+  const marca = `<g transform="translate(${m}, ${m})">${logoGrupo({ alto: formato === 'horizontal' ? 44 : 52, id: 'haz-og' })}</g>`;
   let cuerpo = '';
 
   if (!nota) {
