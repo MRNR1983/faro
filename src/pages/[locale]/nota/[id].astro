@@ -5,7 +5,8 @@ import { isLang, useTranslations, localePath, clientDict } from '../../../i18n/u
 import { dateLocale } from '../../../i18n/ui';
 import { obtenerNota, obtenerNotas } from '../../../lib/notas';
 import { parecido } from '../../../lib/parecido';
-import { calcularSoberania } from '../../../lib/fuentes';
+import { calcularSoberania, fuentesUnicas, claveFuente, dominioDe } from '../../../lib/fuentes';
+import Info from '../../../components/Info.astro';
 import { historiaDe, enIdioma, idiomaNota } from '../../../lib/historias';
 import QRCode from 'qrcode';
 import { contar } from '../../../lib/anillo';
@@ -21,7 +22,7 @@ const nota = id.startsWith('local-') ? null : await obtenerNota(id);
 const resumen = nota?.resumen ?? '';
 const noteUrl = new URL(localePath(lang, `/nota/${encodeURIComponent(id)}`), Astro.url).href;
 const qrSvg = await QRCode.toString(noteUrl, { type: 'svg', margin: 0, color: { dark: '#111111', light: '#ffffff' } });
-const dict = clientDict(lang, ['note.empty.favor', 'note.empty.against', 'note.empty.none', 'note.sources', 'note.notFound', 'card.copied', 'card.copy', 'card.shareText', 'card.noShare', 'note.favor', 'note.against', 'note.noEvidence', 'note.sources.count', 'eco.repeated', 'eco.copied', 'eco.agencies', 'eco.none', 'eco.family.agency', 'eco.family.copy', 'eco.family.repeat', 'eco.card', 'eco.card.none', 'ent.persona', 'ent.institucion', 'ent.experto', 'lang.bajo', 'lang.medio', 'lang.alto', 'lang.none', 'note.missing.none', 'tl.first', 'tl.same', 'tl.added', 'tl.removed', 'tl.changed', 'hash.ok', 'hash.bad', 'hash.none', 'src.gobierno', 'src.agencia', 'src.medio', 'src.academia', 'src.red_social', 'src.otro', 'src.sin_dato', 'card.independent', 'card.missing', 'card.language', 'time.analyzed', 'time.viewing', 'quotes.found', 'quotes.only', 'quotes.none', 'memory.copy.none', 'memory.words', 'tl.textChanged', 'tl.textAdded', 'tl.textRemoved', 'tl.copy', 'lang.headline', 'lang.headline.level', 'card.quotes', 'prior.rating', 'prior.claim', 'prior.none', 'idea.base', 'idea.primary', 'idea.review', 'idea.related', 'tipo.hecho', 'tipo.opinion', 'tipo.acusacion', 'tipo.prediccion', 'tipo.noVerifica', 'card.timeline', 'card.localOnly', 'ring.aria', 'ring.favor', 'ring.contra', 'ring.sin', 'card.shareImage', 'card.src', 'card.noSrc', 'card.seeMore', 'card.seeLess', 'card.seeMoreState']);
+const dict = clientDict(lang, ['note.empty.favor', 'note.empty.against', 'note.empty.none', 'note.sources', 'note.notFound', 'card.copied', 'card.copy', 'card.shareText', 'card.noShare', 'note.favor', 'note.against', 'note.noEvidence', 'note.sources.count', 'eco.repeated', 'eco.copied', 'eco.agencies', 'eco.none', 'eco.family.agency', 'eco.family.copy', 'eco.family.repeat', 'eco.card', 'eco.card.none', 'ent.persona', 'ent.institucion', 'ent.experto', 'lang.bajo', 'lang.medio', 'lang.alto', 'lang.none', 'note.missing.none', 'tl.first', 'tl.same', 'tl.added', 'tl.removed', 'tl.changed', 'hash.ok', 'hash.bad', 'hash.none', 'src.gobierno', 'src.agencia', 'src.medio', 'src.academia', 'src.red_social', 'src.otro', 'src.sin_dato', 'card.independent', 'card.missing', 'card.language', 'time.analyzed', 'time.viewing', 'quotes.found', 'quotes.only', 'quotes.none', 'memory.copy.none', 'memory.words', 'tl.textChanged', 'tl.textAdded', 'tl.textRemoved', 'tl.copy', 'lang.headline', 'lang.headline.level', 'card.quotes', 'prior.rating', 'prior.claim', 'prior.none', 'idea.base', 'idea.primary', 'idea.review', 'idea.related', 'tipo.hecho', 'tipo.opinion', 'tipo.acusacion', 'tipo.prediccion', 'tipo.noVerifica', 'card.timeline', 'card.localOnly', 'ring.aria', 'ring.favor', 'ring.contra', 'ring.sin', 'card.shareImage', 'card.src', 'card.noSrc', 'card.seeMore', 'card.seeLess', 'card.seeMoreState', 'flag.matiz', 'flag.unica', 'flag.interesada', 'info.matiz', 'info.unica', 'info.interesada', 'info.tipo', 'info.revisar', 'info.label', 'flag.falta', 'card.falta', 'info.falta']);
 const todas = nota ? await obtenerNotas() : [];
 const otras = todas.filter(n => n.id !== nota?.id);
 const historia = nota ? historiaDe(nota, todas.some(n => n.id === nota.id) ? todas : [...todas, nota]) : null;
@@ -46,8 +47,13 @@ const vectorTarjeta = nota ? espacioSVG(puntosEspacio, { ancho: 340, alto: 250, 
 const qrTarjeta = qrConCinta(qrSvg, conteo, t('card.qrCta'), 150);
 const orden = (['contra', 'favor', 'sin'] as const).slice().sort((a, b) => conteo[b] - conteo[a]);
 const tituloNota = nota ? ((nota.idioma ?? '').slice(0, 2) === lang && nota.analisis.lenguaje?.titular?.texto) || enIdioma(nota.analisis.traduccion?.tema, lang, nota.tema_principal || nota.ideas[0]?.enunciado || t('note.summary')) : t('note.summary');
+const esTitular = Boolean(nota && (nota.idioma ?? '').slice(0, 2) === lang && nota.analisis.lenguaje?.titular?.texto);
+const tituloMostrado = esTitular ? `“${tituloNota}”` : tituloNota;
+const urlsCitadas = nota ? fuentesUnicas(nota.ideas.flatMap(i => i.fuentes ?? [])) : [];
+const independientes = new Set(urlsCitadas.filter(u => !nota || dominioDe(u) !== dominioDe(nota.url)).map(claveFuente)).size;
+const fraseResumen = nota ? t('res.frase', { t: conteo.favor + conteo.contra + conteo.sin, f: conteo.favor, c: conteo.contra, s: conteo.sin, i: independientes }) : '';
 const imagenes = ['cuadrado', 'vertical', 'horizontal'].map(f => ({ f, url: `/og/${encodeURIComponent(id)}.png?lang=${lang}${f === 'horizontal' ? '' : `&formato=${f}`}` }));
-const ctx = { id, nota, noteUrl, dict, imagenes, dateLoc: dateLocale[lang], base: `/${lang}`, relacionadas, datoSoberania, servidor: Date.now() };
+const ctx = { id, nota, noteUrl, dict, imagenes, independientes, totalCitas: urlsCitadas.length, dateLoc: dateLocale[lang], base: `/${lang}`, relacionadas, datoSoberania, servidor: Date.now() };
 ---
 
 <Base title={`${t('note.meta')}${nota?.tema_principal ? ' // ' + nota.tema_principal : ''}`} description={resumen.slice(0, 150)} image={`/og/${encodeURIComponent(id)}.png?lang=${lang}`}>
@@ -64,12 +70,19 @@ const ctx = { id, nota, noteUrl, dict, imagenes, dateLoc: dateLocale[lang], base
 
     <div class="tiempos">
       <span>{t('time.analyzed')}: <b id="t-analizado"></b></span>
-      <span>{t('time.viewing')}: <b class="t-ahora"></b></span>
+      <span>{t('time.viewing')}: <b class="t-ahora"></b> <Info texto={t('info.tiempos')} /></span>
       <button type="button" class="btn-imprimir" onclick="window.print()">{t('note.print')}</button>
     </div>
     <p id="aviso-local" class="aviso-suave oculto">{t('card.localOnly')}</p>
     <div class="meta"><span id="tema"></span></div>
-    <h1 id="titulo">{tituloNota}</h1>
+    <h1 id="titulo">{tituloMostrado}</h1>
+    {nota && <p class="frase-res">{fraseResumen} <Info texto={t('info.independientes')} /></p>}
+    {nota && (
+      <details class="como-leer">
+        <summary>{t('como.titulo')}</summary>
+        <ol><li>{t('como.1')}</li><li>{t('como.2')}</li><li>{t('como.3')}</li><li>{t('como.4')}</li></ol>
+      </details>
+    )}
     <div class="cabecera">
       {nota && <div class="semaforo-grande" id="vector"><Espacio3D puntos={puntosEspacio} /></div>}
       <div class="cab-der">
@@ -85,13 +98,15 @@ const ctx = { id, nota, noteUrl, dict, imagenes, dateLoc: dateLocale[lang], base
     <section id="sec-entidades" class="bloque oculto">
       <h2>{t('note.entities')}</h2>
       <div id="entidades" class="chips"></div>
+      <h3 id="h-ent-evidencia" class="oculto">{t('ent.evidencia')}</h3>
+      <div id="entidades-evidencia" class="chips"></div>
     </section>
 
     <h2 class="h-afirm">{t('note.claims')}</h2>
     <div class="columnas">
-      <section style={`order:${orden.indexOf('favor')}`}><h2 class="h-v">{t('note.favor')} <span>{conteo.favor}</span></h2><div id="lista-favor" class="lista"></div></section>
-      <section style={`order:${orden.indexOf('contra')}`}><h2 class="h-r">{t('note.against')} <span>{conteo.contra}</span></h2><div id="lista-contra" class="lista"></div></section>
-      <section style={`order:${orden.indexOf('sin')}`}><h2 class="h-g">{t('note.noEvidence')} <span>{conteo.sin}</span></h2><div id="lista-sin" class="lista"></div></section>
+      <section style={`order:${orden.indexOf('favor')}`}><h2 class="h-v">{t('note.favor')} <span>{conteo.favor}</span> <Info texto={t('info.favor')} /></h2><div id="lista-favor" class="lista"></div></section>
+      <section style={`order:${orden.indexOf('contra')}`}><h2 class="h-r">{t('note.against')} <span>{conteo.contra}</span> <Info texto={t('info.contra')} /></h2><div id="lista-contra" class="lista"></div></section>
+      <section style={`order:${orden.indexOf('sin')}`}><h2 class="h-g">{t('note.noEvidence')} <span>{conteo.sin}</span> <Info texto={t('info.sin')} /></h2><div id="lista-sin" class="lista"></div></section>
     </div>
     {nota && historia && (
       <section class="bloque historia">
@@ -123,19 +138,19 @@ const ctx = { id, nota, noteUrl, dict, imagenes, dateLoc: dateLocale[lang], base
     </details>
     <div class="rejilla">
       <details class="bloque plegable">
-        <summary><h2>{t('note.sources.title')}</h2></summary>
+        <summary><h2>{t('note.sources.title')} <Info texto={t('info.independientes')} /></h2></summary>
         <p id="fuentes-conteo" class="mono"></p>
-        <h3>{t('eco.title')}</h3>
+        <h3>{t('eco.title')} <Info texto={t('info.eco')} /></h3>
         <div id="eco" class="eco"></div>
         <ul id="fuentes-lista" class="tabla"></ul>
       </details>
 
       <details class="bloque plegable">
-        <summary><h2>{t('note.language')}</h2></summary>
+        <summary><h2>{t('note.language')} <Info texto={t('info.lenguaje')} /></h2></summary>
         <p id="lenguaje-nivel" class="nivel"></p>
         <p id="titular" class="titular oculto"></p>
         <ul id="lenguaje-marcas" class="marcas"></ul>
-        <h2 class="sep">{t('note.missing')}</h2>
+        <h2 class="sep">{t('note.missing')} <Info texto={t('info.faltante')} /></h2>
         <ul id="faltante" class="marcas"></ul>
       </details>
     </div>
@@ -223,7 +238,7 @@ const ctx = { id, nota, noteUrl, dict, imagenes, dateLoc: dateLocale[lang], base
   <div class="barra-compartir"><button id="btn-compartir-fijo" type="button" class="btn">{t('card.shareImage')}</button></div>
 
   <script>
-    import { clasificarFuente, dominioDe } from '../../../lib/fuentes';
+    import { clasificarFuente, dominioDe, claveFuente, fuentesUnicas } from '../../../lib/fuentes';
     import { huella } from '../../../lib/huella';
     import { agruparParaTarjeta, porQue, dominios, claveEstado } from '../../../lib/tarjeta';
 
@@ -277,6 +292,12 @@ const ctx = { id, nota, noteUrl, dict, imagenes, dateLoc: dateLocale[lang], base
         $('sec-entidades').classList.remove('oculto');
         $('entidades').innerHTML = entidades.map((e: any) => `<a class="chip-ent" href="${base}/entidad/${slug(e.nombre)}"><span>${esc(e.nombre)}</span><small>${esc(dict['ent.' + e.tipo] ?? '')}</small></a>`).join('');
       }
+      const entEvidencia: any[] = Array.isArray(analisis.entidades_evidencia) ? analisis.entidades_evidencia : [];
+      if (entEvidencia.length) {
+        $('sec-entidades').classList.remove('oculto');
+        $('h-ent-evidencia').classList.remove('oculto');
+        $('entidades-evidencia').innerHTML = entEvidencia.map((e: any) => `<a class="chip-ent chip-ev" href="${base}/entidad/${slug(e.nombre)}"><span>${esc(e.nombre)}</span><small>${esc(dict['ent.' + e.tipo] ?? '')}</small></a>`).join('');
+      }
 
       const ideas = (Array.isArray(nota.ideas) ? nota.ideas : []).map((i: any) => ({ ...i, enunciado: i.enunciado || i.idea_es || '', explicacion: i.explicacion || i.cotejo_resumen || '', fuentes: i.fuentes || i.fuentes_links || [] }));
       const fav = ideas.filter((i: any) => i.estado_evidencia?.includes('A FAVOR'));
@@ -285,30 +306,42 @@ const ctx = { id, nota, noteUrl, dict, imagenes, dateLoc: dateLocale[lang], base
       const relacionadas: any[][] = Array.isArray(ctx.relacionadas) ? ctx.relacionadas : [];
       const estadoTxt = (e: string) => e?.includes('A FAVOR') ? dict['note.favor'] : e?.includes('EN CONTRA') ? dict['note.against'] : dict['note.noEvidence'];
       const pesoFuente = (u: string) => ({ gobierno: 0, academia: 1, agencia: 2, medio: 3 } as Record<string, number>)[clasificarFuente(u).tipo] ?? 4;
+      const infoHTML = (texto: string) => `<span class="info"><button type="button" class="info-btn" aria-expanded="false" aria-label="${esc(dict['info.label'])}" title="${esc(dict['info.label'])}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg></button><span class="info-txt" role="tooltip">${esc(texto)}</span></span>`;
+      const marca = (texto: string, info: string, clase = '') => `<span class="marca-idea ${clase}">${esc(texto)}${infoHTML(info)}</span>`;
       const render = (i: any) => {
-        const fuentes = (i.fuentes || []).filter(dominioDe);
+        const fuentes = fuentesUnicas((i.fuentes || []).filter(dominioDe));
+        const medios = new Set(fuentes.map(claveFuente));
         const links = fuentes.map((f: string) => `<a href="${esc(f)}" target="_blank" rel="noopener" class="enlace-real" title="${esc(tipoTxt(f))}">${esc(dominioDe(f))}</a>`).join(' ');
         const dominios = [...new Set(fuentes.map(dominioDe))];
         const principal = [...fuentes].sort((a: string, b: string) => pesoFuente(a) - pesoFuente(b))[0];
         const baseTxt = dominios.length ? `<p class="base">${esc(dict['idea.base'].replace('{n}', String(dominios.length)))} · ${esc(dict['idea.primary'])}: ${esc(dominioDe(principal))} (${esc(tipoTxt(principal))})</p>` : '';
-        const revisar = i.revisar ? `<p class="revisar">${esc(dict['idea.review'])}</p>` : '';
-        const tipo = i.tipo && i.tipo !== 'hecho' ? `<p class="tipo-idea">${esc(dict['tipo.' + i.tipo] ?? i.tipo)}${i.tipo === 'opinion' || i.tipo === 'prediccion' ? ` · ${esc(dict['tipo.noVerifica'])}` : ''}</p>` : '';
+        const conEvidencia = !String(i.estado_evidencia ?? '').includes('SIN');
+        const marcas = [
+          i.tipo && i.tipo !== 'hecho' ? marca(`${dict['tipo.' + i.tipo] ?? i.tipo}${i.tipo === 'opinion' || i.tipo === 'prediccion' ? ' · ' + dict['tipo.noVerifica'] : ''}`, dict['info.tipo'], 'm-tipo') : '',
+          i.matiz ? marca(dict['flag.matiz'], dict['info.matiz'], 'm-matiz') : '',
+          Array.isArray(i.falta) && i.falta.length ? marca(`${dict['flag.falta']} (${i.falta.length})`, dict['info.falta'], 'm-falta') : '',
+          conEvidencia && medios.size === 1 ? marca(dict['flag.unica'], dict['info.unica'], 'm-unica') : '',
+          i.fuente_interesada ? marca(dict['flag.interesada'], dict['info.interesada'], 'm-interesada') : '',
+          i.revisar ? marca(dict['idea.review'], dict['info.revisar'], 'm-revisar') : '',
+        ].filter(Boolean).join('');
+        const tipo = marcas ? `<p class="marcas-idea">${marcas}</p>` : '';
+        const revisar = '';
         const rel = (relacionadas[ideas.indexOf(i)] ?? []).map((r: any) => `<a class="enlace-real" href="${base}/nota/${encodeURIComponent(r.id)}">${esc(r.tema || r.id)}</a> (${esc(estadoTxt(r.estado))}, ${esc(fechaTxt(r.fecha))})`).join(' · ');
-        return `<details class="idea"><summary><p class="en">“${esc(i.enunciado)}”</p>${tipo}${revisar}</summary><div class="idea-cuerpo">${i.explicacion ? `<p class="ex">${esc(i.explicacion)}</p>` : ''}${baseTxt}${links ? `<p class="fu">${esc(dict['note.sources'])}: ${links}</p>` : ''}${rel ? `<p class="rel">${esc(dict['idea.related'])}: ${rel}</p>` : ''}</div></details>`;
+        return `<details class="idea"><summary><p class="en">“${esc(i.enunciado)}”</p>${tipo}${revisar}</summary><div class="idea-cuerpo">${Array.isArray(i.falta) && i.falta.length ? `<div class="falta"><b>${esc(dict['card.falta'])}</b><ul>${i.falta.map((f: any) => `<li>${esc(f.dato)} <a class="enlace-real" href="${esc(f.fuente)}" target="_blank" rel="noopener">${esc(dominioDe(f.fuente))}</a></li>`).join('')}</ul></div>` : ''}${i.matiz ? `<p class="matiz">${esc(dict['flag.matiz'])}: ${esc(i.matiz)}</p>` : ''}${i.explicacion ? `<p class="ex">${esc(i.explicacion)}</p>` : ''}${baseTxt}${links ? `<p class="fu">${esc(dict['note.sources'])}: ${links}</p>` : ''}${rel ? `<p class="rel">${esc(dict['idea.related'])}: ${rel}</p>` : ''}</div></details>`;
       };
       const vacio = (k: string) => `<p class="vacio">${esc(dict[k])}</p>`;
       $('lista-favor').innerHTML = fav.map(render).join('') || vacio('note.empty.favor');
       $('lista-contra').innerHTML = con.map(render).join('') || vacio('note.empty.against');
       $('lista-sin').innerHTML = sin.map(render).join('') || vacio('note.empty.none');
 
-      const citas: string[] = ideas.flatMap((i: any) => i.fuentes || []).filter(dominioDe);
+      const citas: string[] = fuentesUnicas(ideas.flatMap((i: any) => i.fuentes || []).filter(dominioDe));
       const porDominio = new Map<string, number>();
       citas.forEach(u => porDominio.set(dominioDe(u), (porDominio.get(dominioDe(u)) ?? 0) + 1));
       const eco = analisis.eco;
       const familias: any[] = eco?.familias ?? [];
       const enFamilia = new Set(familias.flatMap((f: any) => [f.origen, ...f.miembros]));
-      const independientes = eco?.independientes ?? [...porDominio.keys()].filter(d => d !== dominioDe(nota.url)).length;
-      $('fuentes-conteo').textContent = dict['note.sources.count'].replace('{t}', String(eco?.total ?? citas.length)).replace('{i}', String(independientes));
+      const independientes = Number.isFinite(ctx.independientes) && ctx.nota ? ctx.independientes : new Set(citas.filter(u => dominioDe(u) !== dominioDe(nota.url)).map(claveFuente)).size;
+      $('fuentes-conteo').textContent = dict['note.sources.count'].replace('{t}', String(citas.length)).replace('{i}', String(independientes));
       const fila = (d: string, n?: number) => `<li><a class="chip-f" href="${base}/fuente/${esc(d)}" title="${esc(tipoTxt('https://' + d))}">${esc(d)}${n ? ` <b>${n}</b>` : ''}</a></li>`;
       $('fuentes-lista').innerHTML = [...porDominio.entries()].filter(([d]) => !enFamilia.has(d)).sort((a, b) => b[1] - a[1]).map(([d, n]) => fila(d, n)).join('');
       const arbol = familias.map((f: any) => {
@@ -376,10 +409,10 @@ const ctx = { id, nota, noteUrl, dict, imagenes, dateLoc: dateLocale[lang], base
       $('tj-tema').textContent = $('titulo').textContent || nota.tema_principal || '';
       const estadoNombre: Record<string, string> = { favor: dict['note.favor'], contra: dict['note.against'], sin: dict['note.noEvidence'] };
       const item = (i: any, k: string, oculta: boolean) => {
-        const motivo = porQue(i.explicacion, 160);
-        const doms = dominios(i.fuentes || [], 3);
+        const motivo = i.matiz ? porQue(i.matiz, 160) : porQue(i.explicacion, 160);
+        const doms = dominios(fuentesUnicas(i.fuentes || []), 3);
         const fuentesHtml = doms.length ? `${esc(dict['card.src'])}: ${doms.map((d: string) => `<a href="${base}/fuente/${esc(d)}">${esc(d)}</a>`).join(' · ')}` : esc(dict['card.noSrc']);
-        return `<li class="tj-${k}${oculta ? ' tj-extra' : ''}"><p class="tj-frase">“${esc(i.enunciado)}”</p><p class="tj-estado"><b>${esc(estadoNombre[k])}</b>${motivo ? `: ${esc(motivo)}` : ''}</p><p class="tj-src">${fuentesHtml}</p></li>`;
+        return `<li class="tj-${k}${oculta ? ' tj-extra' : ''}"><p class="tj-frase">“${esc(i.enunciado)}”</p><p class="tj-estado"><b>${esc(estadoNombre[k])}${i.matiz ? ` · ${esc(dict['flag.matiz'].toLowerCase())}` : ''}</b>${motivo ? `: ${esc(motivo)}` : ''}</p>${Array.isArray(i.falta) && i.falta.length ? `<p class="tj-falta"><b>${esc(dict['card.falta'])}:</b> ${esc(i.falta[0].dato)} <a href="${esc(i.falta[0].fuente)}" target="_blank" rel="noopener">${esc(dominioDe(i.falta[0].fuente))}</a></p>` : ''}<p class="tj-src">${fuentesHtml}</p></li>`;
       };
       $('tj-afirm').innerHTML = agruparParaTarjeta(ideas, 1, 3).map(g => {
         const ocultas = ideas.filter((i: any) => claveEstado(i.estado_evidencia) === g.k && !g.mostradas.includes(i));
@@ -455,6 +488,24 @@ const ctx = { id, nota, noteUrl, dict, imagenes, dateLoc: dateLocale[lang], base
     .chips :global(.chip-ent:hover) { border-color: #111; }
     .chips :global(.chip-ent small) { font-family: var(--fuente-mono); font-size: 0.7rem; color: #666; text-transform: uppercase; }
     .lista :global(.idea .base), .lista :global(.idea .rel) { font-family: var(--fuente-mono); font-size: 0.75rem; color: #555; margin: 0.4rem 0 0; }
+    .frase-res { font-size: 1.05rem; line-height: 1.55; color: #222; margin: -0.3rem 0 0.6rem; max-width: 760px; }
+    .como-leer { margin: 0 0 1.4rem; max-width: 760px; }
+    .como-leer summary { cursor: pointer; font-family: var(--fuente-mono); font-size: 0.78rem; text-transform: uppercase; color: #444; }
+    .como-leer ol { margin: 0.6rem 0 0; padding-left: 1.2rem; color: #333; font-size: 0.95rem; line-height: 1.55; }
+    .lista :global(.marcas-idea) { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.45rem 0 0; }
+    .lista :global(.marca-idea) { display: inline-flex; align-items: center; gap: 0.1rem; padding: 0.1rem 0.15rem 0.1rem 0.6rem; border: 1px solid #ddd; border-radius: 999px; font-family: var(--fuente-mono); font-size: 0.7rem; text-transform: uppercase; color: #444; background: #fafafa; }
+    .lista :global(.m-matiz) { border-color: #e0a100; color: #8a6200; background: #fff8e6; }
+    .lista :global(.m-unica), .lista :global(.m-interesada), .lista :global(.m-revisar) { border-color: #cfcfcf; }
+    .lista :global(.marca-idea .info-btn) { width: 24px; height: 24px; }
+    .lista :global(.matiz) { margin: 0 0 0.6rem; padding: 0.5rem 0.7rem; border-left: 3px solid #e0a100; background: #fff8e6; color: #5a4200; font-size: 0.92rem; }
+    .lista :global(.falta) { margin: 0 0 0.7rem; padding: 0.55rem 0.75rem; border: 1px solid #e3e3e3; border-left: 3px solid #111; border-radius: 0 8px 8px 0; background: #fff; font-size: 0.92rem; }
+    .lista :global(.falta ul) { margin: 0.3rem 0 0; padding-left: 1.1rem; }
+    .lista :global(.falta li) { margin: 0.2rem 0; }
+    .lista :global(.m-falta) { border-color: #111; color: #111; }
+    .tj-afirm :global(.tj-falta) { font-size: 0.85rem; color: #333; margin-top: 0.3rem; padding: 0.35rem 0.55rem; background: #f6f6f6; border-radius: 6px; }
+    .tj-afirm :global(.tj-falta a) { text-decoration: underline !important; }
+    .chips :global(.chip-ev) { border-style: dashed !important; }
+    .bloque h3#h-ent-evidencia { margin-top: 1rem; }
     .lista :global(.idea .revisar) { display: inline-block; font-family: var(--fuente-mono); font-size: 0.72rem; text-transform: uppercase; background: #fff7e0; color: #6b5200; border: 1px solid #e0c36a; padding: 0.15rem 0.5rem; margin: 0.3rem 0; }
     .columnas { display: grid; grid-template-columns: 1fr; gap: 1.5rem; margin: 1rem 0 2rem; }
     @media (min-width: 768px) { .columnas { grid-template-columns: repeat(3, 1fr); } }

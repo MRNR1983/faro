@@ -6,6 +6,7 @@ import { dateLocale, defaultLang } from '../../i18n/ui';
 import { enIdioma } from '../../lib/historias';
 import { contar, COLORES, TEXTO } from '../../lib/anillo';
 import { espacioSVG, puntosDeNota, qrConCinta } from '../../lib/espacio';
+import { fuentesUnicas } from '../../lib/fuentes';
 import { agruparParaTarjeta, porQue, dominios } from '../../lib/tarjeta';
 import { Resvg } from '@resvg/resvg-js';
 import fs from 'node:fs';
@@ -65,7 +66,7 @@ export const GET: APIRoute = async ({ params, url }) => {
       <g transform="translate(${w - m - 140}, ${h - m - 140})">${qr}</g>`;
   } else {
     const propio = (nota.idioma ?? '').slice(0, 2) === lang ? nota.analisis.lenguaje?.titular?.texto : '';
-    const titulo = propio || enIdioma(nota.analisis.traduccion?.tema, lang, nota.tema_principal || nota.resumen || nota.ideas[0]?.enunciado || id);
+    const titulo = propio ? `“${propio}”` : enIdioma(nota.analisis.traduccion?.tema, lang, nota.tema_principal || nota.resumen || nota.ideas[0]?.enunciado || id);
     const conteo = contar(nota.ideas);
     const fecha = new Date(nota.versiones.at(-1)?.fecha ?? nota.fecha).toLocaleString(dateLocale[lang], { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC';
     const horizontal = formato === 'horizontal';
@@ -95,9 +96,9 @@ export const GET: APIRoute = async ({ params, url }) => {
       const reserva = (grupos.length - gi - 1) * altoMin;
       let mostradasG = 0;
       for (const [n, i] of g.mostradas.entries()) {
-        const motivo = porQue(i.explicacion ?? '', 150);
-        const etiqueta = estadoTxt[g.k] + (motivo ? ':' : '');
-        const doms = dominios(i.fuentes ?? [], 3);
+        const motivo = i.matiz ? porQue(i.matiz, 150) : porQue(i.explicacion ?? '', 150);
+        const etiqueta = estadoTxt[g.k] + (i.matiz ? ` · ${t('flag.matiz').toLowerCase()}` : '') + (motivo ? ':' : '');
+        const doms = dominios(fuentesUnicas(i.fuentes ?? []), 3);
         const fuentesLinea = doms.length ? `${t('card.src')}: ${doms.join(' · ')}` : t('card.noSrc');
         const medir = (lf: number, le: number) => {
           const fr = lineas(`“${i.enunciado ?? ''}”`, F.chars, lf);

@@ -68,7 +68,7 @@ const ctx = { dict, base: `/${lang}` };
         $('cargando').classList.add('oculto');
         $('seleccion').classList.remove('oculto');
         $('lista').innerHTML = datos.afirmaciones.map((a, i) => `
-          <label class="chk"><input type="checkbox" value="${i}" checked><span class="caja"></span><span class="txt">${esc(a)}${(datos.tipos_afirmacion?.[i] ?? 'hecho') !== 'hecho' ? ` <small class="tipo">${esc(dict['tipo.' + datos.tipos_afirmacion[i]] ?? '')}</small>` : ''}</span></label>`).join('');
+          <label class="chk"><input type="checkbox" value="${i}" checked><span class="caja"></span><span class="txt">“${esc(a)}”${(datos.tipos_afirmacion?.[i] ?? 'hecho') !== 'hecho' ? ` <small class="tipo">${esc(dict['tipo.' + datos.tipos_afirmacion[i]] ?? '')}</small>` : ''}</span></label>`).join('');
         const previas = Array.isArray(datos.verificaciones_previas) ? datos.verificaciones_previas : [];
         if (previas.length) {
           $('previas').classList.remove('oculto');

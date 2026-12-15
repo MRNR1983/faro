@@ -105,6 +105,26 @@ function fraseComun(a: string, b: string, n = 12): string | null {
   return null;
 }
 
+const PLATAFORMAS: Record<string, string> = { 'youtube.com': 'youtube.com', 'm.youtube.com': 'youtube.com', 'youtu.be': 'youtube.com', 'x.com': 'x.com', 'twitter.com': 'x.com', 'facebook.com': 'facebook.com', 'm.facebook.com': 'facebook.com', 'instagram.com': 'instagram.com', 'tiktok.com': 'tiktok.com', 'threads.net': 'threads.net', 't.me': 't.me' };
+
+export function claveFuente(url: string): string {
+  const d = dominioDe(url);
+  const plataforma = PLATAFORMAS[d];
+  if (!plataforma) return d;
+  try {
+    const partes = new URL(url).pathname.split('/').filter(Boolean);
+    const canal = plataforma === 'youtube.com'
+      ? (partes[0]?.startsWith('@') ? partes[0] : ['channel', 'c', 'user'].includes(partes[0] ?? '') ? partes[1] : '')
+      : (partes[0] && !['watch', 'share', 'status', 'p', 'reel', 'video', 'videos', 'posts', 'i'].includes(partes[0]) ? partes[0] : '');
+    return canal ? `${plataforma}/${canal.toLowerCase()}` : plataforma;
+  } catch { return plataforma; }
+}
+
+export function fuentesUnicas(urls: string[]): string[] {
+  const vistos = new Set<string>();
+  return urls.filter(u => { const k = u.replace(/#.*$/, '').replace(/([?&])utm_[^&]*&?/g, '$1').replace(/[?&]$/, '').replace(/\/$/, ''); if (!dominioDe(u) || vistos.has(k)) return false; vistos.add(k); return true; });
+}
+
 export function calcularEco(evidencia: { url: string; contenido: string }[], urlNota: string, citadas: string[]): Eco {
   const propio = dominioDe(urlNota);
   const usadas = evidencia.filter(e => citadas.includes(e.url));
@@ -151,10 +171,14 @@ export function calcularEco(evidencia: { url: string; contenido: string }[], url
     familias.push({ origen, tipo: 'copia', miembros: miembros.filter(m => m !== origen) });
   }
 
-  const sueltos = dominios.filter(d => !asignados.has(d)).length;
+  const unicas = fuentesUnicas(citadas.length ? citadas : base.map(e => e.url));
+  const medios = [...new Set(unicas.filter(u => dominioDe(u) !== propio).map(claveFuente))];
+  const enFamilia = (clave: string) => familias.findIndex(f => [f.origen, ...f.miembros].includes(clave.split('/')[0]));
+  const familiasUsadas = new Set(medios.map(enFamilia).filter(i => i >= 0));
+  const sueltos = medios.filter(m => enFamilia(m) < 0).length;
   return {
-    total: [...conteo.values()].reduce((a, b) => a + b, 0),
-    independientes: sueltos + familias.length,
+    total: unicas.length,
+    independientes: sueltos + familiasUsadas.size,
     repetidos: [...conteo.entries()].filter(([, v]) => v > 1).map(([dominio, veces]) => ({ dominio, veces })),
     copias: copias.slice(0, 8),
     agencias_citadas: [...porAgencia.keys()],

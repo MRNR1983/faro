@@ -9,6 +9,7 @@ import { agruparFuentes, clasificarFuente, dominioDe } from '../../lib/fuentes';
 import { agruparHistorias, enIdioma, idiomaNota } from '../../lib/historias';
 import { contar } from '../../lib/anillo';
 import { espacioSVG, puntosDeNota } from '../../lib/espacio';
+import { fraseBalance } from '../../lib/tarjeta';
 
 export const prerender = false;
 const { locale } = Astro.params;
@@ -27,7 +28,8 @@ const titulo = (n: NotaFaro) => {
   const propio = idiomaNota(n) === lang ? n.analisis.lenguaje?.titular?.texto : '';
   const respaldo = n.tema_principal || n.resumen || n.ideas[0]?.enunciado || n.ideas[0]?.idea_es || dominioDe(n.url) || n.id;
   const base = propio || enIdioma(n.analisis.traduccion?.tema, lang, respaldo);
-  return base.length > 110 ? base.slice(0, 107).trimEnd() + '…' : base;
+  const corto = base.length > 110 ? base.slice(0, 107).trimEnd() + '…' : base;
+  return propio ? `“${corto}”` : corto;
 };
 const tarjetas: Tarjeta[] = notas.map(n => {
   const resumen = enIdioma(n.analisis.traduccion?.resumen, lang, n.resumen);
@@ -46,13 +48,15 @@ const tarjetas: Tarjeta[] = notas.map(n => {
   };
 });
 const paises = [...new Set(tarjetas.map(x => x.pais).filter(Boolean))].map(c => ({ c, n: nombrePais(c), k: tarjetas.filter(x => x.pais === c).length })).sort((a, b) => b.k - a.k);
-const personas = [...tarjetas.flatMap(x => x.personas).reduce((m, p) => m.set(p, (m.get(p) ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([p]) => p);
+const personas = [...tarjetas.flatMap(x => x.personas).reduce((m, p) => m.set(p, (m.get(p) ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1]).slice(0, 40).map(([p]) => p);
 const idiomas = [...new Set(tarjetas.map(x => x.idioma))];
 const fechaServ = (iso: string) => new Date(iso).toLocaleString(dateLocale[lang], { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC';
 const etiquetas = { favor: t('ring.favor'), contra: t('ring.contra'), sin: t('ring.sin') };
+const textosBalance = { empate: t('bal.empate'), favor: t('bal.favor'), contra: t('bal.contra'), de: t('bal.de'), etqFavor: t('ring.favor'), etqContra: t('ring.contra') };
+const VISIBLES = 6;
 const aria = (c: Tarjeta['conteo']) => t('ring.aria', { f: c.favor, c: c.contra, s: c.sin });
 const dict = clientDict(lang, ['arch.results', 'home.local', 'ring.aria', 'ring.favor', 'ring.contra', 'ring.sin', 'vec.of', 'vec.knows']);
-const ctx = { lang, base: `/${lang}`, dateLoc: dateLocale[lang], dict, ids: tarjetas.map(x => x.id) };
+const ctx = { lang, base: `/${lang}`, dateLoc: dateLocale[lang], dict, bal: textosBalance, ids: tarjetas.map(x => x.id) };
 ---
 
 <Base title={`${MARCA} // ${t('arch.title')}`} description={t('arch.intro')}>
@@ -100,14 +104,16 @@ const ctx = { lang, base: `/${lang}`, dateLoc: dateLocale[lang], dict, ids: tarj
         <div class="fila" data-grupo="pais">
           <span class="etq">{t('arch.f.country')}</span>
           <button type="button" class="chip activo" data-valor="">{t('arch.d.all')}</button>
-          {paises.map(p => <button type="button" class="chip" data-valor={p.c}>{p.n}</button>)}
+          {paises.map((p, k) => <button type="button" class:list={['chip', { extra: k >= VISIBLES }]} data-valor={p.c}>{p.n}</button>)}
+          {paises.length > VISIBLES && <button type="button" class="ver-mas" data-mas={t('card.seeMore', { n: paises.length - VISIBLES })} data-menos={t('card.seeLess')}>{t('card.seeMore', { n: paises.length - VISIBLES })}</button>}
         </div>
       )}
       {personas.length > 0 && (
         <div class="fila" data-grupo="persona">
           <span class="etq">{t('arch.f.person')}</span>
           <button type="button" class="chip activo" data-valor="">{t('arch.d.all')}</button>
-          {personas.map(p => <button type="button" class="chip" data-valor={p}>{p}</button>)}
+          {personas.map((p, k) => <button type="button" class:list={['chip', { extra: k >= VISIBLES }]} data-valor={p}>{p}</button>)}
+          {personas.length > VISIBLES && <button type="button" class="ver-mas" data-mas={t('card.seeMore', { n: personas.length - VISIBLES })} data-menos={t('card.seeLess')}>{t('card.seeMore', { n: personas.length - VISIBLES })}</button>}
         </div>
       )}
       <div class="resumen-filtros"><span id="conteo">{t('arch.results', { n: tarjetas.length })}</span><button type="button" id="limpiar" class="limpiar oculto">{t('arch.clear')}</button></div>
@@ -127,7 +133,7 @@ const ctx = { lang, base: `/${lang}`, dateLoc: dateLocale[lang], dict, ids: tarj
             </div>
             <div class="t-anillo" role="img" aria-label={aria(x.conteo)} set:html={espacioSVG(x.puntos, { ancho: 104, alto: 84 })} />
           </div>
-          <p class="t-conteo">{(() => { const tt = x.conteo.favor + x.conteo.contra + x.conteo.sin; const n = x.conteo.favor - x.conteo.contra; return <><span class={n > 0 ? 'v' : n < 0 ? 'r' : 'g'}>{n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0'} {t('vec.of', { t: tt })}</span><span>{t('vec.knows')} {tt ? Math.round((x.conteo.favor + x.conteo.contra) / tt * 100) : 0}%</span></>; })()}</p>
+          <p class="t-conteo">{(() => { const tt = x.conteo.favor + x.conteo.contra + x.conteo.sin; const n = x.conteo.favor - x.conteo.contra; return <><span class={n > 0 ? 'v' : n < 0 ? 'r' : 'g'}>{fraseBalance(x.conteo, textosBalance)}</span><span>{t('vec.knows')} {tt ? Math.round((x.conteo.favor + x.conteo.contra) / tt * 100) : 0}%</span></>; })()}</p>
           <div class="t-chips">
             {x.dominio && <a class="chip-s" href={localePath(lang, `/fuente/${x.dominio}`)}>{x.dominio}</a>}
             {x.personas.map(p => <a class="chip-s" href={localePath(lang, `/entidad/${slugify(p)}`)}>{p}</a>)}
@@ -157,6 +163,7 @@ const ctx = { lang, base: `/${lang}`, dateLoc: dateLocale[lang], dict, ids: tarj
   <script>
     import { contar } from '../../lib/anillo';
     import { espacioSVG } from '../../lib/espacio';
+    import { fraseBalance } from '../../lib/tarjeta';
     const ctx = JSON.parse(document.getElementById('ctx-archivo')!.textContent || '{}');
     const { dict, dateLoc, base } = ctx;
     const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
@@ -186,6 +193,12 @@ const ctx = { lang, base: `/${lang}`, dateLoc: dateLocale[lang], dict, ids: tarj
     };
     document.querySelectorAll<HTMLElement>('.fila').forEach(fila => {
       fila.addEventListener('click', e => {
+        const mas = (e.target as HTMLElement).closest<HTMLButtonElement>('button.ver-mas');
+        if (mas) {
+          const abierta = fila.classList.toggle('abierta');
+          mas.textContent = abierta ? mas.dataset.menos ?? '' : mas.dataset.mas ?? '';
+          return;
+        }
         const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button.chip');
         if (!b) return;
         filtros[fila.dataset.grupo!] = b.dataset.valor ?? '';
@@ -212,7 +225,7 @@ const ctx = { lang, base: `/${lang}`, dateLoc: dateLocale[lang], dict, ids: tarj
         const c = contar(Array.isArray(n.ideas) ? n.ideas : []);
         const resumen = typeof n.resumen === 'string' ? n.resumen : '';
         const aria = dict['ring.aria'].replace('{f}', String(c.favor)).replace('{c}', String(c.contra)).replace('{s}', String(c.sin));
-        return `<article class="tarjeta"><div class="t-cab"><span class="t-fecha">${esc(fechaTxt(n.fecha))}</span><span class="t-idioma">${esc(String(n.idioma || '').slice(0, 2).toUpperCase())}</span></div><div class="t-cuerpo"><div class="t-texto"><h3><a class="t-link" href="${base}/nota/${encodeURIComponent(n.id)}">${esc(n.tema_principal || resumen.slice(0, 90))}</a></h3><p class="t-res">${esc(resumen.length > 170 ? resumen.slice(0, 167) + '…' : resumen)}</p></div><div class="t-anillo" role="img" aria-label="${esc(aria)}">${espacioSVG([{ f: c.favor, c: c.contra, s: c.sin }], { ancho: 104, alto: 84 })}</div></div><p class="t-conteo">${(() => { const tt = c.favor + c.contra + c.sin; const n = c.favor - c.contra; return `<span class="${n > 0 ? 'v' : n < 0 ? 'r' : 'g'}">${n > 0 ? '+' + n : n < 0 ? '−' + -n : '0'} ${esc(dict['vec.of'].replace('{t}', String(tt)))}</span><span>${esc(dict['vec.knows'])} ${tt ? Math.round((c.favor + c.contra) / tt * 100) : 0}%</span>`; })()}</p></article>`;
+        return `<article class="tarjeta"><div class="t-cab"><span class="t-fecha">${esc(fechaTxt(n.fecha))}</span><span class="t-idioma">${esc(String(n.idioma || '').slice(0, 2).toUpperCase())}</span></div><div class="t-cuerpo"><div class="t-texto"><h3><a class="t-link" href="${base}/nota/${encodeURIComponent(n.id)}">${esc(n.tema_principal || resumen.slice(0, 90))}</a></h3><p class="t-res">${esc(resumen.length > 170 ? resumen.slice(0, 167) + '…' : resumen)}</p></div><div class="t-anillo" role="img" aria-label="${esc(aria)}">${espacioSVG([{ f: c.favor, c: c.contra, s: c.sin }], { ancho: 104, alto: 84 })}</div></div><p class="t-conteo">${(() => { const tt = c.favor + c.contra + c.sin; const n = c.favor - c.contra; return `<span class="${n > 0 ? 'v' : n < 0 ? 'r' : 'g'}">${esc(fraseBalance(c, ctx.bal))}</span><span>${esc(dict['vec.knows'])} ${tt ? Math.round((c.favor + c.contra) / tt * 100) : 0}%</span>`; })()}</p></article>`;
       }).join('');
     }
   </script>
@@ -233,6 +246,10 @@ const ctx = { lang, base: `/${lang}`, dateLoc: dateLocale[lang], dict, ids: tarj
     #buscador { width: 100%; padding: 0.8rem 1rem; border: 1px solid #999; border-radius: 999px; font-size: 1rem; font-family: var(--fuente-sans); }
     .fila { display: flex; gap: 0.45rem; overflow-x: auto; align-items: center; padding-bottom: 2px; scrollbar-width: none; }
     .fila::-webkit-scrollbar { display: none; }
+    .fila .chip.extra { display: none; }
+    .fila.abierta { flex-wrap: wrap; overflow: visible; }
+    .fila.abierta .chip.extra { display: inline-block; }
+    .ver-mas { flex-shrink: 0; border: none; background: none; font-size: 0.85rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; color: #111; padding: 0.4rem 0.3rem; white-space: nowrap; }
     .etq { font-family: var(--fuente-mono); font-size: 0.72rem; text-transform: uppercase; color: #666; flex-shrink: 0; min-width: 4.5rem; }
     .chip { flex-shrink: 0; padding: 0.4rem 0.85rem; border: 1px solid #ccc; border-radius: 999px; background: #fff; font-size: 0.85rem; cursor: pointer; color: #111; white-space: nowrap; }
     .chip.activo { background: #111; color: #fff; border-color: #111; }

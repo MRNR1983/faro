@@ -14,6 +14,9 @@ export type IdeaNota = {
   confianza?: number;
   revisar?: boolean;
   tipo?: 'hecho' | 'opinion' | 'acusacion' | 'prediccion';
+  matiz?: string;
+  fuente_interesada?: boolean;
+  falta?: { dato: string; fuente: string }[];
 };
 
 export type TipoEntidad = 'persona' | 'institucion' | 'experto';
@@ -37,6 +40,8 @@ export type Analisis = {
   previas?: { afirmacion: string; texto: string; revisor: string; calificacion: string; url: string; fecha?: string }[];
   traduccion?: Traduccion;
   historia?: EnlaceHistoria;
+  entidades_evidencia?: Entidad[];
+  resumen_original?: string;
 };
 
 export type Version = {

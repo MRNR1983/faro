@@ -46,3 +46,12 @@ export function agruparParaTarjeta<T extends IdeaTarjeta>(ideas: T[], porEstado 
   }
   return grupos.map(g => ({ k: g.k, mostradas: g.todas.slice(0, g.n), resto: g.todas.length - g.n }));
 }
+
+export type TextosBalance = { empate: string; favor: string; contra: string; de: string; etqFavor: string; etqContra: string };
+
+export function fraseBalance(c: { favor: number; contra: number; sin: number }, tx: TextosBalance): string {
+  const total = c.favor + c.contra + c.sin;
+  const n = c.favor - c.contra;
+  if (n === 0) return `${tx.empate}: ${c.favor} ${tx.etqFavor}, ${c.contra} ${tx.etqContra}`;
+  return `${(n > 0 ? tx.favor : tx.contra).replace('{n}', String(Math.abs(n)))} ${tx.de.replace('{t}', String(total))}`;
+}

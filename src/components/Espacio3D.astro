@@ -2,13 +2,14 @@
 import { getLangFromUrl, useTranslations } from '../i18n/utils';
 import { dateLocale } from '../i18n/ui';
 import { espacioSVG, type PuntoEspacio } from '../lib/espacio';
+import Info from './Info.astro';
 
 interface Props { puntos: PuntoEspacio[] }
 const { puntos } = Astro.props;
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
 const textos = { favor: t('ring.favor'), contra: t('ring.contra'), sin: t('ring.sin') };
-const datos = { puntos, textos, dateLoc: dateLocale[lang], de: t('vec.of'), sabe: t('vec.knows'), balance: t('esp.balance') };
+const datos = { puntos, textos, dateLoc: dateLocale[lang], sabe: t('vec.knows'), bal: { empate: t('bal.empate'), favor: t('bal.favor'), contra: t('bal.contra'), de: t('bal.de'), etqFavor: t('ring.favor'), etqContra: t('ring.contra') } };
 const respaldo = espacioSVG(puntos, { ancho: 640, alto: 480, textos });
 ---
 <figure class="espacio" data-espacio={JSON.stringify(datos)}>
@@ -18,6 +19,7 @@ const respaldo = espacioSVG(puntos, { ancho: 640, alto: 480, textos });
   </div>
   <figcaption class="esp-pie">
     <p class="esp-lectura"></p>
+    <p class="esp-claves"><span>{t('esp.balance')} <Info texto={t('info.balance')} /></span><span>{t('vec.knows')} <Info texto={t('info.sabe')} /></span><span>{t('esp.title')} <Info texto={t('info.espacio')} /></span></p>
     {puntos.length > 1 && (
       <div class="esp-tiempo">
         <button type="button" class="esp-play" aria-label={t('esp.play')} title={t('esp.play')}><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M7 4v16l13-8z"/><path class="i-pausa" d="M7 4h4v16H7zM13 4h4v16h-4z"/></svg></button>
@@ -30,7 +32,8 @@ const respaldo = espacioSVG(puntos, { ancho: 640, alto: 480, textos });
 </figure>
 
 <script>
-  import { proyectar, geometriaEspacio, escalaEspacio, colorPunto, mejorCamara } from '../lib/espacio';
+  import { proyectar, geometriaEspacio, escalaEspacio, mejorCamara } from '../lib/espacio';
+  import { fraseBalance } from '../lib/tarjeta';
   import { COLORES, TEXTO } from '../lib/anillo';
 
   document.querySelectorAll<HTMLElement>('figure.espacio').forEach(fig => {
@@ -60,7 +63,8 @@ const respaldo = espacioSVG(puntos, { ancho: 640, alto: 480, textos });
     const texto = () => {
       const p = actual();
       const f = Math.round(p.f), c = Math.round(p.c), s = Math.round(p.s), tt = f + c + s, n = f - c;
-      lectura.innerHTML = `<b style="color:${TEXTO[colorPunto(p)]}">${datos.balance} ${n > 0 ? '+' + n : n < 0 ? '−' + -n : '0'} ${datos.de.replace('{t}', String(tt))}</b> · ${datos.sabe} ${tt ? Math.round((f + c) / tt * 100) : 0}% · <span style="color:${TEXTO.favor}">${f} ${datos.textos.favor}</span> · <span style="color:${TEXTO.contra}">${c} ${datos.textos.contra}</span> · <span style="color:${TEXTO.sin}">${s} ${datos.textos.sin}</span>`;
+      const k = n > 0 ? 'favor' : n < 0 ? 'contra' : 'sin';
+      lectura.innerHTML = `<b style="color:${TEXTO[k]}">${fraseBalance({ favor: f, contra: c, sin: s }, datos.bal)}</b> · ${datos.sabe} ${tt ? Math.round((f + c) / tt * 100) : 0}% · <span style="color:${TEXTO.favor}">${f} ${datos.textos.favor}</span> · <span style="color:${TEXTO.contra}">${c} ${datos.textos.contra}</span> · <span style="color:${TEXTO.sin}">${s} ${datos.textos.sin}</span>`;
       if (fecha) fecha.textContent = fmt(p.fecha);
     };
 
@@ -92,21 +96,33 @@ const respaldo = espacioSVG(puntos, { ancho: 640, alto: 480, textos });
         T(P(0, 0, k), String(k), '#888', 26, 'center', 0, 36, 400);
         T(P(0, k, 0), String(k), '#888', 26, 'right', -16, 8, 400);
       }
+      const flecha = (a: number[], b: number[], color: string, ancho: number, alfa = 1) => {
+        const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy);
+        if (l < 2) return;
+        const ux = dx / l, uy = dy / l, pt = ancho * 2.4, bx = b[0] - ux * pt, by = b[1] - uy * pt;
+        L(a, [bx, by], color, ancho, [], alfa);
+        g.globalAlpha = alfa; g.fillStyle = color; g.beginPath(); g.moveTo(b[0], b[1]); g.lineTo(bx - uy * pt * 0.6, by + ux * pt * 0.6); g.lineTo(bx + uy * pt * 0.6, by - ux * pt * 0.6); g.closePath(); g.fill(); g.globalAlpha = 1;
+      };
       const hasta = Math.floor(pos);
-      const rastro = puntos.slice(0, hasta + 1).map(p => P(p.f, p.s, p.c));
+      puntos.slice(0, hasta).forEach(v => {
+        flecha(o, P(v.f, 0, 0), COLORES.favor, 5, 0.22);
+        flecha(o, P(0, 0, v.c), COLORES.contra, 5, 0.22);
+        flecha(o, P(0, v.s, 0), COLORES.sin, 5, 0.22);
+      });
       const p = actual();
-      const q = P(p.f, p.s, p.c);
-      rastro.push(q);
-      for (let k = 1; k < rastro.length; k++) L(rastro[k - 1], rastro[k], '#9e9e9e', 4, [10, 10]);
-      rastro.slice(0, -1).forEach(r => { g.fillStyle = '#bdbdbd'; g.beginPath(); g.arc(r[0], r[1], 8, 0, 7); g.fill(); });
-      const color = COLORES[colorPunto(p)];
-      const base = P(p.f, 0, p.c);
-      L(o, base, color, 3, [4, 7], 0.6);
-      L(base, q, color, 3, [4, 7]);
-      L(o, q, color, 8, [], 0.55);
-      g.globalAlpha = 0.3; g.fillStyle = color; g.beginPath(); g.arc(base[0], base[1], 10, 0, 7); g.fill(); g.globalAlpha = 1;
-      g.fillStyle = color; g.beginPath(); g.arc(q[0], q[1], 22, 0, 7); g.fill();
-      g.strokeStyle = '#fff'; g.lineWidth = 5; g.stroke();
+      const mayor = Math.max(p.f, p.c, p.s);
+      if (mayor > 0) {
+        const arco = (fn: (a: number) => number[]) => { g.strokeStyle = '#8a8a8a'; g.lineWidth = 3; g.setLineDash([8, 10]); g.beginPath(); for (let k = 0; k <= 30; k++) { const q = fn((k / 30) * Math.PI / 2); k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); } g.stroke(); g.setLineDash([]); };
+        arco(a => P(mayor * Math.cos(a), 0, mayor * Math.sin(a)));
+        arco(a => P(mayor * Math.cos(a), mayor * Math.sin(a), 0));
+        arco(a => P(0, mayor * Math.sin(a), mayor * Math.cos(a)));
+      }
+      const pf = P(p.f, 0, 0), pc = P(0, 0, p.c), ps = P(0, p.s, 0);
+      L(pf, pc, '#555', 3, [8, 10]); L(pc, ps, '#555', 3, [8, 10]); L(ps, pf, '#555', 3, [8, 10]);
+      ([[ps, COLORES.sin], [pc, COLORES.contra], [pf, COLORES.favor]] as [number[], string][]).sort((a, b) => a[0][2] - b[0][2]).forEach(([q, color]) => flecha(o, q, color, 14));
+      T(pf, String(Math.round(p.f)), TEXTO.favor, 44, 'left', 18, -12);
+      T(pc, String(Math.round(p.c)), TEXTO.contra, 44, 'left', 18, -12);
+      T(ps, String(Math.round(p.s)), TEXTO.sin, 44, 'left', 18, -8);
     };
 
     const marcarPlay = () => fig.classList.toggle('jugando', jugando);
@@ -159,5 +175,7 @@ const respaldo = espacioSVG(puntos, { ancho: 640, alto: 480, textos });
   .esp-barra { flex: 1; accent-color: #111; }
   .esp-fecha { font-family: var(--fuente-mono); font-size: 0.7rem; color: #555; white-space: nowrap; text-align: right; }
   .esp-ayuda { margin: 0.4rem 0 0; font-family: var(--fuente-mono); font-size: 0.72rem; color: #777; }
+  .esp-claves { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; margin: 0.4rem 0 0; font-family: var(--fuente-mono); font-size: 0.72rem; text-transform: uppercase; color: #555; }
+  .esp-claves span { display: inline-flex; align-items: center; }
   @media print { .esp-canvas { display: none !important; } .esp-plano { visibility: visible !important; } .esp-tiempo, .esp-ayuda { display: none; } }
 </style>

@@ -111,3 +111,28 @@ test('historias: agrupa por historia y elige candidatas por personas y tema', as
   assert.ok(cand.some(n => n.id === 'a') && cand.some(n => n.id === 'b'));
   assert.ok(!cand.some(n => n.id === 'c'));
 });
+
+test('fuentes: un canal de video cuenta como una sola fuente y no se repiten links', async () => {
+  const { claveFuente, fuentesUnicas } = await import('../src/lib/fuentes');
+  const urls = ['https://www.youtube.com/watch?v=a1', 'https://www.youtube.com/watch?v=b2', 'https://www.youtube.com/watch?v=a1#t=3', 'https://www.youtube.com/@canal/videos', 'https://www.inegi.org.mx/x'];
+  const unicas = fuentesUnicas(urls);
+  assert.equal(unicas.length, 4);
+  assert.equal(new Set(unicas.map(claveFuente)).size, 3);
+});
+
+test('balance: frase clara para empate, a favor y en contra', async () => {
+  const { fraseBalance } = await import('../src/lib/tarjeta');
+  const tx = { empate: 'Empate', favor: 'Se inclina a favor por {n}', contra: 'Se inclina en contra por {n}', de: 'de {t} afirmaciones', etqFavor: 'a favor', etqContra: 'en contra' };
+  assert.equal(fraseBalance({ favor: 1, contra: 1, sin: 0 }, tx), 'Empate: 1 a favor, 1 en contra');
+  assert.equal(fraseBalance({ favor: 3, contra: 2, sin: 1 }, tx), 'Se inclina a favor por 1 de 6 afirmaciones');
+  assert.equal(fraseBalance({ favor: 0, contra: 2, sin: 1 }, tx), 'Se inclina en contra por 2 de 3 afirmaciones');
+});
+
+test('tarjeta: minimo una afirmacion de cada estado y orden por cantidad', async () => {
+  const { agruparParaTarjeta } = await import('../src/lib/tarjeta');
+  const i = (e: string) => ({ estado_evidencia: e });
+  const grupos = agruparParaTarjeta([i('EN CONTRA'), i('CON EVIDENCIA A FAVOR'), i('CON EVIDENCIA A FAVOR'), i('SIN EVIDENCIA'), i('CON EVIDENCIA A FAVOR')], 1, 3);
+  assert.deepEqual(grupos.map(g => g.k), ['favor', 'contra', 'sin']);
+  assert.deepEqual(grupos.map(g => g.mostradas.length), [1, 1, 1]);
+  assert.equal(grupos[0].resto, 2);
+});

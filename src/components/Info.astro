@@ -1,0 +1,7 @@
+---
+import { getLangFromUrl, useTranslations } from '../i18n/utils';
+interface Props { texto: string }
+const { texto } = Astro.props;
+const t = useTranslations(getLangFromUrl(Astro.url));
+---
+<span class="info"><button type="button" class="info-btn" aria-expanded="false" aria-label={t('info.label')} title={t('info.label')}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg></button><span class="info-txt" role="tooltip">{texto}</span></span>

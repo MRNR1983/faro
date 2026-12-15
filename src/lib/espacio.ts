@@ -9,8 +9,8 @@ export const CAMARA_BASE: Camara = { ay: -0.75, ax: 0.55 };
 const limpio = (s: string) => String(s).replace(/[&<>"']/g, '');
 
 export function escalaEspacio(puntos: PuntoEspacio[]): number {
-  const max = Math.max(4, ...puntos.flatMap(p => [p.f, p.c, p.s]));
-  return Math.ceil(max / 2) * 2;
+  const max = Math.max(1, ...puntos.flatMap(p => [p.f, p.c, p.s]));
+  return Math.max(3, Math.ceil(max) + 1);
 }
 
 export function proyectar(f: number, s: number, c: number, cam: Camara, escala: number, M: number, cx: number, cy: number): [number, number, number] {
@@ -28,12 +28,12 @@ export function colorPunto(p: PuntoEspacio): keyof typeof COLORES & ('favor' | '
 
 export function mejorCamara(p: PuntoEspacio, M: number): Camara {
   let mejor = CAMARA_BASE, puntaje = -Infinity;
-  for (let ay = -1.25; ay <= -0.25; ay += 0.1) {
+  for (let ay = -1.2; ay <= -0.3; ay += 0.05) {
     const cam = { ay, ax: CAMARA_BASE.ax };
     const o = proyectar(0, 0, 0, cam, 10, M, 0, 0);
-    const q = proyectar(p.f, p.s, p.c, cam, 10, M, 0, 0);
-    const base = proyectar(p.f, 0, p.c, cam, 10, M, 0, 0);
-    const v = Math.hypot(q[0] - o[0], q[1] - o[1]) + 0.5 * Math.hypot(base[0] - o[0], base[1] - o[1]) - Math.abs(ay - CAMARA_BASE.ay) * 8;
+    const largo = (q: [number, number, number]) => Math.hypot(q[0] - o[0], q[1] - o[1]);
+    const vals = [p.f ? largo(proyectar(p.f, 0, 0, cam, 10, M, 0, 0)) : Infinity, p.c ? largo(proyectar(0, 0, p.c, cam, 10, M, 0, 0)) : Infinity, p.s ? largo(proyectar(0, p.s, 0, cam, 10, M, 0, 0)) : Infinity];
+    const v = Math.min(...vals) - Math.abs(ay - CAMARA_BASE.ay) * 4;
     if (v > puntaje) { puntaje = v; mejor = cam; }
   }
   return mejor;
@@ -95,18 +95,39 @@ export function espacioSVG(puntos: PuntoEspacio[], opciones: { ancho?: number; a
     }
   }
   const o = P(0, 0, 0);
-  const pts = puntos.map(p => P(p.f, p.s, p.c));
-  for (let k = 1; k < pts.length; k++) partes.push(linea(pts[k - 1], pts[k], '#9e9e9e', Math.max(1, W / 260), '4 4'));
-  pts.slice(0, -1).forEach(p => partes.push(`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${Math.max(2, W / 130).toFixed(1)}" fill="#bdbdbd"/>`));
-  const q = pts[pts.length - 1];
-  const k = colorPunto(actual);
-  const color = COLORES[k];
-  const base = P(actual.f, 0, actual.c);
-  partes.push(linea(o, base, color, Math.max(1, W / 300), '2 3', 0.6));
-  partes.push(linea(base, q, color, Math.max(1, W / 260), '2 3'));
-  partes.push(linea(o, q, color, Math.max(2, W / 110), '', 0.55));
-  partes.push(`<circle cx="${base[0].toFixed(1)}" cy="${base[1].toFixed(1)}" r="${Math.max(2, W / 110).toFixed(1)}" fill="${color}" opacity="0.3"/>`);
-  partes.push(`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${Math.max(4, W / 40).toFixed(1)}" fill="${color}" stroke="#ffffff" stroke-width="${Math.max(1.5, W / 200).toFixed(1)}"/>`);
+  const grueso = Math.max(2.5, W / 75);
+  const flechaSVG = (a: number[], b: number[], color: string, ancho: number, opacidad = 1) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy);
+    if (l < 1) return '';
+    const ux = dx / l, uy = dy / l, pt = ancho * 2.4;
+    const bx = b[0] - ux * pt, by = b[1] - uy * pt;
+    return `<g opacity="${opacidad}"><line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="${color}" stroke-width="${ancho}" stroke-linecap="round"/><path d="M${b[0].toFixed(1)} ${b[1].toFixed(1)} L${(bx - uy * pt * 0.6).toFixed(1)} ${(by + ux * pt * 0.6).toFixed(1)} L${(bx + uy * pt * 0.6).toFixed(1)} ${(by - ux * pt * 0.6).toFixed(1)} Z" fill="${color}"/></g>`;
+  };
+  puntos.slice(0, -1).forEach(p => {
+    partes.push(flechaSVG(o, P(p.f, 0, 0), COLORES.favor, grueso * 0.45, 0.25));
+    partes.push(flechaSVG(o, P(0, 0, p.c), COLORES.contra, grueso * 0.45, 0.25));
+    partes.push(flechaSVG(o, P(0, p.s, 0), COLORES.sin, grueso * 0.45, 0.25));
+  });
+  const mayor = Math.max(actual.f, actual.c, actual.s);
+  if (mayor > 0) {
+    const arco = (fn: (a: number) => number[]) => {
+      const pts: string[] = [];
+      for (let k = 0; k <= 24; k++) { const p = fn((k / 24) * Math.PI / 2); pts.push(`${p[0].toFixed(1)},${p[1].toFixed(1)}`); }
+      return `<polyline points="${pts.join(' ')}" fill="none" stroke="#8a8a8a" stroke-width="${Math.max(1, W / 320)}" stroke-dasharray="4 5"/>`;
+    };
+    partes.push(arco(a => P(mayor * Math.cos(a), 0, mayor * Math.sin(a))));
+    partes.push(arco(a => P(mayor * Math.cos(a), mayor * Math.sin(a), 0)));
+    partes.push(arco(a => P(0, mayor * Math.sin(a), mayor * Math.cos(a))));
+  }
+  const pf = P(actual.f, 0, 0), pc = P(0, 0, actual.c), ps = P(0, actual.s, 0);
+  const tri = [pf, pc, ps].map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+  partes.push(`<polygon points="${tri}" fill="none" stroke="#555" stroke-width="${Math.max(1, W / 300)}" stroke-dasharray="4 5"/>`);
+  const orden = ([['s', ps, COLORES.sin], ['c', pc, COLORES.contra], ['f', pf, COLORES.favor]] as [string, number[], string][]).sort((a, b) => a[1][2] - b[1][2]);
+  orden.forEach(([, p, color]) => partes.push(flechaSVG(o, p, color, grueso)));
+  if (tx) {
+    const num = (p: number[], v: number, color: string) => `<text x="${(p[0] + fs * 0.5).toFixed(1)}" y="${(p[1] - fs * 0.4).toFixed(1)}" font-family="${fuente}" font-size="${Math.round(fs * 1.35)}" font-weight="700" fill="${color}">${v}</text>`;
+    partes.push(num(pf, actual.f, TEXTO.favor), num(pc, actual.c, TEXTO.contra), num(ps, actual.s, TEXTO.sin));
+  }
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${partes.join('')}</svg>`;
 }
 

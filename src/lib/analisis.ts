@@ -109,8 +109,9 @@ titular: the headline of the article copied word for word from the text, or an e
 titular_nivel: exactly one of bajo, medio, alto: how much the headline exaggerates, uses clickbait or promises more than the text delivers.
 resumen: neutral summary, 2 to 4 sentences.
 tema_principal: short topic title.
-figuras: array of up to 6 objects {nombre, tipo} for people, institutions and experts named in the text; tipo is exactly one of: persona, institucion, experto (experto = analyst, academic or specialist quoted for their expertise).
-afirmaciones: array of strings.
+figuras: array of up to 6 objects {nombre, tipo} for people, institutions and experts named in the text (never websites, watermarks, logos or image credits); tipo is exactly one of: persona, institucion, experto (experto = analyst, academic or specialist quoted for their expertise).
+afirmaciones: array of strings. Each claim must be stated in the text itself; never add claims the text does not make, even to refute them.
+frases_origen: array with the same length as afirmaciones: for each claim, the sentence of the text it comes from, copied word for word.
 tipos_afirmacion: array with the same length as afirmaciones; each item is exactly one of: hecho, opinion, acusacion, prediccion (hecho = verifiable fact; opinion = value judgment; acusacion = accusation of wrongdoing against someone; prediccion = statement about the future).
 citas: array of up to 6 objects {quien, cita}: direct quotes that the text attributes to a named person or institution. cita MUST be copied word for word from the text (max 40 words); quien is the full name as written in the text. If there are no direct quotes, return an empty array.
 lenguaje: {nivel, marcas}. nivel is exactly one of: bajo, medio, alto, measuring emotionally loaded words, clickbait, insinuations and generalizations. marcas is an array of up to 6 objects {cita, razon}: cita MUST be copied word for word from the text (max 12 words); razon explains in one short sentence why it is loaded. If the text is neutral, nivel is bajo and marcas is empty.` },
@@ -128,6 +129,23 @@ lenguaje: {nivel, marcas}. nivel is exactly one of: bajo, medio, alto, measuring
   }
   const base = plano(textoOriginal);
   const esta = (s: string) => { const p = plano(s); return p.length > 0 && base.includes(p); };
+  const oracionesTexto = String(textoOriginal).split(/(?<=[.!?\n])\s+/).map(x => x.trim()).filter(x => x.split(/\s+/).length >= 4);
+  const frases: string[] = Array.isArray(resultado.frases_origen) ? resultado.frases_origen.map((x: unknown) => String(x ?? '')) : [];
+  const tiposPrevios: unknown[] = Array.isArray(resultado.tipos_afirmacion) ? resultado.tipos_afirmacion : [];
+  const conserva = resultado.afirmaciones.map((a: string, k: number) => {
+    const frase = frases[k] ?? '';
+    if (frase && esta(frase)) return true;
+    return oracionesTexto.some(o => parecido(String(a), o) >= 0.5);
+  });
+  if (conserva.some(Boolean)) {
+    resultado.afirmaciones = resultado.afirmaciones.filter((_: unknown, k: number) => conserva[k]);
+    resultado.tipos_afirmacion = tiposPrevios.filter((_, k) => conserva[k]);
+    resultado.frases_origen = frases.filter((_, k) => conserva[k]);
+  }
+  const pareceDominio = /(https?:|www\.|\.[a-z]{2,4}(\/|$)|©)/i;
+  const nombrado = (n: string) => { const p = plano(n); return p.length > 0 && (base.includes(p) || p.split(' ').filter(w => w.length >= 4).some(w => base.includes(w))); };
+  resultado.entidades = (resultado.entidades as { nombre: string }[]).filter(e => !pareceDominio.test(e.nombre) && nombrado(e.nombre));
+  resultado.figuras = resultado.entidades.map((e: { nombre: string }) => e.nombre);
   const lg = resultado.lenguaje ?? {};
   const marcas = (Array.isArray(lg.marcas) ? lg.marcas : []).map((m: any) => ({ cita: String(m?.cita ?? '').trim(), razon: String(m?.razon ?? '').trim() })).filter((m: any) => m.cita && esta(m.cita));
   const nivel = ['bajo', 'medio', 'alto'].includes(lg.nivel) ? lg.nivel : 'bajo';
@@ -221,10 +239,6 @@ export async function verificarNota(e: EntradaVerificar) {
   const existente = url !== 'texto' ? previas.find(n => n.url === url) : undefined;
   const idNota = existente?.id ?? (supabaseServer() ? 'n-' : 'local-') + sello;
   const entidadesNota = normalizarEntidades(entidades ?? figuras ?? []);
-  const historiaP = enlazarHistoria(
-    { id: idNota, fecha, tema: tema_principal, resumen: resumen ?? '', idioma, entidades: entidadesNota },
-    previas.filter(n => n.id !== idNota),
-  ).catch(err => { console.error('[faro] Historia:', (err as Error).message); return null; });
   const nombreIdioma = ({ es: 'Spanish', en: 'English', pt: 'Portuguese' } as Record<string, string>)[String(idioma ?? '').slice(0, 2)] ?? '';
 
   const tavilyRes = await fetch('https://api.tavily.com/search', {
@@ -239,13 +253,17 @@ export async function verificarNota(e: EntradaVerificar) {
 
   const crudo = await pedirJSON([
     { role: 'system', content: `You are a fact checker. Evaluate these claims against the external evidence: ${JSON.stringify(afirmaciones)}. Write every text value in the SAME language as the claims (never translate them)${nombreIdioma ? `, that is, in ${nombreIdioma}, even when the evidence is in another language` : ''}. Return a JSON object with exactly these untranslated keys:
-ideas: array of objects {enunciado, estado_evidencia, explicacion, fuentes, confianza}. estado_evidencia is exactly one of these codes, untranslated: CON EVIDENCIA A FAVOR, EN CONTRA, SIN EVIDENCIA. fuentes is an array of URLs taken only from the evidence. confianza is a number from 0 to 1: how clearly the evidence supports the estado you chose (below 0.6 when sources are few, indirect, old or contradict each other).
+ideas: array of objects {enunciado, estado_evidencia, explicacion, fuentes, confianza, matiz, fuente_interesada, falta}. falta: array of up to 2 objects {dato, fuente}: concrete facts from the evidence that this claim leaves out and that change how it should be read (figures, dates, who said it, what happened next); fuente MUST be one of the evidence URLs; empty array if none. matiz: one short sentence when the evidence only partly supports or contradicts the claim (for example the figures differ, the date or place does not match, or only part is confirmed); an empty string otherwise. fuente_interesada: true when the main evidence comes from a party with an interest in the claim (for example a government about its own results, a company about itself); false otherwise. estado_evidencia is exactly one of these codes, untranslated: CON EVIDENCIA A FAVOR, EN CONTRA, SIN EVIDENCIA. fuentes is an array of URLs taken only from the evidence. confianza is a number from 0 to 1: how clearly the evidence supports the estado you chose (below 0.6 when sources are few, indirect, old or contradict each other).
 Weigh the balance of the evidence for every claim, including indirect evidence: if reliable sources contradict what the claim states or implies (for example, official data and independent analysts agree with figures the claim calls false or manipulated), mark EN CONTRA; if they confirm it, CON EVIDENCIA A FAVOR. Use SIN EVIDENCIA only when the evidence says nothing either way. Start explicacion with one short sentence that states that balance and why.
 Judge each source by its fit for the topic, not by a fixed ranking: an official site is reliable for its own statistics but may be partial on political matters about its own government; a specialized outlet can be reliable within its field. Prefer independent sources and say so in explicacion when the evidence comes from an interested party.
+resumen_final: neutral summary in 2 to 4 sentences of what the story says and what the evidence found, consistent with the estado of every claim; never say the information is unverifiable when claims have evidence.
+entidades_evidencia: array of up to 6 objects {nombre, tipo} for people and institutions named in the evidence that matter for these claims; tipo is exactly one of persona, institucion, experto; never websites or brands.
 contexto_faltante: array of up to 5 objects {dato, fuente}: relevant context that the claims or the summary leave out, taken ONLY from the evidence; fuente MUST be one of the evidence URLs. If there is none, return an empty array.` },
     { role: 'user', content: `RESUMEN DE LA NOTA:\n${resumen ?? ''}\n\nEVIDENCIA:\n${evidenciaTexto}` }
   ]);
 
+  const resumenFinal = String(crudo.resumen_final ?? crudo.final_summary ?? '').trim() || (resumen ?? '');
+  const entidadesEvidencia = normalizarEntidades(Array.isArray(crudo.entidades_evidencia) ? crudo.entidades_evidencia : []).filter(x => !/(https?:|www\.|\.[a-z]{2,4}(\/|$))/i.test(x.nombre) && !entidadesNota.some(y => y.nombre.toLowerCase() === x.nombre.toLowerCase())).slice(0, 6);
   const lista = Array.isArray(crudo.ideas) ? crudo.ideas : (Object.values(crudo).find((v: any) => Array.isArray(v)) as any[] ?? []);
   const estados = ['CON EVIDENCIA A FAVOR', 'EN CONTRA', 'SIN EVIDENCIA'];
   const ideasEvaluadas = lista.map((i: any) => {
@@ -256,6 +274,9 @@ contexto_faltante: array of up to 5 objects {dato, fuente}: relevant context tha
       explicacion: String(i.explicacion ?? i.explicação ?? i.explanation ?? ''),
       fuentes: (Array.isArray(i.fuentes) ? i.fuentes : (i.fontes ?? i.sources ?? [])).map(String).filter((u: string) => /^https?:\/\//.test(u)),
       confianza: Number(i.confianza ?? i.confidence ?? NaN),
+      matiz: String(i.matiz ?? i.nuance ?? '').trim().slice(0, 240),
+      fuente_interesada: i.fuente_interesada === true || i.fuente_interesada === 'true',
+      falta: (Array.isArray(i.falta) ? i.falta : []).map((f: any) => ({ dato: String(f?.dato ?? '').trim().slice(0, 240), fuente: String(f?.fuente ?? '').trim() })).filter((f: any) => f.dato && urlsEvidencia.has(f.fuente)).slice(0, 2),
     };
   }).filter((i: any) => i.enunciado).map((i: any) => {
     const tipos: string[] = Array.isArray(e.tipos_afirmacion) ? e.tipos_afirmacion : [];
@@ -289,8 +310,8 @@ contexto_faltante: array of up to 5 objects {dato, fuente}: relevant context tha
 
   const version: Version = {
     fecha,
-    huella: await huella({ url, fecha, resumen: resumen ?? '', ideas: ideasEvaluadas }),
-    resumen: resumen ?? '',
+    huella: await huella({ url, fecha, resumen: resumenFinal, ideas: ideasEvaluadas }),
+    resumen: resumenFinal,
     ideas: ideasEvaluadas.map((i: any) => ({ enunciado: i.enunciado, estado_evidencia: i.estado_evidencia, fuentes: i.fuentes })),
     ...(e.texto_huella ? { texto_huella: e.texto_huella } : {}),
     ...(e.copia?.url ? { copia: e.copia.url } : {}),
@@ -300,6 +321,8 @@ contexto_faltante: array of up to 5 objects {dato, fuente}: relevant context tha
   };
   const analisis: Analisis = {
     entidades: entidadesNota,
+    ...(entidadesEvidencia.length ? { entidades_evidencia: entidadesEvidencia } : {}),
+    ...(resumenFinal !== (resumen ?? '') ? { resumen_original: resumen ?? '' } : {}),
     lenguaje: lenguaje && typeof lenguaje === 'object' ? lenguaje : { nivel: 'bajo', marcas: [] },
     faltante,
     eco,
@@ -313,7 +336,10 @@ contexto_faltante: array of up to 5 objects {dato, fuente}: relevant context tha
     },
   };
 
-  const enlace = await historiaP;
+  const enlace = await enlazarHistoria(
+    { id: idNota, fecha, tema: tema_principal, resumen: resumenFinal, idioma, entidades: entidadesNota },
+    previas.filter(n => n.id !== idNota),
+  ).catch(err => { console.error('[faro] Historia:', (err as Error).message); return null; });
   if (enlace) {
     analisis.traduccion = enlace.traduccion;
     analisis.historia = existente?.analisis.historia && enlace.historia.estado === 'inicio' ? existente.analisis.historia : enlace.historia;
@@ -324,7 +350,7 @@ contexto_faltante: array of up to 5 objects {dato, fuente}: relevant context tha
 
   const notaFinal = {
     id: idNota,
-    url, fecha, resumen, tema_principal,
+    url, fecha, resumen: resumenFinal, tema_principal,
     figuras: analisis.entidades?.map(x => x.nombre) ?? [],
     idioma,
     ideas: ideasEvaluadas,

@@ -70,6 +70,31 @@ const imagen = new URL(image, Astro.url).href;
   <body>
     <slot />
     <AvisoInstalar />
+    <script>
+      const cerrarInfo = (salvo?: Element | null) => document.querySelectorAll('.info.abierta').forEach(x => { if (x !== salvo) { x.classList.remove('abierta'); x.querySelector('.info-btn')?.setAttribute('aria-expanded', 'false'); } });
+      document.addEventListener('click', e => {
+        const b = (e.target as HTMLElement).closest('.info-btn');
+        if (!b) { cerrarInfo(); return; }
+        e.preventDefault();
+        e.stopPropagation();
+        const caja = b.closest('.info')!;
+        cerrarInfo(caja);
+        const abierta = caja.classList.toggle('abierta');
+        b.setAttribute('aria-expanded', String(abierta));
+        const txt = caja.querySelector<HTMLElement>('.info-txt');
+        if (abierta && txt) {
+          txt.style.left = '50%';
+          txt.style.transform = 'translateX(-50%)';
+          const r = txt.getBoundingClientRect();
+          const margen = 8;
+          let mover = 0;
+          if (r.left < margen) mover = margen - r.left;
+          else if (r.right > innerWidth - margen) mover = innerWidth - margen - r.right;
+          if (mover) txt.style.transform = `translateX(calc(-50% + ${mover}px))`;
+        }
+      });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarInfo(); });
+    </script>
     <footer class="faro-pie">
       <nav>
         <a href={localePath(lang, '/manifiesto')}>{t('nav.manifesto')}</a>
@@ -80,6 +105,13 @@ const imagen = new URL(image, Astro.url).href;
       <p>Disrupthings</p>
     </footer>
     <style is:global>
+      .info { position: relative; display: inline-flex; vertical-align: middle; margin-left: 0.2rem; }
+      .info-btn { width: 28px; height: 28px; border: none; background: transparent; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; cursor: pointer; color: #777; }
+      .info-btn:hover, .info-btn:focus-visible, .info.abierta .info-btn { color: #111; background: #f0f0f0; }
+      .info-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+      .info-txt { display: none; position: absolute; z-index: 60; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); width: max-content; max-width: min(280px, 80vw); background: #111; color: #fff; font-family: var(--fuente-sans); font-size: 0.82rem; font-weight: 400; line-height: 1.45; text-transform: none; letter-spacing: 0; text-align: left; padding: 0.6rem 0.75rem; border-radius: 10px; box-shadow: 0 8px 20px rgba(0,0,0,.18); }
+      .info.abierta .info-txt { display: block; }
+      @media print { .info { display: none !important; } }
       .faro-pie { border-top: 1px solid #eaeaea; margin-top: 4rem; padding: 2rem 1.5rem; font-family: var(--fuente-mono); font-size: 0.8rem; color: #555; text-align: center; }
       .faro-pie nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.5rem; margin-bottom: 0.75rem; }
       .faro-pie a { text-transform: uppercase; font-weight: 700; color: #111 !important; }
