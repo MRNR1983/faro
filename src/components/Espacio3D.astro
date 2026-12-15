@@ -1,0 +1,163 @@
+---
+import { getLangFromUrl, useTranslations } from '../i18n/utils';
+import { dateLocale } from '../i18n/ui';
+import { espacioSVG, type PuntoEspacio } from '../lib/espacio';
+
+interface Props { puntos: PuntoEspacio[] }
+const { puntos } = Astro.props;
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const textos = { favor: t('ring.favor'), contra: t('ring.contra'), sin: t('ring.sin') };
+const datos = { puntos, textos, dateLoc: dateLocale[lang], de: t('vec.of'), sabe: t('vec.knows'), balance: t('esp.balance') };
+const respaldo = espacioSVG(puntos, { ancho: 640, alto: 480, textos });
+---
+<figure class="espacio" data-espacio={JSON.stringify(datos)}>
+  <div class="esp-lienzo">
+    <div class="esp-plano" set:html={respaldo} />
+    <canvas class="esp-canvas" width="1280" height="960" aria-label={t('esp.aria')}></canvas>
+  </div>
+  <figcaption class="esp-pie">
+    <p class="esp-lectura"></p>
+    {puntos.length > 1 && (
+      <div class="esp-tiempo">
+        <button type="button" class="esp-play" aria-label={t('esp.play')} title={t('esp.play')}><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M7 4v16l13-8z"/><path class="i-pausa" d="M7 4h4v16H7zM13 4h4v16h-4z"/></svg></button>
+        <input type="range" class="esp-barra" min="0" max={puntos.length - 1} step="0.02" value={puntos.length - 1} aria-label={t('esp.time')} />
+        <span class="esp-fecha"></span>
+      </div>
+    )}
+    <p class="esp-ayuda">{t('esp.help')}</p>
+  </figcaption>
+</figure>
+
+<script>
+  import { proyectar, geometriaEspacio, escalaEspacio, colorPunto, mejorCamara } from '../lib/espacio';
+  import { COLORES, TEXTO } from '../lib/anillo';
+
+  document.querySelectorAll<HTMLElement>('figure.espacio').forEach(fig => {
+    const datos = JSON.parse(fig.dataset.espacio || '{}');
+    const puntos: { f: number; c: number; s: number; fecha?: string }[] = datos.puntos ?? [];
+    if (!puntos.length) return;
+    const canvas = fig.querySelector('canvas') as HTMLCanvasElement;
+    const g = canvas.getContext('2d');
+    if (!g) return;
+    fig.classList.add('vivo');
+    const W = canvas.width, H = canvas.height;
+    const M = escalaEspacio(puntos);
+    const cam = { ...mejorCamara(puntos[puntos.length - 1], M) };
+    let pos = puntos.length - 1;
+    let arrastrando = false, px = 0, py = 0, girando = true, jugando = false;
+    const lectura = fig.querySelector('.esp-lectura') as HTMLElement;
+    const barra = fig.querySelector<HTMLInputElement>('.esp-barra');
+    const fecha = fig.querySelector<HTMLElement>('.esp-fecha');
+    const play = fig.querySelector<HTMLButtonElement>('.esp-play');
+    const fmt = (iso?: string) => { if (!iso) return ''; const d = new Date(iso); return isNaN(+d) ? '' : d.toLocaleString(datos.dateLoc, { dateStyle: 'medium', timeStyle: 'short' }); };
+
+    const actual = () => {
+      const i = Math.floor(pos), k = pos - i;
+      const a = puntos[i], b = puntos[Math.min(i + 1, puntos.length - 1)];
+      return { f: a.f + (b.f - a.f) * k, c: a.c + (b.c - a.c) * k, s: a.s + (b.s - a.s) * k, fecha: (k > 0.5 ? b : a).fecha };
+    };
+    const texto = () => {
+      const p = actual();
+      const f = Math.round(p.f), c = Math.round(p.c), s = Math.round(p.s), tt = f + c + s, n = f - c;
+      lectura.innerHTML = `<b style="color:${TEXTO[colorPunto(p)]}">${datos.balance} ${n > 0 ? '+' + n : n < 0 ? '−' + -n : '0'} ${datos.de.replace('{t}', String(tt))}</b> · ${datos.sabe} ${tt ? Math.round((f + c) / tt * 100) : 0}% · <span style="color:${TEXTO.favor}">${f} ${datos.textos.favor}</span> · <span style="color:${TEXTO.contra}">${c} ${datos.textos.contra}</span> · <span style="color:${TEXTO.sin}">${s} ${datos.textos.sin}</span>`;
+      if (fecha) fecha.textContent = fmt(p.fecha);
+    };
+
+    const dibujar = () => {
+      const { escala, cx, cy } = geometriaEspacio(W, H, M, cam, 110);
+      const P = (f: number, s: number, c: number) => proyectar(f, s, c, cam, escala, M, cx, cy);
+      const L = (a: number[], b: number[], color: string, ancho: number, guion: number[] = [], alfa = 1) => { g.globalAlpha = alfa; g.strokeStyle = color; g.lineWidth = ancho; g.setLineDash(guion); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; };
+      const T = (p: number[], txt: string, color: string, tam: number, ancla: CanvasTextAlign = 'left', dx = 0, dy = 0, peso = 700) => { g.fillStyle = color; g.font = `${peso} ${tam}px Inter, sans-serif`; g.textAlign = ancla; g.fillText(txt, p[0] + dx, p[1] + dy); };
+      g.clearRect(0, 0, W, H);
+      g.fillStyle = '#fafafa';
+      g.beginPath();
+      [P(0, 0, 0), P(M, 0, 0), P(M, 0, M), P(0, 0, M)].forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
+      g.closePath(); g.fill();
+      for (let i = 0; i <= M; i++) {
+        L(P(i, 0, 0), P(i, 0, M), '#d6d6d6', 2);
+        L(P(0, 0, i), P(M, 0, i), '#d6d6d6', 2);
+        if (i % 2 === 0) { L(P(0, i, 0), P(0, i, M), '#d6d6d6', 2, [6, 8]); L(P(0, i, 0), P(M, i, 0), '#d6d6d6', 2, [6, 8]); L(P(i, 0, 0), P(i, M, 0), '#d6d6d6', 2, [6, 8]); L(P(0, 0, i), P(0, M, i), '#d6d6d6', 2, [6, 8]); }
+      }
+      L(P(0, 0, 0), P(M + 0.5, 0, 0), COLORES.favor, 6);
+      L(P(0, 0, 0), P(0, 0, M + 0.5), COLORES.contra, 6);
+      L(P(0, 0, 0), P(0, M + 0.5, 0), COLORES.sin, 6);
+      const o = P(0, 0, 0);
+      const pX = P(M + 1, 0, 0), pZ = P(0, 0, M + 1), pY = P(0, M + 0.9, 0);
+      T(pX, datos.textos.favor, TEXTO.favor, 34, pX[0] > o[0] ? 'left' : 'right', 0, 12);
+      T(pZ, datos.textos.contra, TEXTO.contra, 34, pZ[0] > o[0] ? 'left' : 'right', 0, 12);
+      T(pY, datos.textos.sin, TEXTO.sin, 34, 'center', 0, -8);
+      for (let k = 2; k <= M; k += 2) {
+        T(P(k, 0, 0), String(k), '#888', 26, 'center', 0, 36, 400);
+        T(P(0, 0, k), String(k), '#888', 26, 'center', 0, 36, 400);
+        T(P(0, k, 0), String(k), '#888', 26, 'right', -16, 8, 400);
+      }
+      const hasta = Math.floor(pos);
+      const rastro = puntos.slice(0, hasta + 1).map(p => P(p.f, p.s, p.c));
+      const p = actual();
+      const q = P(p.f, p.s, p.c);
+      rastro.push(q);
+      for (let k = 1; k < rastro.length; k++) L(rastro[k - 1], rastro[k], '#9e9e9e', 4, [10, 10]);
+      rastro.slice(0, -1).forEach(r => { g.fillStyle = '#bdbdbd'; g.beginPath(); g.arc(r[0], r[1], 8, 0, 7); g.fill(); });
+      const color = COLORES[colorPunto(p)];
+      const base = P(p.f, 0, p.c);
+      L(o, base, color, 3, [4, 7], 0.6);
+      L(base, q, color, 3, [4, 7]);
+      L(o, q, color, 8, [], 0.55);
+      g.globalAlpha = 0.3; g.fillStyle = color; g.beginPath(); g.arc(base[0], base[1], 10, 0, 7); g.fill(); g.globalAlpha = 1;
+      g.fillStyle = color; g.beginPath(); g.arc(q[0], q[1], 22, 0, 7); g.fill();
+      g.strokeStyle = '#fff'; g.lineWidth = 5; g.stroke();
+    };
+
+    const marcarPlay = () => fig.classList.toggle('jugando', jugando);
+    const cuadro = () => {
+      if (girando && !arrastrando && !matchMedia('(prefers-reduced-motion: reduce)').matches) cam.ay += 0.0025;
+      if (jugando) {
+        pos = Math.min(puntos.length - 1, pos + 0.012);
+        if (barra) barra.value = String(pos);
+        texto();
+        if (pos >= puntos.length - 1) { jugando = false; marcarPlay(); }
+      }
+      dibujar();
+      requestAnimationFrame(cuadro);
+    };
+    texto();
+    cuadro();
+    setTimeout(() => { girando = false; }, 6000);
+
+    canvas.addEventListener('pointerdown', e => { arrastrando = true; girando = false; px = e.clientX; py = e.clientY; canvas.setPointerCapture(e.pointerId); });
+    canvas.addEventListener('pointermove', e => {
+      if (!arrastrando) return;
+      cam.ay += (e.clientX - px) * 0.01;
+      cam.ax = Math.max(-0.05, Math.min(1.35, cam.ax + (e.clientY - py) * 0.01));
+      px = e.clientX; py = e.clientY;
+    });
+    const soltar = () => { arrastrando = false; };
+    canvas.addEventListener('pointerup', soltar);
+    canvas.addEventListener('pointercancel', soltar);
+    barra?.addEventListener('input', () => { pos = Number(barra.value); jugando = false; marcarPlay(); texto(); });
+    play?.addEventListener('click', () => { jugando = !jugando; if (jugando && pos >= puntos.length - 1) pos = 0; marcarPlay(); });
+  });
+</script>
+
+<style>
+  .espacio { margin: 0; }
+  .esp-lienzo { position: relative; width: 100%; max-width: 640px; aspect-ratio: 4 / 3; border: 1px solid #eee; border-radius: 14px; background: #fff; overflow: hidden; }
+  .esp-plano :global(svg) { display: block; width: 100%; height: auto; }
+  .esp-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; display: none; }
+  .espacio.vivo .esp-canvas { display: block; }
+  .espacio.vivo .esp-plano { visibility: hidden; }
+  .esp-canvas:active { cursor: grabbing; }
+  .esp-pie { max-width: 640px; }
+  .esp-lectura { margin: 0.7rem 0 0; font-size: 0.95rem; line-height: 1.5; color: #333; }
+  .esp-tiempo { display: flex; align-items: center; gap: 0.7rem; margin-top: 0.6rem; }
+  .esp-play { width: 44px; height: 44px; border-radius: 50%; border: 1px solid #ccc; background: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+  .esp-play svg { width: 18px; height: 18px; fill: #111; }
+  .esp-play .i-pausa { display: none; }
+  .espacio.jugando .esp-play .i-pausa { display: inline; }
+  .espacio.jugando .esp-play .i-play { display: none; }
+  .esp-barra { flex: 1; accent-color: #111; }
+  .esp-fecha { font-family: var(--fuente-mono); font-size: 0.7rem; color: #555; white-space: nowrap; text-align: right; }
+  .esp-ayuda { margin: 0.4rem 0 0; font-family: var(--fuente-mono); font-size: 0.72rem; color: #777; }
+  @media print { .esp-canvas { display: none !important; } .esp-plano { visibility: visible !important; } .esp-tiempo, .esp-ayuda { display: none; } }
+</style>

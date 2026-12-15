@@ -358,6 +358,16 @@ const es = {
   'card.more.one': "+1 afirmación más en el link",
   'card.seeMoreState': "Ver {n} más",
   'card.qrCta': "La evidencia puede cambiar. Escanea y mira la versión de hoy.",
+  'vec.knows': "Se sabe",
+  'vec.of': "de {t}",
+  'vec.aria': "Balance {b} de {t}; se sabe {p}%: {f} a favor, {c} en contra, {s} sin evidencia",
+  'esp.balance': "Balance",
+  'esp.aria': "Espacio de evidencia en 3D. Arrastra para girarlo.",
+  'esp.play': "Ver cómo cambió",
+  'esp.time': "Versión en el tiempo",
+  'esp.help': "Arrastra para girar. Piso: a favor y en contra. Altura: sin evidencia.",
+  'esp.title': "Dónde cae esta nota",
+  'esp.legend': "Piso: a favor y en contra. Altura: sin evidencia.",
 };
 
 type Dict = Record<keyof typeof es, string>;
@@ -710,6 +720,16 @@ const en: Dict = {
   'card.more.one': "+1 more claim at the link",
   'card.seeMoreState': "See {n} more",
   'card.qrCta': "Evidence can change. Scan to see today's version.",
+  'vec.knows': "Known",
+  'vec.of': "of {t}",
+  'vec.aria': "Balance {b} of {t}; {p}% known: {f} for, {c} against, {s} without evidence",
+  'esp.balance': "Balance",
+  'esp.aria': "3D evidence space. Drag to rotate it.",
+  'esp.play': "See how it changed",
+  'esp.time': "Version over time",
+  'esp.help': "Drag to rotate. Floor: for and against. Height: no evidence.",
+  'esp.title': "Where this story lands",
+  'esp.legend': "Floor: for and against. Height: no evidence.",
 };
 
 const pt: Dict = {
@@ -1060,6 +1080,16 @@ const pt: Dict = {
   'card.more.one': "+1 afirmação a mais no link",
   'card.seeMoreState': "Ver mais {n}",
   'card.qrCta': "A evidência pode mudar. Escaneie e veja a versão de hoje.",
+  'vec.knows': "Se sabe",
+  'vec.of': "de {t}",
+  'vec.aria': "Balanço {b} de {t}; se sabe {p}%: {f} a favor, {c} contra, {s} sem evidência",
+  'esp.balance': "Balanço",
+  'esp.aria': "Espaço de evidência em 3D. Arraste para girar.",
+  'esp.play': "Ver como mudou",
+  'esp.time': "Versão no tempo",
+  'esp.help': "Arraste para girar. Piso: a favor e contra. Altura: sem evidência.",
+  'esp.title': "Onde esta nota cai",
+  'esp.legend': "Piso: a favor e contra. Altura: sem evidência.",
 };
 
 export const ui: Record<Lang, Dict> = { es, en, pt };

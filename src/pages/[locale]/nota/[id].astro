@@ -8,7 +8,9 @@ import { parecido } from '../../../lib/parecido';
 import { calcularSoberania } from '../../../lib/fuentes';
 import { historiaDe, enIdioma, idiomaNota } from '../../../lib/historias';
 import QRCode from 'qrcode';
-import { semaforoSVG, contar } from '../../../lib/anillo';
+import { contar } from '../../../lib/anillo';
+import { espacioSVG, puntosDeNota, qrConCinta } from '../../../lib/espacio';
+import Espacio3D from '../../../components/Espacio3D.astro';
 
 export const prerender = false;
 const { locale, id = '' } = Astro.params;
@@ -34,7 +36,14 @@ const porcentajeNacional = soberania && soberania.pais_nota !== 'sin_dato' && so
 const datoSoberania = porcentajeNacional === null ? '' : t('card.national', { p: porcentajeNacional, pais: nombrePais(soberania!.pais_nota) });
 const conteo = contar(nota?.ideas ?? []);
 const etiquetaAnillo = { favor: t('ring.favor'), contra: t('ring.contra'), sin: t('ring.sin') };
-const semaforoGrande = nota ? semaforoSVG(conteo, { tam: 46, etiquetas: etiquetaAnillo }) : '';
+const textosVector = { favor: t('ring.favor'), contra: t('ring.contra'), sabe: t('vec.knows'), balance: '', de: t('vec.of') };
+const totalIdeas = conteo.favor + conteo.contra + conteo.sin;
+const netoIdeas = conteo.favor - conteo.contra;
+const ariaVector = t('vec.aria', { b: netoIdeas > 0 ? `+${netoIdeas}` : netoIdeas, t: totalIdeas, p: totalIdeas ? Math.round((conteo.favor + conteo.contra) / totalIdeas * 100) : 0, f: conteo.favor, c: conteo.contra, s: conteo.sin });
+const puntosEspacio = nota ? puntosDeNota(nota) : [];
+const textosEspacio = { favor: t('ring.favor'), contra: t('ring.contra'), sin: t('ring.sin') };
+const vectorTarjeta = nota ? espacioSVG(puntosEspacio, { ancho: 340, alto: 250, textos: textosEspacio }) : '';
+const qrTarjeta = qrConCinta(qrSvg, conteo, t('card.qrCta'), 150);
 const orden = (['contra', 'favor', 'sin'] as const).slice().sort((a, b) => conteo[b] - conteo[a]);
 const tituloNota = nota ? ((nota.idioma ?? '').slice(0, 2) === lang && nota.analisis.lenguaje?.titular?.texto) || enIdioma(nota.analisis.traduccion?.tema, lang, nota.tema_principal || nota.ideas[0]?.enunciado || t('note.summary')) : t('note.summary');
 const imagenes = ['cuadrado', 'vertical', 'horizontal'].map(f => ({ f, url: `/og/${encodeURIComponent(id)}.png?lang=${lang}${f === 'horizontal' ? '' : `&formato=${f}`}` }));
@@ -62,7 +71,7 @@ const ctx = { id, nota, noteUrl, dict, imagenes, dateLoc: dateLocale[lang], base
     <div class="meta"><span id="tema"></span></div>
     <h1 id="titulo">{tituloNota}</h1>
     <div class="cabecera">
-      <div class="semaforo-grande" id="semaforo" role="img" aria-label={t('ring.aria', { f: conteo.favor, c: conteo.contra, s: conteo.sin })} set:html={semaforoGrande} />
+      {nota && <div class="semaforo-grande" id="vector"><Espacio3D puntos={puntosEspacio} /></div>}
       <div class="cab-der">
         <div class="resumen"><span class="etq-res">{t('note.summary')}</span><p id="resumen"></p></div>
       </div>
@@ -181,14 +190,13 @@ const ctx = { id, nota, noteUrl, dict, imagenes, dateLoc: dateLocale[lang], base
         </div>
         <div class="tj-cab">
           <p id="tj-tema" class="tj-tema"></p>
-          <div class="tj-anillo" role="img" aria-label={t('ring.aria', { f: conteo.favor, c: conteo.contra, s: conteo.sin })} set:html={nota ? semaforoSVG(conteo, { tam: 26 }) : ''} />
         </div>
+        <div class="tj-vector" role="img" aria-label={ariaVector} set:html={vectorTarjeta} />
         <ol id="tj-afirm" class="tj-afirm"></ol>
         <p class="tj-pie"><a class="enlace-real" href={noteUrl}>{t('card.atLink')}</a></p>
         <div class="tj-qr">
-          <div class="tj-qr-img" role="img" aria-label={t('qr.aria')} set:html={qrSvg} />
+          <div class="tj-qr-img" role="img" aria-label={`${t('qr.aria')}. ${t('card.qrCta')}`} set:html={qrTarjeta} />
           <div>
-            <p class="tj-qr-cta">{t('card.qrCta')}</p>
             <span id="tj-huella" class="tj-fecha"></span>
           </div>
         </div>
@@ -527,7 +535,8 @@ const ctx = { id, nota, noteUrl, dict, imagenes, dateLoc: dateLocale[lang], base
     .tj-fecha-top { font-family: var(--fuente-mono); font-size: 0.72rem; color: #555; }
     .tj-cab { display: flex; gap: 1rem; align-items: flex-start; justify-content: space-between; margin-bottom: 0.9rem; }
     .tj-cab .tj-tema { margin: 0; }
-    .tj-anillo { flex-shrink: 0; padding-top: 0.3rem; }
+    .tj-vector { margin: 0 0 1rem; }
+    .tj-vector :global(svg) { display: block; width: 100%; height: auto; }
     .tj-anillo :global(svg) { display: block; }
     .tj-afirm { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1.1rem; }
     .tj-afirm :global(li li) { border-left: 4px solid #9e9e9e; padding-left: 0.8rem; }
@@ -553,9 +562,9 @@ const ctx = { id, nota, noteUrl, dict, imagenes, dateLoc: dateLocale[lang], base
     .tj-punto { width: 10px; height: 10px; border-radius: 50%; background: #111; display: inline-block; }
     .tj-lang { color: #d32f2f; font-weight: 700; }
     .tj-tema { font-family: var(--fuente-periodico); font-weight: 700; font-size: 1.25rem; line-height: 1.3; margin: 0 0 0.6rem; }
-    .cabecera { display: flex; gap: 1.5rem; align-items: center; margin: 0.5rem 0 1.5rem; }
-    .semaforo-grande { flex-shrink: 0; }
-    .semaforo-grande :global(svg) { display: block; max-width: 100%; height: auto; }
+    .cabecera { display: flex; gap: 2rem; align-items: flex-start; margin: 0.5rem 0 1.5rem; }
+    .semaforo-grande { flex: 0 1 560px; min-width: 0; }
+    .semaforo-grande :global(svg) { display: block; width: 100%; max-width: 420px; height: auto; }
     .cab-der { flex: 1; min-width: 0; }
     .numeros { list-style: none; padding: 0; margin: 0 0 1rem; display: flex; gap: 1.4rem; flex-wrap: wrap; }
     .numeros li { display: flex; flex-direction: column; line-height: 1.1; }
@@ -566,7 +575,7 @@ const ctx = { id, nota, noteUrl, dict, imagenes, dateLoc: dateLocale[lang], base
     .etq-res { display: block; font-family: var(--fuente-mono); font-size: 0.72rem; text-transform: uppercase; color: #666; margin-bottom: 0.3rem; }
     @media (max-width: 640px) {
       .cabecera { flex-direction: column; align-items: flex-start; gap: 1rem; }
-      .cabecera .semaforo-grande { align-self: center; }
+      .cabecera .semaforo-grande { align-self: stretch; flex-basis: auto; width: 100%; }
       .numeros { justify-content: center; width: 100%; }
       .resumen p { font-size: 1.12rem; }
       h1 { font-size: 1.7rem !important; text-transform: none !important; }
@@ -603,7 +612,7 @@ const ctx = { id, nota, noteUrl, dict, imagenes, dateLoc: dateLocale[lang], base
     }
     @media print { .barra-compartir, .descargas { display: none !important; } }
     .tj-qr { display: flex; gap: 1rem; align-items: center; background: #f9f9f9; border: 1px solid #eaeaea; border-radius: 10px; padding: 0.8rem; margin-top: 1rem; }
-    .tj-qr-img { width: 88px; height: 88px; flex-shrink: 0; }
+    .tj-qr-img { width: 120px; height: 120px; flex-shrink: 0; }
     .tj-qr-img :global(svg) { width: 100%; height: 100%; display: block; }
     .tj-qr p { font-family: var(--fuente-sans); font-size: 0.85rem; line-height: 1.4; margin: 0 0 0.3rem; color: #333; }
     .tj-qr .tj-qr-cta { font-weight: 600; }

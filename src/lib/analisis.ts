@@ -294,6 +294,7 @@ contexto_faltante: array of up to 5 objects {dato, fuente}: relevant context tha
     ideas: ideasEvaluadas.map((i: any) => ({ enunciado: i.enunciado, estado_evidencia: i.estado_evidencia, fuentes: i.fuentes })),
     ...(e.texto_huella ? { texto_huella: e.texto_huella } : {}),
     ...(e.copia?.url ? { copia: e.copia.url } : {}),
+    ...(lenguaje?.titular?.texto ? { titular: String(lenguaje.titular.texto).slice(0, 300) } : {}),
     ...(texto ? { texto } : {}),
     ...(cambio && cambio.similitud < 0.9 ? { cambio } : {}),
   };

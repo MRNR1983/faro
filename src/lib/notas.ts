@@ -47,6 +47,7 @@ export type Version = {
   texto_huella?: string;
   copia?: string;
   texto?: string;
+  titular?: string;
   cambio?: CambioTexto;
 };
 

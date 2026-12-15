@@ -7,7 +7,8 @@ import { dateLocale } from '../../i18n/ui';
 import { obtenerNotas, agruparEntidades, slugify, type NotaFaro } from '../../lib/notas';
 import { agruparFuentes, clasificarFuente, dominioDe } from '../../lib/fuentes';
 import { agruparHistorias, enIdioma, idiomaNota } from '../../lib/historias';
-import { cuadrosSVG, semaforoSVG, contar, ordenEstados } from '../../lib/anillo';
+import { contar } from '../../lib/anillo';
+import { espacioSVG, puntosDeNota } from '../../lib/espacio';
 
 export const prerender = false;
 const { locale } = Astro.params;
@@ -20,7 +21,7 @@ const fuentes = agruparFuentes(notas).slice(0, 24);
 const historias = agruparHistorias(notas).filter(h => h.notas.length > 1).slice(0, 12);
 const nombrePais = (() => { const d = new Intl.DisplayNames([dateLocale[lang]], { type: 'region' }); return (c: string) => { try { return d.of(c) ?? c; } catch { return c; } }; })();
 
-type Tarjeta = { id: string; titulo: string; resumen: string; fecha: string; idioma: string; dominio: string; pais: string; personas: string[]; conteo: { favor: number; contra: number; sin: number } };
+type Tarjeta = { puntos: ReturnType<typeof puntosDeNota>; id: string; titulo: string; resumen: string; fecha: string; idioma: string; dominio: string; pais: string; personas: string[]; conteo: { favor: number; contra: number; sin: number } };
 
 const titulo = (n: NotaFaro) => {
   const propio = idiomaNota(n) === lang ? n.analisis.lenguaje?.titular?.texto : '';
@@ -32,6 +33,7 @@ const tarjetas: Tarjeta[] = notas.map(n => {
   const resumen = enIdioma(n.analisis.traduccion?.resumen, lang, n.resumen);
   const info = /^https?:/.test(n.url) ? clasificarFuente(n.url) : null;
   return {
+    puntos: puntosDeNota(n),
     id: n.id,
     titulo: titulo(n),
     resumen: resumen.length > 170 ? resumen.slice(0, 167).trimEnd() + '…' : resumen,
@@ -49,7 +51,7 @@ const idiomas = [...new Set(tarjetas.map(x => x.idioma))];
 const fechaServ = (iso: string) => new Date(iso).toLocaleString(dateLocale[lang], { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC';
 const etiquetas = { favor: t('ring.favor'), contra: t('ring.contra'), sin: t('ring.sin') };
 const aria = (c: Tarjeta['conteo']) => t('ring.aria', { f: c.favor, c: c.contra, s: c.sin });
-const dict = clientDict(lang, ['arch.results', 'home.local', 'ring.aria', 'ring.favor', 'ring.contra', 'ring.sin']);
+const dict = clientDict(lang, ['arch.results', 'home.local', 'ring.aria', 'ring.favor', 'ring.contra', 'ring.sin', 'vec.of', 'vec.knows']);
 const ctx = { lang, base: `/${lang}`, dateLoc: dateLocale[lang], dict, ids: tarjetas.map(x => x.id) };
 ---
 
@@ -123,9 +125,9 @@ const ctx = { lang, base: `/${lang}`, dateLoc: dateLocale[lang], dict, ids: tarj
               <h3><a class="t-link" href={localePath(lang, `/nota/${encodeURIComponent(x.id)}`)}>{x.titulo}</a></h3>
               <p class="t-res">{x.resumen}</p>
             </div>
-            <div class="t-anillo" role="img" aria-label={aria(x.conteo)} set:html={x.conteo.favor + x.conteo.contra + x.conteo.sin > 18 ? semaforoSVG(x.conteo, { tam: 26 }) : cuadrosSVG(x.conteo, { lado: 16, columnas: 3 })} />
+            <div class="t-anillo" role="img" aria-label={aria(x.conteo)} set:html={espacioSVG(x.puntos, { ancho: 104, alto: 84 })} />
           </div>
-          <p class="t-conteo">{ordenEstados(x.conteo).map(k => <span class={{ favor: 'v', contra: 'r', sin: 'g' }[k]}>{x.conteo[k]} {etiquetas[k]}</span>)}</p>
+          <p class="t-conteo">{(() => { const tt = x.conteo.favor + x.conteo.contra + x.conteo.sin; const n = x.conteo.favor - x.conteo.contra; return <><span class={n > 0 ? 'v' : n < 0 ? 'r' : 'g'}>{n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0'} {t('vec.of', { t: tt })}</span><span>{t('vec.knows')} {tt ? Math.round((x.conteo.favor + x.conteo.contra) / tt * 100) : 0}%</span></>; })()}</p>
           <div class="t-chips">
             {x.dominio && <a class="chip-s" href={localePath(lang, `/fuente/${x.dominio}`)}>{x.dominio}</a>}
             {x.personas.map(p => <a class="chip-s" href={localePath(lang, `/entidad/${slugify(p)}`)}>{p}</a>)}
@@ -153,7 +155,8 @@ const ctx = { lang, base: `/${lang}`, dateLoc: dateLocale[lang], dict, ids: tarj
   </main>
 
   <script>
-    import { cuadrosSVG, semaforoSVG, contar, ordenEstados } from '../../lib/anillo';
+    import { contar } from '../../lib/anillo';
+    import { espacioSVG } from '../../lib/espacio';
     const ctx = JSON.parse(document.getElementById('ctx-archivo')!.textContent || '{}');
     const { dict, dateLoc, base } = ctx;
     const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
@@ -209,7 +212,7 @@ const ctx = { lang, base: `/${lang}`, dateLoc: dateLocale[lang], dict, ids: tarj
         const c = contar(Array.isArray(n.ideas) ? n.ideas : []);
         const resumen = typeof n.resumen === 'string' ? n.resumen : '';
         const aria = dict['ring.aria'].replace('{f}', String(c.favor)).replace('{c}', String(c.contra)).replace('{s}', String(c.sin));
-        return `<article class="tarjeta"><div class="t-cab"><span class="t-fecha">${esc(fechaTxt(n.fecha))}</span><span class="t-idioma">${esc(String(n.idioma || '').slice(0, 2).toUpperCase())}</span></div><div class="t-cuerpo"><div class="t-texto"><h3><a class="t-link" href="${base}/nota/${encodeURIComponent(n.id)}">${esc(n.tema_principal || resumen.slice(0, 90))}</a></h3><p class="t-res">${esc(resumen.length > 170 ? resumen.slice(0, 167) + '…' : resumen)}</p></div><div class="t-anillo" role="img" aria-label="${esc(aria)}">${c.favor + c.contra + c.sin > 18 ? semaforoSVG(c, { tam: 26 }) : cuadrosSVG(c, { lado: 16, columnas: 3 })}</div></div><p class="t-conteo">${ordenEstados(c).map(k => `<span class="${({ favor: 'v', contra: 'r', sin: 'g' } as Record<string, string>)[k]}">${c[k]} ${esc(dict['ring.' + k])}</span>`).join('')}</p></article>`;
+        return `<article class="tarjeta"><div class="t-cab"><span class="t-fecha">${esc(fechaTxt(n.fecha))}</span><span class="t-idioma">${esc(String(n.idioma || '').slice(0, 2).toUpperCase())}</span></div><div class="t-cuerpo"><div class="t-texto"><h3><a class="t-link" href="${base}/nota/${encodeURIComponent(n.id)}">${esc(n.tema_principal || resumen.slice(0, 90))}</a></h3><p class="t-res">${esc(resumen.length > 170 ? resumen.slice(0, 167) + '…' : resumen)}</p></div><div class="t-anillo" role="img" aria-label="${esc(aria)}">${espacioSVG([{ f: c.favor, c: c.contra, s: c.sin }], { ancho: 104, alto: 84 })}</div></div><p class="t-conteo">${(() => { const tt = c.favor + c.contra + c.sin; const n = c.favor - c.contra; return `<span class="${n > 0 ? 'v' : n < 0 ? 'r' : 'g'}">${n > 0 ? '+' + n : n < 0 ? '−' + -n : '0'} ${esc(dict['vec.of'].replace('{t}', String(tt)))}</span><span>${esc(dict['vec.knows'])} ${tt ? Math.round((c.favor + c.contra) / tt * 100) : 0}%</span>`; })()}</p></article>`;
       }).join('');
     }
   </script>
@@ -246,9 +249,11 @@ const ctx = { lang, base: `/${lang}`, dateLoc: dateLocale[lang], dict, ids: tarj
     :global(.tarjeta h3) { font-size: 1.08rem; line-height: 1.35; margin: 0 0 0.35rem; font-weight: 700; }
     :global(.t-link::after) { content: ''; position: absolute; inset: 0; border-radius: 14px; }
     :global(.t-res) { margin: 0; color: #444; font-size: 0.92rem; line-height: 1.5; }
-    :global(.t-anillo) { flex-shrink: 0; max-width: 120px; padding-top: 0.2rem; }
+    :global(.t-anillo) { flex-shrink: 0; width: 104px; }
+    :global(.t-anillo svg) { border-radius: 6px; }
     :global(.t-anillo svg) { display: block; }
     :global(.t-conteo) { display: flex; gap: 0.9rem; flex-wrap: wrap; margin: 0; font-family: var(--fuente-mono); font-size: 0.75rem; font-weight: 700; }
+    :global(.t-conteo span) { color: #555; }
     :global(.t-conteo .v) { color: #2e6b31; } :global(.t-conteo .r) { color: #c62828; } :global(.t-conteo .g) { color: #8a6200; }
     :global(.t-chips) { display: flex; flex-wrap: wrap; gap: 0.35rem; position: relative; z-index: 1; }
     :global(.chip-s) { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.25rem 0.65rem; border: 1px solid #ddd; border-radius: 999px; font-size: 0.78rem; background: #fafafa; }
