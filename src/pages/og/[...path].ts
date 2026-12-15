@@ -102,22 +102,29 @@ export const GET: APIRoute = async ({ params, url }) => {
         const etiqueta = estadoTxt[g.k] + (i.matiz ? ` · ${t('flag.matiz').toLowerCase()}` : '') + (motivo ? ':' : '');
         const doms = dominios(fuentesUnicas(i.fuentes ?? []), 3);
         const fuentesLinea = doms.length ? `${t('card.src')}: ${doms.join(' · ')}` : t('card.noSrc');
+        let conFalta = Array.isArray(i.falta) && i.falta.length > 0;
         const medir = (lf: number, le: number) => {
           const fr = lineas(`“${i.enunciado ?? ''}”`, F.chars, lf);
           const es = lineas(`${etiqueta}${motivo ? ' ' + motivo : ''}`, F.chars, le);
-          return { frase: fr, estado: es, alto: (fr.length + es.length) * altoA + Math.round(tamM * 1.25) + separacion };
+          return { frase: fr, estado: es, falta: conFalta ? lineas(`${t('lqf.corto')}: ${i.falta![0].dato}`, Math.round(F.chars * 1.1), 1) : [], alto: (fr.length + es.length) * altoA + Math.round(tamM * 1.25) + separacion + (conFalta ? Math.round(tamM * 1.5) : 0) };
         };
         const holgura = horizontal ? 6 : 30;
         const cabe = (a: number) => y + a - separacion <= pie - holgura - reserva;
         let medida = medir(F.lineasFrase, F.lineasEstado);
         if (!cabe(medida.alto)) medida = medir(1, 1);
+        if (!cabe(medida.alto) && conFalta) { conFalta = false; medida = medir(1, 1); }
         if (!cabe(medida.alto) && (n > 0 || y + medida.alto - separacion > pie - holgura)) break;
         const { frase, estado, alto } = medida;
         piezas.push(`<rect x="${m}" y="${y - tamA}" width="3" height="${alto - separacion}" fill="${color}"/>`);
         piezas.push(texto(m + 20, y, frase, tamA, altoA, '#111', SANS, 'normal'));
         const yE = y + frase.length * altoA;
         piezas.push(`<text x="${m + 20}" y="${yE}" font-family="${SANS}" font-size="${tamA}" fill="#444">${estado.map((l, k) => `<tspan x="${m + 20}" dy="${k === 0 ? 0 : altoA}">${k === 0 && l.startsWith(etiqueta) ? `<tspan font-weight="bold" fill="${colorTexto}">${xml(etiqueta)}</tspan>${xml(l.slice(etiqueta.length))}` : xml(l)}</tspan>`).join('')}</text>`);
-        const yF = yE + (estado.length - 1) * altoA + Math.round(tamM * 1.4);
+        let yF = yE + (estado.length - 1) * altoA + Math.round(tamM * 1.4);
+        if (medida.falta.length) {
+          piezas.push(`<rect x="${m + 18}" y="${yF - tamM - 4}" width="${xDer - m - 18}" height="${Math.round(tamM * 1.45)}" rx="6" fill="#f2f2f2"/>`);
+          piezas.push(`<text x="${m + 26}" y="${yF}" font-family="${SANS}" font-size="${tamM}" fill="#111"><tspan font-weight="bold">${xml(t('lqf.corto'))}:</tspan>${xml(medida.falta[0].slice(t('lqf.corto').length + 1))}</text>`);
+          yF += Math.round(tamM * 1.5);
+        }
         const restoG = g.mostradas.length + g.resto - (n + 1);
         const ultimaVisible = n === g.mostradas.length - 1 || !cabe(altoMin + alto);
         piezas.push(texto(m + 20, yF, lineas(fuentesLinea, Math.round(F.chars * (ultimaVisible && restoG ? 0.95 : 1.2)), 1), tamM, tamM, '#666', MONO));

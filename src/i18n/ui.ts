@@ -446,6 +446,11 @@ const es = {
   'method.s14.t': "Límites",
   'method.s14.como': "La inteligencia artificial puede equivocarse y la web no tiene todo. Por eso todo lleva sus fuentes, su hora y sus versiones.",
   'method.s14.porque': "Tú decides qué creer: nosotros te damos lo necesario para decidir.",
+  'res.falta': "A {n} les falta contexto.",
+  'lqf.intro': "{n} datos de otras fuentes que la nota no menciona y que cambian cómo se lee.",
+  'lqf.general': "Contexto general",
+  'lqf.corto': "Falta",
+  'arch.falta': "Falta contexto en {n}",
 };
 
 type Dict = Record<keyof typeof es, string>;
@@ -886,6 +891,11 @@ const en: Dict = {
   'method.s14.t': "Limits",
   'method.s14.como': "Artificial intelligence can make mistakes and the web doesn't have everything. That's why everything carries its sources, its time and its versions.",
   'method.s14.porque': "You decide what to believe: we give you what you need to decide.",
+  'res.falta': "{n} are missing context.",
+  'lqf.intro': "{n} facts from other sources that the story leaves out and that change how it reads.",
+  'lqf.general': "General context",
+  'lqf.corto': "Missing",
+  'arch.falta': "Missing context in {n}",
 };
 
 const pt: Dict = {
@@ -1324,6 +1334,11 @@ const pt: Dict = {
   'method.s14.t': "Limites",
   'method.s14.como': "A inteligência artificial pode errar e a web não tem tudo. Por isso tudo traz suas fontes, sua hora e suas versões.",
   'method.s14.porque': "Você decide no que acreditar: damos o necessário para decidir.",
+  'res.falta': "Falta contexto em {n}.",
+  'lqf.intro': "{n} dados de outras fontes que a notícia não menciona e que mudam como se lê.",
+  'lqf.general': "Contexto geral",
+  'lqf.corto': "Falta",
+  'arch.falta': "Falta contexto em {n}",
 };
 
 export const ui: Record<Lang, Dict> = { es, en, pt };

@@ -22,7 +22,7 @@ const fuentes = agruparFuentes(notas).slice(0, 24);
 const historias = agruparHistorias(notas).filter(h => h.notas.length > 1).slice(0, 12);
 const nombrePais = (() => { const d = new Intl.DisplayNames([dateLocale[lang]], { type: 'region' }); return (c: string) => { try { return d.of(c) ?? c; } catch { return c; } }; })();
 
-type Tarjeta = { puntos: ReturnType<typeof puntosDeNota>; id: string; titulo: string; resumen: string; fecha: string; idioma: string; dominio: string; pais: string; personas: string[]; conteo: { favor: number; contra: number; sin: number } };
+type Tarjeta = { falta: number; puntos: ReturnType<typeof puntosDeNota>; id: string; titulo: string; resumen: string; fecha: string; idioma: string; dominio: string; pais: string; personas: string[]; conteo: { favor: number; contra: number; sin: number } };
 
 const titulo = (n: NotaFaro) => {
   const propio = idiomaNota(n) === lang ? n.analisis.lenguaje?.titular?.texto : '';
@@ -36,6 +36,7 @@ const tarjetas: Tarjeta[] = notas.map(n => {
   const info = /^https?:/.test(n.url) ? clasificarFuente(n.url) : null;
   return {
     puntos: puntosDeNota(n),
+    falta: n.ideas.filter(i => Array.isArray(i.falta) && i.falta.length).length,
     id: n.id,
     titulo: titulo(n),
     resumen: resumen.length > 170 ? resumen.slice(0, 167).trimEnd() + '…' : resumen,
@@ -133,7 +134,7 @@ const ctx = { lang, base: `/${lang}`, dateLoc: dateLocale[lang], dict, bal: text
             </div>
             <div class="t-anillo" role="img" aria-label={aria(x.conteo)} set:html={espacioSVG(x.puntos, { ancho: 104, alto: 84 })} />
           </div>
-          <p class="t-conteo">{(() => { const tt = x.conteo.favor + x.conteo.contra + x.conteo.sin; const n = x.conteo.favor - x.conteo.contra; return <><span class={n > 0 ? 'v' : n < 0 ? 'r' : 'g'}>{fraseBalance(x.conteo, textosBalance)}</span><span>{t('vec.knows')} {tt ? Math.round((x.conteo.favor + x.conteo.contra) / tt * 100) : 0}%</span></>; })()}</p>
+          <p class="t-conteo">{(() => { const tt = x.conteo.favor + x.conteo.contra + x.conteo.sin; const n = x.conteo.favor - x.conteo.contra; return <><span class={n > 0 ? 'v' : n < 0 ? 'r' : 'g'}>{fraseBalance(x.conteo, textosBalance)}</span><span>{t('vec.knows')} {tt ? Math.round((x.conteo.favor + x.conteo.contra) / tt * 100) : 0}%</span>{x.falta > 0 && <span class="falta">{t('arch.falta', { n: x.falta })}</span>}</>; })()}</p>
           <div class="t-chips">
             {x.dominio && <a class="chip-s" href={localePath(lang, `/fuente/${x.dominio}`)}>{x.dominio}</a>}
             {x.personas.map(p => <a class="chip-s" href={localePath(lang, `/entidad/${slugify(p)}`)}>{p}</a>)}
@@ -271,6 +272,7 @@ const ctx = { lang, base: `/${lang}`, dateLoc: dateLocale[lang], dict, bal: text
     :global(.t-anillo svg) { display: block; }
     :global(.t-conteo) { display: flex; gap: 0.9rem; flex-wrap: wrap; margin: 0; font-family: var(--fuente-mono); font-size: 0.75rem; font-weight: 700; }
     :global(.t-conteo span) { color: #555; }
+    :global(.t-conteo .falta) { color: #111; border: 1px solid #111; border-radius: 999px; padding: 0 0.5rem; }
     :global(.t-conteo .v) { color: #2e6b31; } :global(.t-conteo .r) { color: #c62828; } :global(.t-conteo .g) { color: #8a6200; }
     :global(.t-chips) { display: flex; flex-wrap: wrap; gap: 0.35rem; position: relative; z-index: 1; }
     :global(.chip-s) { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.25rem 0.65rem; border: 1px solid #ddd; border-radius: 999px; font-size: 0.78rem; background: #fafafa; }

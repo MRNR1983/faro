@@ -23,7 +23,7 @@ const nota = id.startsWith('local-') ? null : await obtenerNota(id);
 const resumen = nota?.resumen ?? '';
 const noteUrl = new URL(localePath(lang, `/nota/${encodeURIComponent(id)}`), Astro.url).href;
 const qrSvg = await QRCode.toString(noteUrl, { type: 'svg', margin: 0, color: { dark: '#111111', light: '#ffffff' } });
-const dict = clientDict(lang, ['note.empty.favor', 'note.empty.against', 'note.empty.none', 'note.sources', 'note.notFound', 'card.copied', 'card.copy', 'card.shareText', 'card.noShare', 'note.favor', 'note.against', 'note.noEvidence', 'note.sources.count', 'eco.repeated', 'eco.copied', 'eco.agencies', 'eco.none', 'eco.family.agency', 'eco.family.copy', 'eco.family.repeat', 'eco.card', 'eco.card.none', 'ent.persona', 'ent.institucion', 'ent.experto', 'lang.bajo', 'lang.medio', 'lang.alto', 'lang.none', 'note.missing.none', 'tl.first', 'tl.same', 'tl.added', 'tl.removed', 'tl.changed', 'hash.ok', 'hash.bad', 'hash.none', 'src.gobierno', 'src.agencia', 'src.medio', 'src.academia', 'src.red_social', 'src.otro', 'src.sin_dato', 'card.independent', 'card.missing', 'card.language', 'time.analyzed', 'time.viewing', 'quotes.found', 'quotes.only', 'quotes.none', 'memory.copy.none', 'memory.words', 'tl.textChanged', 'tl.textAdded', 'tl.textRemoved', 'tl.copy', 'lang.headline', 'lang.headline.level', 'card.quotes', 'prior.rating', 'prior.claim', 'prior.none', 'idea.base', 'idea.primary', 'idea.review', 'idea.related', 'tipo.hecho', 'tipo.opinion', 'tipo.acusacion', 'tipo.prediccion', 'tipo.noVerifica', 'card.timeline', 'card.localOnly', 'ring.aria', 'ring.favor', 'ring.contra', 'ring.sin', 'card.shareImage', 'card.src', 'card.noSrc', 'card.seeMore', 'card.seeLess', 'card.seeMoreState', 'flag.matiz', 'flag.unica', 'flag.interesada', 'info.matiz', 'info.unica', 'info.interesada', 'info.tipo', 'info.revisar', 'info.label', 'flag.falta', 'card.falta', 'info.falta']);
+const dict = clientDict(lang, ['note.empty.favor', 'note.empty.against', 'note.empty.none', 'note.sources', 'note.notFound', 'card.copied', 'card.copy', 'card.shareText', 'card.noShare', 'note.favor', 'note.against', 'note.noEvidence', 'note.sources.count', 'eco.repeated', 'eco.copied', 'eco.agencies', 'eco.none', 'eco.family.agency', 'eco.family.copy', 'eco.family.repeat', 'eco.card', 'eco.card.none', 'ent.persona', 'ent.institucion', 'ent.experto', 'lang.bajo', 'lang.medio', 'lang.alto', 'lang.none', 'note.missing.none', 'tl.first', 'tl.same', 'tl.added', 'tl.removed', 'tl.changed', 'hash.ok', 'hash.bad', 'hash.none', 'src.gobierno', 'src.agencia', 'src.medio', 'src.academia', 'src.red_social', 'src.otro', 'src.sin_dato', 'card.independent', 'card.missing', 'card.language', 'time.analyzed', 'time.viewing', 'quotes.found', 'quotes.only', 'quotes.none', 'memory.copy.none', 'memory.words', 'tl.textChanged', 'tl.textAdded', 'tl.textRemoved', 'tl.copy', 'lang.headline', 'lang.headline.level', 'card.quotes', 'prior.rating', 'prior.claim', 'prior.none', 'idea.base', 'idea.primary', 'idea.review', 'idea.related', 'tipo.hecho', 'tipo.opinion', 'tipo.acusacion', 'tipo.prediccion', 'tipo.noVerifica', 'card.timeline', 'card.localOnly', 'ring.aria', 'ring.favor', 'ring.contra', 'ring.sin', 'card.shareImage', 'card.src', 'card.noSrc', 'card.seeMore', 'card.seeLess', 'card.seeMoreState', 'flag.matiz', 'flag.unica', 'flag.interesada', 'info.matiz', 'info.unica', 'info.interesada', 'info.tipo', 'info.revisar', 'info.label', 'flag.falta', 'card.falta', 'info.falta', 'lqf.corto']);
 const todas = nota ? await obtenerNotas() : [];
 const otras = todas.filter(n => n.id !== nota?.id);
 const historia = nota ? historiaDe(nota, todas.some(n => n.id === nota.id) ? todas : [...todas, nota]) : null;
@@ -52,7 +52,10 @@ const esTitular = Boolean(nota && (nota.idioma ?? '').slice(0, 2) === lang && no
 const tituloMostrado = esTitular ? `“${tituloNota}”` : tituloNota;
 const urlsCitadas = nota ? fuentesUnicas(nota.ideas.flatMap(i => i.fuentes ?? [])) : [];
 const independientes = new Set(urlsCitadas.filter(u => !nota || dominioDe(u) !== dominioDe(nota.url)).map(claveFuente)).size;
-const fraseResumen = nota ? t('res.frase', { t: conteo.favor + conteo.contra + conteo.sin, f: conteo.favor, c: conteo.contra, s: conteo.sin, i: independientes }) : '';
+const conFalta = nota ? nota.ideas.filter(i => Array.isArray(i.falta) && i.falta.length) : [];
+const faltaGeneral = nota ? (nota.analisis.faltante ?? []) : [];
+const totalFalta = conFalta.reduce((a, i) => a + (i.falta?.length ?? 0), 0) + faltaGeneral.length;
+const fraseResumen = nota ? `${t('res.frase', { t: conteo.favor + conteo.contra + conteo.sin, f: conteo.favor, c: conteo.contra, s: conteo.sin, i: independientes })}${conFalta.length ? ' ' + t('res.falta', { n: conFalta.length }) : ''}` : '';
 const imagenes = ['publicacion', 'vertical', 'horizontal'].map(f => ({ f, url: `/og/${encodeURIComponent(id)}.png?lang=${lang}${f === 'horizontal' ? '' : `&formato=${f}`}` }));
 const ctx = { id, nota, noteUrl, dict, imagenes, independientes, totalCitas: urlsCitadas.length, dateLoc: dateLocale[lang], base: `/${lang}`, relacionadas, datoSoberania, servidor: Date.now() };
 ---
@@ -95,6 +98,27 @@ const ctx = { id, nota, noteUrl, dict, imagenes, independientes, totalCitas: url
       <p>{t('time.warning')}</p>
       <a id="btn-actualizar" class="btn btn-b">{t('note.update')}</a>
     </div>
+
+    {totalFalta > 0 && (
+      <section class="lo-que-falta" aria-labelledby="h-lqf">
+        <h2 id="h-lqf">{t('card.falta')} <Info texto={t('info.falta')} /></h2>
+        <p class="lqf-intro">{t('lqf.intro', { n: totalFalta })}</p>
+        <ol class="lqf-lista">
+          {conFalta.map(i => (
+            <li>
+              <p class="lqf-af">“{i.enunciado}”</p>
+              <ul>{(i.falta ?? []).map(f => <li>{f.dato} <a class="enlace-real" href={f.fuente} target="_blank" rel="noopener">{dominioDe(f.fuente)}</a></li>)}</ul>
+            </li>
+          ))}
+          {faltaGeneral.length > 0 && (
+            <li>
+              <p class="lqf-af lqf-gen">{t('lqf.general')}</p>
+              <ul>{faltaGeneral.map(f => <li>{f.dato} <a class="enlace-real" href={f.fuente} target="_blank" rel="noopener">{dominioDe(f.fuente)}</a></li>)}</ul>
+            </li>
+          )}
+        </ol>
+      </section>
+    )}
 
     <section id="sec-entidades" class="bloque oculto">
       <h2>{t('note.entities')}</h2>
@@ -151,8 +175,6 @@ const ctx = { id, nota, noteUrl, dict, imagenes, independientes, totalCitas: url
         <p id="lenguaje-nivel" class="nivel"></p>
         <p id="titular" class="titular oculto"></p>
         <ul id="lenguaje-marcas" class="marcas"></ul>
-        <h2 class="sep">{t('note.missing')} <Info texto={t('info.faltante')} /></h2>
-        <ul id="faltante" class="marcas"></ul>
       </details>
     </div>
 
@@ -326,7 +348,8 @@ const ctx = { id, nota, noteUrl, dict, imagenes, independientes, totalCitas: url
         const tipo = marcas ? `<p class="marcas-idea">${marcas}</p>` : '';
         const revisar = '';
         const rel = (relacionadas[ideas.indexOf(i)] ?? []).map((r: any) => `<a class="enlace-real" href="${base}/nota/${encodeURIComponent(r.id)}">${esc(r.tema || r.id)}</a> (${esc(estadoTxt(r.estado))}, ${esc(fechaTxt(r.fecha))})`).join(' · ');
-        return `<details class="idea"><summary><p class="en">“${esc(i.enunciado)}”</p>${tipo}${revisar}</summary><div class="idea-cuerpo">${Array.isArray(i.falta) && i.falta.length ? `<div class="falta"><b>${esc(dict['card.falta'])}</b><ul>${i.falta.map((f: any) => `<li>${esc(f.dato)} <a class="enlace-real" href="${esc(f.fuente)}" target="_blank" rel="noopener">${esc(dominioDe(f.fuente))}</a></li>`).join('')}</ul></div>` : ''}${i.matiz ? `<p class="matiz">${esc(dict['flag.matiz'])}: ${esc(i.matiz)}</p>` : ''}${i.explicacion ? `<p class="ex">${esc(i.explicacion)}</p>` : ''}${baseTxt}${links ? `<p class="fu">${esc(dict['note.sources'])}: ${links}</p>` : ''}${rel ? `<p class="rel">${esc(dict['idea.related'])}: ${rel}</p>` : ''}</div></details>`;
+        const faltaCorta = Array.isArray(i.falta) && i.falta.length ? `<p class="falta-corta"><b>${esc(dict['lqf.corto'])}:</b> ${esc(i.falta[0].dato)}</p>` : '';
+        return `<details class="idea"><summary><p class="en">“${esc(i.enunciado)}”</p>${faltaCorta}${tipo}${revisar}</summary><div class="idea-cuerpo">${Array.isArray(i.falta) && i.falta.length ? `<div class="falta"><b>${esc(dict['card.falta'])}</b><ul>${i.falta.map((f: any) => `<li>${esc(f.dato)} <a class="enlace-real" href="${esc(f.fuente)}" target="_blank" rel="noopener">${esc(dominioDe(f.fuente))}</a></li>`).join('')}</ul></div>` : ''}${i.matiz ? `<p class="matiz">${esc(dict['flag.matiz'])}: ${esc(i.matiz)}</p>` : ''}${i.explicacion ? `<p class="ex">${esc(i.explicacion)}</p>` : ''}${baseTxt}${links ? `<p class="fu">${esc(dict['note.sources'])}: ${links}</p>` : ''}${rel ? `<p class="rel">${esc(dict['idea.related'])}: ${rel}</p>` : ''}</div></details>`;
       };
       const vacio = (k: string) => `<p class="vacio">${esc(dict[k])}</p>`;
       $('lista-favor').innerHTML = fav.map(render).join('') || vacio('note.empty.favor');
@@ -376,7 +399,6 @@ const ctx = { id, nota, noteUrl, dict, imagenes, independientes, totalCitas: url
       $('copia').innerHTML = mem.copia?.url ? `<a class="enlace-real" href="${esc(mem.copia.url)}" target="_blank" rel="noopener">web.archive.org</a> <span class="mono">${esc(fechaTxt(mem.copia.fecha))}</span>` : `<span class="vacio">${esc(dict['memory.copy.none'])}</span>`;
       $('texto-huella').textContent = mem.texto_huella ? String(mem.texto_huella).slice(0, 16) + '…' : '—';
       $('texto-palabras').textContent = mem.palabras ? dict['memory.words'].replace('{n}', String(mem.palabras)) : '';
-      $('faltante').innerHTML = faltante.map((f: any) => `<li><span>${esc(f.dato)}</span><a class="enlace-real" href="${esc(f.fuente)}" target="_blank" rel="noopener">${esc(dominioDe(f.fuente))}</a></li>`).join('') || `<li class="vacio">${esc(dict['note.missing.none'])}</li>`;
 
       const versiones: any[] = Array.isArray(nota.versiones) ? nota.versiones : [];
       const pasos = versiones.map((v, k) => {
@@ -502,6 +524,16 @@ const ctx = { id, nota, noteUrl, dict, imagenes, independientes, totalCitas: url
     .lista :global(.m-falta) { border-color: #111; color: #111; }
     .tj-afirm :global(.tj-falta) { font-size: 0.85rem; color: #333; margin-top: 0.3rem; padding: 0.35rem 0.55rem; background: #f6f6f6; border-radius: 6px; }
     .tj-afirm :global(.tj-falta a) { text-decoration: underline !important; }
+    .lo-que-falta { margin: 0.5rem 0 2rem; padding: 1.1rem 1.2rem; border: 1px solid #111; border-radius: 14px; background: #fff; }
+    .lo-que-falta h2 { font-family: var(--fuente-periodico); font-size: 1.35rem; margin: 0 0 0.3rem; text-transform: uppercase; display: flex; align-items: center; gap: 0.2rem; }
+    .lqf-intro { margin: 0 0 0.9rem; color: #444; font-size: 0.95rem; }
+    .lqf-lista { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.9rem; }
+    .lqf-lista > li { border-left: 2px solid #111; padding-left: 0.8rem; }
+    .lqf-af { margin: 0 0 0.3rem; font-weight: 600; }
+    .lqf-gen { font-family: var(--fuente-mono); font-size: 0.78rem; text-transform: uppercase; color: #555; font-weight: 400; }
+    .lqf-lista ul { margin: 0; padding-left: 1.1rem; }
+    .lqf-lista ul li { margin: 0.25rem 0; line-height: 1.5; }
+    .lista :global(.falta-corta) { margin: 0.4rem 0 0; font-size: 0.9rem; color: #222; background: #f4f4f4; padding: 0.35rem 0.55rem; border-radius: 6px; }
     .chips :global(.chip-ev) { border-style: dashed !important; }
     .bloque h3#h-ent-evidencia { margin-top: 1rem; }
     .lista :global(.idea .revisar) { display: inline-block; font-family: var(--fuente-mono); font-size: 0.72rem; text-transform: uppercase; background: #fff7e0; color: #6b5200; border: 1px solid #e0c36a; padding: 0.15rem 0.5rem; margin: 0.3rem 0; }
