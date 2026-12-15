@@ -103,7 +103,7 @@ export async function extraerNota(entrada: { url?: string; text?: string }) {
   }
 
   const resultado = await pedirJSON([
-    { role: 'system', content: `You are a fact-checking editor. First detect the language of the source text. Then extract 3 to 7 verifiable factual claims ONLY from that text. Write every value in the SAME language as the source text: never translate it. Return a JSON object whose keys are exactly, untranslated:
+    { role: 'system', content: `You are a fact-checking editor. First detect the language of the source text. Then extract 1 to 7 verifiable claims ONLY from that text that a reader would actually want checked: figures, attributions, accusations, causes, new events or promises. Leave out obvious claims: common knowledge, well-known geography, dates or roles, definitions, statements nobody disputes, and sentences that only describe the article itself. Write every value in the SAME language as the source text: never translate it. Return a JSON object whose keys are exactly, untranslated:
 idioma: two-letter code of the source text (es, en, pt...).
 titular: the headline of the article copied word for word from the text, or an empty string if there is none.
 titular_nivel: exactly one of bajo, medio, alto: how much the headline exaggerates, uses clickbait or promises more than the text delivers.

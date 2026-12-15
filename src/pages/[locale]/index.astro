@@ -35,7 +35,7 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
           <label class="extra">{t('home.add.image')}<input type="file" id="file-input" accept="image/*" hidden /></label>
           <label class="extra">{t('home.add.audio')}<input type="file" id="audio-input" accept="audio/*,video/mp4,video/webm" hidden /></label>
         </div>
-        <p id="estado" class="estado" aria-live="polite" data-lang={lang} data-ocr-reading={t('home.ocr.reading')} data-ocr-progress={t('home.ocr.progress')} data-ocr-done={t('home.ocr.done')} data-ocr-fail={t('home.ocr.fail')} data-audio-reading={t('home.audio.reading')} data-audio-progress={t('home.audio.progress')} data-audio-done={t('home.audio.done')} data-audio-fail={t('home.audio.fail')}></p>
+        <p id="estado" class="estado" aria-live="polite" data-lang={lang} data-base={`/${lang}`} data-upload-start={t('home.upload.start')} data-upload-progress={t('home.upload.progress')} data-upload-short={t('home.upload.short')} data-ocr-fail={t('home.ocr.fail')} data-audio-fail={t('home.audio.fail')}></p>
         <div id="instalar" class="instalar oculto"><span>{t('home.install')}</span><button class="extra" id="btn-instalar" type="button">{t('home.install.btn')}</button></div>
       </div>
     </div>
@@ -164,7 +164,12 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
     const estado = document.getElementById('estado') as HTMLElement;
     const textos = estado.dataset;
     const ajustar = () => { area.style.height = 'auto'; area.style.height = Math.min(area.scrollHeight, 360) + 'px'; };
-    const listo = (texto: string, aviso?: string) => { area.value = texto; ajustar(); area.focus(); estado.textContent = aviso ?? ''; };
+    const subiendo = (p?: number) => { estado.textContent = p === undefined ? (textos.uploadStart ?? '') : (textos.uploadProgress ?? '').replace('{p}', String(p)); };
+    const enviar = (texto: string) => {
+      if (texto.length < 80) { estado.textContent = textos.uploadShort ?? ''; return; }
+      sessionStorage.setItem('faro_texto', texto.slice(0, 20000));
+      location.href = `${textos.base ?? ''}/verificar?modo=texto`;
+    };
 
     const dictar = document.getElementById('btn-dictar') as HTMLButtonElement;
     const Reconocimiento = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
@@ -205,7 +210,7 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
     archivoImagen.addEventListener('change', async () => {
       const f = archivoImagen.files?.[0];
       if (!f) return;
-      estado.textContent = textos.ocrReading ?? '';
+      subiendo(0);
       botonVerificar.disabled = true;
       let worker: any = null;
       let reloj = 0;
@@ -224,15 +229,14 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
               langPath: `${rutaOcr}/lang`,
               logger: (m: any) => {
                 vigilar(mal);
-                if (m?.status === 'recognizing text') estado.textContent = (textos.ocrProgress ?? '').replace('{p}', String(Math.round((m.progress ?? 0) * 100)));
+                if (m?.status === 'recognizing text') subiendo(Math.round((m.progress ?? 0) * 100));
               },
             });
             const { data } = await worker.recognize(imagen);
             ok((data.text ?? '').trim());
           })().catch(mal);
         });
-        if (texto.length < 20) throw new Error('vacio');
-        listo(texto, textos.ocrDone);
+        enviar(texto);
       } catch {
         estado.textContent = textos.ocrFail ?? '';
       } finally {
@@ -248,7 +252,8 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
     archivoAudio.addEventListener('change', async () => {
       const f = archivoAudio.files?.[0];
       if (!f) return;
-      estado.textContent = textos.audioReading ?? '';
+      subiendo();
+      botonVerificar.disabled = true;
       try {
         const contexto = new AudioContext({ sampleRate: 16000 });
         const decodificado = await contexto.decodeAudioData(await f.arrayBuffer());
@@ -270,19 +275,19 @@ const ctx = { lang, dateLoc: dateLocale[lang], dict, notas, base: `/${lang}` };
               avance[e.file] = e.progress ?? 0;
               const valores = Object.values(avance);
               const p = Math.round(valores.reduce((a, b) => a + b, 0) / valores.length);
-              estado.textContent = (textos.audioProgress ?? '').replace('{p}', String(p));
+              subiendo(p);
             },
           });
         }
-        estado.textContent = textos.audioReading ?? '';
+        subiendo();
         const salida = await transcriptor(muestras, { language: textos.lang ?? 'es', task: 'transcribe', chunk_length_s: 30, stride_length_s: 5 });
         const texto = String(Array.isArray(salida) ? salida.map((x: any) => x.text).join(' ') : salida?.text ?? '').replace(/\s+/g, ' ').trim();
-        if (texto.length < 20) throw new Error('vacio');
-        listo(texto, textos.audioDone);
+        enviar(texto);
       } catch (e) {
         console.error('[faro] Audio:', e);
         estado.textContent = textos.audioFail ?? '';
       } finally {
+        botonVerificar.disabled = false;
         archivoAudio.value = '';
       }
     });
