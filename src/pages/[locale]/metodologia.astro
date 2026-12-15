@@ -8,11 +8,43 @@ export const prerender = false;
 const { locale } = Astro.params;
 if (!isLang(locale)) return new Response(null, { status: 404 });
 const t = useTranslations(locale);
+const secciones = Array.from({ length: 14 }, (_, k) => k + 1).map(n => ({
+  n,
+  titulo: t(`method.s${n}.t` as any),
+  como: t(`method.s${n}.como` as any),
+  porque: t(`method.s${n}.porque` as any),
+}));
 ---
-<Base title={`${MARCA} // ${t('method.title')}`}>
+<Base title={`${MARCA} // ${t('method.title')}`} description={t('method.body')}>
   <Header back />
-  <main style="max-width: 800px; margin: 0 auto; padding: 4rem 1.5rem;">
-    <h1 style="font-family: var(--fuente-periodico); text-transform: uppercase;">{t('method.title')}</h1>
-    <p>{t('method.body')}</p>
+  <main class="wrap">
+    <h1>{t('method.title')}</h1>
+    <p class="intro">{t('method.body')}</p>
+    <nav class="indice" aria-label={t('method.title')}>
+      <ol>{secciones.map(s => <li><a href={`#m-${s.n}`}>{s.titulo}</a></li>)}</ol>
+    </nav>
+    {secciones.map(s => (
+      <section id={`m-${s.n}`} class="seccion">
+        <h2>{s.titulo}</h2>
+        <p class="etq">{t('method.how')}</p>
+        <p>{s.como}</p>
+        <p class="etq">{t('method.why')}</p>
+        <p class="porque">{s.porque}</p>
+      </section>
+    ))}
   </main>
 </Base>
+
+<style>
+  .wrap { max-width: 760px; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
+  h1 { font-family: var(--fuente-periodico); text-transform: uppercase; font-size: clamp(1.8rem, 5vw, 2.6rem); margin: 0 0 0.5rem; }
+  .intro { color: #444; font-size: 1.08rem; margin: 0 0 1.5rem; }
+  .indice ol { margin: 0 0 2rem; padding-left: 1.2rem; columns: 2; column-gap: 2rem; font-size: 0.92rem; line-height: 1.8; }
+  @media (max-width: 560px) { .indice ol { columns: 1; } }
+  .indice a { text-decoration: underline !important; text-underline-offset: 3px; }
+  .seccion { border-top: 1px solid #e6e6e6; padding: 1.4rem 0; scroll-margin-top: 1rem; }
+  .seccion h2 { font-size: 1.2rem; margin: 0 0 0.6rem; }
+  .seccion p { margin: 0 0 0.6rem; line-height: 1.6; color: #222; }
+  .etq { font-family: var(--fuente-mono); font-size: 0.72rem !important; text-transform: uppercase; color: #666 !important; margin: 0.8rem 0 0.2rem !important; }
+  .porque { color: #444 !important; }
+</style>

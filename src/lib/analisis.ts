@@ -33,7 +33,7 @@ async function textoDeLaNota(url: string): Promise<string> {
     if (exacta?.raw_content?.length >= MINIMO) return exacta.raw_content.slice(0, 20000);
   } catch (e) { console.error('[faro] Tavily search:', e); }
   try {
-    const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh) FaroBot' } });
+    const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh)' } });
     const html = await r.text();
     const t = html.replace(/<(script|style|noscript)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
     if (t.length >= MINIMO) return t.slice(0, 20000);

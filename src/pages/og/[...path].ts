@@ -14,7 +14,7 @@ import path from 'node:path';
 
 const FUENTES = ['DejaVuSans-Bold.ttf', 'DejaVuSans.ttf', 'DejaVuSansMono-Bold.ttf', 'DejaVuSansMono.ttf'].map(f => [path.join(process.cwd(), 'fonts', f), new URL(`../../../fonts/${f}`, import.meta.url).pathname].find(r => { try { return fs.existsSync(r); } catch { return false; } })).filter(Boolean) as string[];
 const FORMATOS = {
-  horizontal: { w: 1200, h: 630, m: 48, porEstado: 1, anillo: 40, vw: 330, vh: 260, qr: 104, tit: 30, af: 19, chars: 70, lineasFrase: 1, lineasEstado: 1, lineasTit: 2 },
+  horizontal: { w: 1200, h: 630, m: 48, porEstado: 1, anillo: 40, vw: 330, vh: 250, qr: 120, tit: 30, af: 19, chars: 70, lineasFrase: 1, lineasEstado: 1, lineasTit: 2 },
   cuadrado: { w: 1080, h: 1080, m: 72, porEstado: 1, anillo: 52, vw: 400, vh: 300, qr: 150, tit: 40, af: 27, chars: 62, lineasFrase: 2, lineasEstado: 2, lineasTit: 4 },
   publicacion: { w: 1080, h: 1350, m: 72, porEstado: 2, anillo: 52, vw: 400, vh: 300, qr: 150, tit: 40, af: 27, chars: 62, lineasFrase: 2, lineasEstado: 2, lineasTit: 4 },
   vertical: { w: 1080, h: 1920, m: 80, porEstado: 3, anillo: 64, vw: 860, vh: 560, qr: 210, tit: 54, af: 30, chars: 54, lineasFrase: 2, lineasEstado: 2, lineasTit: 3 },
@@ -82,7 +82,7 @@ export const GET: APIRoute = async ({ params, url }) => {
     const yTit = m + (horizontal ? 92 : 110);
     const ySem = junto ? m + (horizontal ? 40 : 20) : yTit + (tit.length - 1) * altoTit + 20;
     const finCab = horizontal ? yTit + (tit.length - 1) * altoTit + 14 : junto ? Math.max(yTit + (tit.length - 1) * altoTit + 14, ySem + altoSem - 10) : ySem + altoSem;
-    const pie = h - m - F.qr - (horizontal ? 8 : 24);
+    const pie = horizontal ? h - m - 34 : h - m - F.qr - 24;
     const tamA = F.af;
     const altoA = Math.round(tamA * 1.34);
     const tamM = Math.round(tamA * 0.8);
@@ -130,14 +130,13 @@ export const GET: APIRoute = async ({ params, url }) => {
       if (!mostradasG) break;
     }
     const qr = qrConCinta(await QRCode.toString(destino, { type: 'svg', margin: 0 }), conteo, t('card.qrCta'), F.qr, SANS);
-    const xLeyenda = m + F.qr + (horizontal ? 18 : 28);
     const yQr = h - m - F.qr;
     cuerpo = `${marca}
       ${texto(m, yTit, tit, F.tit, altoTit, '#111', SANS, 'bold')}
       <g transform="translate(${junto ? w - m - anchoSem : (w - anchoSem) / 2}, ${ySem})">${semaforo}</g>
       ${piezas.join('')}
-      <g transform="translate(${m}, ${yQr})">${qr}</g>
-      <text x="${xLeyenda}" y="${yQr + F.qr - (horizontal ? 6 : 10)}" font-family="${MONO}" font-size="${tamM}" fill="#555">${xml(`${fecha} · ${url.host}`)}</text>`;
+      <g transform="translate(${w - m - F.qr}, ${yQr})">${qr}</g>
+      <text x="${m}" y="${h - m}" font-family="${MONO}" font-size="${tamM}" fill="#555">${xml(fecha)}</text>`;
   }
 
   const svg = `<svg width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#ffffff"/><rect x="0" y="0" width="${w}" height="14" fill="#111"/>${cuerpo}</svg>`;
