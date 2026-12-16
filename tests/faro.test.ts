@@ -172,3 +172,10 @@ test('red: historias solo con 2 o mas notas y afirmaciones con estado', async ()
   assert.deepEqual(r.notas.map(n => n.a[0].e), ['favor', 'contra', 'sin']);
   assert.equal(r.notas[0].a[0].fu.length, 1);
 });
+
+test('texto minimo: una frase completa basta, palabras sueltas no', async () => {
+  const { textoSuficiente } = await import('../src/lib/texto-minimo.ts');
+  assert.equal(textoSuficiente('Leí que si me quitan la matriz no puedo tener relaciones sexuales en 3 meses'), true);
+  assert.equal(textoSuficiente('perros Condesa'), false);
+  assert.equal(textoSuficiente('1 2 3 4 5 6 7 8 9 10 11 12'), false);
+});

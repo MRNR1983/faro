@@ -1,3 +1,4 @@
+import { textoSuficiente } from '../../lib/texto-minimo';
 import type { APIRoute } from 'astro';
 import { extraerNota, ErrorFaro } from '../../lib/analisis';
 import { ipDe, limitar, urlPublica, respuestaJSON } from '../../lib/proteccion';
@@ -16,7 +17,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     entrada.url = url;
   } else if (typeof cuerpo?.text === 'string') {
     const texto = cuerpo.text.trim();
-    if (texto.length < 80) return respuestaJSON({ error: 'El texto es muy corto. Pega al menos un párrafo de la noticia.', codigo: 'corto' }, 400);
+    if (!textoSuficiente(texto)) return respuestaJSON({ error: 'El texto es muy corto. Escribe al menos una frase completa.', codigo: 'corto' }, 400);
     entrada.text = texto.slice(0, 20000);
   } else {
     return respuestaJSON({ error: 'Falta URL o texto.', codigo: 'falta' }, 400);

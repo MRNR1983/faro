@@ -54,6 +54,7 @@ const icono = {
   <div id="soltar" class="soltar oculto" aria-hidden="true"><div><Fragment set:html={icono.subir} /><p>{t('home.drop')}</p></div></div>
 
   <script>
+    import { textoSuficiente } from '../../lib/texto-minimo';
     const ctx = JSON.parse(document.getElementById('ctx-inicio')!.textContent || '{}');
     const { dict, base, lang } = ctx as { dict: Record<string, string>; base: string; lang: string };
     const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -81,7 +82,7 @@ const icono = {
       estado.textContent = p === undefined ? dict['home.upload.start'] : dict['home.upload.progress'].replace('{p}', String(p));
     };
     const irAVerificarTexto = (texto: string) => {
-      if (texto.length < 80) { estado.textContent = dict['home.upload.short']; return false; }
+      if (!textoSuficiente(texto)) { estado.textContent = dict['home.upload.short']; return false; }
       sessionStorage.setItem('faro_texto', texto.slice(0, 20000));
       location.href = `${base}/verificar?modo=texto`;
       return true;
@@ -94,7 +95,7 @@ const icono = {
       if (ocupado) return;
       const valor = area.value.trim();
       if (/^https?:\/\/\S+\.\S+$/.test(valor)) { irAVerificarUrl(valor); return; }
-      if (valor.length >= 80) { irAVerificarTexto(valor); return; }
+      if (!/^https?:/.test(valor) && textoSuficiente(valor)) { irAVerificarTexto(valor); return; }
       estado.textContent = /^https?:/.test(valor) ? dict['home.alert.url'] : dict['home.alert.empty'];
     };
     botonVerificar.addEventListener('click', verificar);
