@@ -1,0 +1,28 @@
+---
+import { selloSVG, visibles, type Sello } from '../lib/sellos';
+import { useTranslations } from '../i18n/utils';
+import type { Lang } from '../i18n/ui';
+interface Props { sellos: Sello[]; lang: Lang; max?: number; filtrar?: boolean }
+const { sellos, lang, max = 99, filtrar = false } = Astro.props;
+const t = useTranslations(lang);
+const { mostrar, resto } = visibles(sellos, max);
+const color = (k: string) => k === 'falta' ? '#c62828' : '#444';
+---
+{sellos.length > 0 && (
+  <div class="sellos">
+    {mostrar.map(s => filtrar ? (
+      <button type="button" class={`sello s-${s.clave}`} data-sello={s.clave} title={`${t(`sello.i.${s.clave}`)} ${t('sello.filtro')}`}><Fragment set:html={selloSVG(s.clave, 14, color(s.clave), 1)} /><span>{t(`sello.${s.clave}`)}</span>{s.numero && <b>{s.numero}</b>}</button>
+    ) : (
+      <a class={`sello s-${s.clave}`} href={s.destino} title={t(`sello.i.${s.clave}`)}><Fragment set:html={selloSVG(s.clave, 14, color(s.clave), 1)} /><span>{t(`sello.${s.clave}`)}</span>{s.numero && <b>{s.numero}</b>}</a>
+    ))}
+    {resto > 0 && <span class="sello s-mas">+{resto}</span>}
+  </div>
+)}
+<style>
+  .sellos { display: flex; flex-wrap: wrap; gap: 6px; margin: 0.5rem 0; }
+  .sello { display: inline-flex; align-items: center; gap: 4px; border: 0.5px solid #bdbdbd; border-radius: 5px; padding: 3px 7px; font-family: inherit; font-size: 11px; font-weight: 300; line-height: 1.2; color: #444; background: none; text-decoration: none; cursor: pointer; }
+  .sello b { font-weight: 500; }
+  .sello.s-falta { color: #c62828; border-color: #c62828; }
+  .sello.activo { background: #f2f2f2; border-color: #444; }
+  .s-mas { cursor: default; }
+</style>

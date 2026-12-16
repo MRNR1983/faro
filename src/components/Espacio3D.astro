@@ -83,9 +83,9 @@ const respaldo = espacioSVG(puntos, { ancho: 640, alto: 480, textos });
         L(P(0, 0, i), P(M, 0, i), '#d6d6d6', 1.5);
         if (i % 2 === 0) { L(P(0, i, 0), P(0, i, M), '#d6d6d6', 1.5, [6, 8]); L(P(0, i, 0), P(M, i, 0), '#d6d6d6', 1.5, [6, 8]); L(P(i, 0, 0), P(i, M, 0), '#d6d6d6', 1.5, [6, 8]); L(P(0, 0, i), P(0, M, i), '#d6d6d6', 1.5, [6, 8]); }
       }
-      L(P(0, 0, 0), P(M + 0.5, 0, 0), COLORES.favor, 3);
-      L(P(0, 0, 0), P(0, 0, M + 0.5), COLORES.contra, 3);
-      L(P(0, 0, 0), P(0, M + 0.5, 0), COLORES.sin, 3);
+      L(P(0, 0, 0), P(M + 0.5, 0, 0), '#b0b0b0', 2);
+      L(P(0, 0, 0), P(0, 0, M + 0.5), '#b0b0b0', 2);
+      L(P(0, 0, 0), P(0, M + 0.5, 0), '#b0b0b0', 2);
       const o = P(0, 0, 0);
       const pX = P(M + 1, 0, 0), pZ = P(0, 0, M + 1), pY = P(0, M + 0.9, 0);
       T(pX, datos.textos.favor, TEXTO.favor, 34, pX[0] > o[0] ? 'left' : 'right', 0, 12);

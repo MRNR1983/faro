@@ -78,9 +78,9 @@ export function espacioSVG(puntos: PuntoEspacio[], opciones: { ancho?: number; a
     }
   }
   const ejeAncho = Math.max(1, W / 300);
-  partes.push(linea(P(0, 0, 0), P(M + 0.5, 0, 0), COLORES.favor, ejeAncho));
-  partes.push(linea(P(0, 0, 0), P(0, 0, M + 0.5), COLORES.contra, ejeAncho));
-  partes.push(linea(P(0, 0, 0), P(0, M + 0.5, 0), COLORES.sin, ejeAncho));
+  partes.push(linea(P(0, 0, 0), P(M + 0.5, 0, 0), '#b0b0b0', ejeAncho));
+  partes.push(linea(P(0, 0, 0), P(0, 0, M + 0.5), '#b0b0b0', ejeAncho));
+  partes.push(linea(P(0, 0, 0), P(0, M + 0.5, 0), '#b0b0b0', ejeAncho));
   if (tx) {
     const etq = (p: number[], t: string, color: string, ancla = 'start', dx = 0, dy = 0) => `<text x="${(p[0] + dx).toFixed(1)}" y="${(p[1] + dy).toFixed(1)}" text-anchor="${ancla}" font-family="${fuente}" font-size="${fs}" font-weight="700" fill="${color}">${limpio(t)}</text>`;
     const pX = P(M + 1, 0, 0), pZ = P(0, 0, M + 1), pY = P(0, M + 0.9, 0);

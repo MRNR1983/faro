@@ -6,6 +6,7 @@ import { dateLocale, defaultLang } from '../../i18n/ui';
 import { enIdioma } from '../../lib/historias';
 import { contar, COLORES, TEXTO } from '../../lib/anillo';
 import { espacioSVG, puntosDeNota, qrConCinta } from '../../lib/espacio';
+import { calcularSellos, ICONOS } from '../../lib/sellos';
 import { fuentesUnicas } from '../../lib/fuentes';
 import { logoGrupo } from '../../lib/logo';
 import { agruparParaTarjeta, porQue, dominios } from '../../lib/tarjeta';
@@ -83,8 +84,34 @@ export const GET: APIRoute = async ({ params, url }) => {
     const yTit = m + (horizontal ? 92 : 110);
     const ySem = junto ? m + (horizontal ? 40 : 20) : yTit + (tit.length - 1) * altoTit + 20;
     const finCab = horizontal ? yTit + (tit.length - 1) * altoTit + 14 : junto ? Math.max(yTit + (tit.length - 1) * altoTit + 14, ySem + altoSem - 10) : ySem + altoSem;
-    const pie = horizontal ? h - m - 34 : h - m - F.qr - 24;
     const tamA = F.af;
+    const tamS = Math.round(tamA * 0.72);
+    const altoS = Math.round(tamS * 1.9);
+    const anchoSellos = w - 2 * m - F.qr - 28;
+    const filasMax = horizontal ? 1 : Math.max(1, Math.floor((F.qr - tamA) / (altoS + 10)));
+    const filasS: { x: number; fila: number; svg: string }[] = [];
+    {
+      const lista = calcularSellos(nota, lang);
+      const medir = (txt: string) => Math.round(tamS * 1.3 + 14 + txt.length * tamS * 0.6 + 8);
+      let x = 0, fila = 0, i = 0;
+      for (; i < lista.length; i++) {
+        const sl = lista[i];
+        const etiqueta = `${t(`sello.${sl.clave}`)}${sl.numero ? ' ' + sl.numero : ''}`;
+        const ancho = medir(etiqueta);
+        if (x + ancho > anchoSellos) { if (fila + 1 >= filasMax) break; fila++; x = 0; }
+        const col = sl.clave === 'falta' ? '#c62828' : '#444';
+        const ic = Math.round(tamS * 1.25);
+        filasS.push({ x, fila, svg: `<rect x="0.5" y="0.5" width="${ancho}" height="${altoS}" rx="6" fill="none" stroke="${sl.clave === 'falta' ? '#c62828' : '#bdbdbd'}" stroke-width="1"/><svg x="8" y="${(altoS - ic) / 2}" width="${ic}" height="${ic}" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${ICONOS[sl.clave]}</svg><text x="${ic + 14}" y="${altoS / 2}" dominant-baseline="central" font-family="${SANS}" font-size="${tamS}" fill="${col}">${xml(etiqueta)}</text>` });
+        x += ancho + 10;
+      }
+      if (i < lista.length && filasS.length) {
+        const ult = filasS.pop()!;
+        filasS.push({ x: ult.x, fila: ult.fila, svg: `<rect x="0.5" y="0.5" width="${Math.round(tamS * 2.6)}" height="${altoS}" rx="6" fill="none" stroke="#bdbdbd" stroke-width="1"/><text x="${Math.round(tamS * 1.3)}" y="${altoS / 2}" dominant-baseline="central" text-anchor="middle" font-family="${SANS}" font-size="${tamS}" fill="#444">+${lista.length - i + 1}</text>` });
+      }
+    }
+    const nFilasS = filasS.length ? Math.max(...filasS.map(f => f.fila)) + 1 : 0;
+    const altoBloqueS = nFilasS ? nFilasS * altoS + (nFilasS - 1) * 10 : 0;
+    const pie = horizontal ? h - m - 34 - (altoBloqueS ? altoBloqueS + 12 : 0) : h - m - F.qr - 24;
     const altoA = Math.round(tamA * 1.34);
     const tamM = Math.round(tamA * 0.8);
     const separacion = horizontal ? 12 : 28;
@@ -144,6 +171,7 @@ export const GET: APIRoute = async ({ params, url }) => {
       <g transform="translate(${junto ? w - m - anchoSem : (w - anchoSem) / 2}, ${ySem})">${semaforo}</g>
       ${piezas.join('')}
       <g transform="translate(${w - m - F.qr}, ${yQr})">${qr}</g>
+      ${filasS.map(f => `<g transform="translate(${m + f.x}, ${h - m - tamM - 18 - altoBloqueS + f.fila * (altoS + 10)})">${f.svg}</g>`).join('')}
       <text x="${m}" y="${h - m}" font-family="${MONO}" font-size="${tamM}" fill="#555">${xml(fecha)}</text>`;
   }
 

@@ -10,6 +10,8 @@ import { agruparHistorias, enIdioma, idiomaNota } from '../../lib/historias';
 import { contar } from '../../lib/anillo';
 import { espacioSVG, puntosDeNota } from '../../lib/espacio';
 import { fraseBalance } from '../../lib/tarjeta';
+import { calcularSellos, type Sello } from '../../lib/sellos';
+import Sellos from '../../components/Sellos.astro';
 
 export const prerender = false;
 const { locale } = Astro.params;
@@ -22,7 +24,7 @@ const fuentes = agruparFuentes(notas).slice(0, 24);
 const historias = agruparHistorias(notas).filter(h => h.notas.length > 1).slice(0, 12);
 const nombrePais = (() => { const d = new Intl.DisplayNames([dateLocale[lang]], { type: 'region' }); return (c: string) => { try { return d.of(c) ?? c; } catch { return c; } }; })();
 
-type Tarjeta = { falta: number; puntos: ReturnType<typeof puntosDeNota>; id: string; titulo: string; resumen: string; fecha: string; idioma: string; dominio: string; pais: string; personas: string[]; conteo: { favor: number; contra: number; sin: number } };
+type Tarjeta = { sellos: Sello[]; puntos: ReturnType<typeof puntosDeNota>; id: string; titulo: string; resumen: string; fecha: string; idioma: string; dominio: string; pais: string; personas: string[]; conteo: { favor: number; contra: number; sin: number } };
 
 const titulo = (n: NotaFaro) => {
   const propio = idiomaNota(n) === lang ? n.analisis.lenguaje?.titular?.texto : '';
@@ -36,7 +38,7 @@ const tarjetas: Tarjeta[] = notas.map(n => {
   const info = /^https?:/.test(n.url) ? clasificarFuente(n.url) : null;
   return {
     puntos: puntosDeNota(n),
-    falta: n.ideas.filter(i => Array.isArray(i.falta) && i.falta.length).length,
+    sellos: calcularSellos(n, lang),
     id: n.id,
     titulo: titulo(n),
     resumen: resumen.length > 170 ? resumen.slice(0, 167).trimEnd() + '…' : resumen,
@@ -122,7 +124,7 @@ const ctx = { lang, base: `/${lang}`, dateLoc: dateLocale[lang], dict, bal: text
 
     <div id="grid" class="grid">
       {tarjetas.map(x => (
-        <article class="tarjeta" data-id={x.id} data-fecha={x.fecha} data-idioma={x.idioma} data-pais={x.pais} data-personas={x.personas.join('|')} data-buscar={`${x.titulo} ${x.resumen} ${x.dominio} ${x.personas.join(' ')}`.toLowerCase()}>
+        <article class="tarjeta" data-id={x.id} data-fecha={x.fecha} data-idioma={x.idioma} data-pais={x.pais} data-personas={x.personas.join('|')} data-sellos={x.sellos.map(s => s.clave).join('|')} data-buscar={`${x.titulo} ${x.resumen} ${x.dominio} ${x.personas.join(' ')}`.toLowerCase()}>
           <div class="t-cab">
             <time datetime={x.fecha} class="t-fecha">{fechaServ(x.fecha)}</time>
             <span class="t-idioma">{x.idioma.toUpperCase()}</span>
@@ -134,7 +136,8 @@ const ctx = { lang, base: `/${lang}`, dateLoc: dateLocale[lang], dict, bal: text
             </div>
             <div class="t-anillo" role="img" aria-label={aria(x.conteo)} set:html={espacioSVG(x.puntos, { ancho: 104, alto: 84 })} />
           </div>
-          <p class="t-conteo">{(() => { const tt = x.conteo.favor + x.conteo.contra + x.conteo.sin; const n = x.conteo.favor - x.conteo.contra; return <><span class={n > 0 ? 'v' : n < 0 ? 'r' : 'g'}>{fraseBalance(x.conteo, textosBalance)}</span><span>{t('vec.knows')} {tt ? Math.round((x.conteo.favor + x.conteo.contra) / tt * 100) : 0}%</span>{x.falta > 0 && <span class="falta">{t('arch.falta', { n: x.falta })}</span>}</>; })()}</p>
+          <Sellos sellos={x.sellos} lang={lang} max={5} filtrar />
+          <p class="t-conteo">{(() => { const tt = x.conteo.favor + x.conteo.contra + x.conteo.sin; const n = x.conteo.favor - x.conteo.contra; return <><span class={n > 0 ? 'v' : n < 0 ? 'r' : 'g'}>{fraseBalance(x.conteo, textosBalance)}</span><span>{t('vec.knows')} {tt ? Math.round((x.conteo.favor + x.conteo.contra) / tt * 100) : 0}%</span></>; })()}</p>
           <div class="t-chips">
             {x.dominio && <a class="chip-s" href={localePath(lang, `/fuente/${x.dominio}`)}>{x.dominio}</a>}
             {x.personas.map(p => <a class="chip-s" href={localePath(lang, `/entidad/${slugify(p)}`)}>{p}</a>)}
@@ -171,7 +174,7 @@ const ctx = { lang, base: `/${lang}`, dateLoc: dateLocale[lang], dict, bal: text
     const fechaTxt = (iso: string) => { const d = new Date(iso); return isNaN(+d) ? '' : d.toLocaleString(dateLoc, { dateStyle: 'medium', timeStyle: 'short' }); };
     document.querySelectorAll<HTMLTimeElement>('time[datetime]').forEach(el => { const f = fechaTxt(el.dateTime); if (f) el.textContent = f; });
 
-    const filtros: Record<string, string> = { fecha: '', idioma: '', pais: '', persona: '' };
+    const filtros: Record<string, string> = { fecha: '', idioma: '', pais: '', persona: '', sello: '' };
     const buscador = document.getElementById('buscador') as HTMLInputElement;
     const tarjetas = [...document.querySelectorAll<HTMLElement>('#grid .tarjeta')];
     const aplicar = () => {
@@ -184,14 +187,23 @@ const ctx = { lang, base: `/${lang}`, dateLoc: dateLocale[lang], dict, bal: text
           && (!limite || new Date(d.fecha ?? '').getTime() >= limite)
           && (!filtros.idioma || d.idioma === filtros.idioma)
           && (!filtros.pais || d.pais === filtros.pais)
-          && (!filtros.persona || (d.personas ?? '').split('|').includes(filtros.persona));
+          && (!filtros.persona || (d.personas ?? '').split('|').includes(filtros.persona))
+          && (!filtros.sello || (d.sellos ?? '').split('|').includes(filtros.sello));
         tj.classList.toggle('oculto', !ok);
         if (ok) visibles++;
       });
       document.getElementById('conteo')!.textContent = dict['arch.results'].replace('{n}', String(visibles));
       document.getElementById('vacio')!.classList.toggle('oculto', visibles > 0);
       document.getElementById('limpiar')!.classList.toggle('oculto', !q && Object.values(filtros).every(v => !v));
+      document.querySelectorAll<HTMLElement>('#grid .sello[data-sello]').forEach(b => b.classList.toggle('activo', b.dataset.sello === filtros.sello));
     };
+    document.getElementById('grid')!.addEventListener('click', e => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('.sello[data-sello]');
+      if (!b) return;
+      filtros.sello = filtros.sello === b.dataset.sello ? '' : b.dataset.sello ?? '';
+      aplicar();
+      window.scrollTo({ top: document.getElementById('grid')!.offsetTop - 80, behavior: 'smooth' });
+    });
     document.querySelectorAll<HTMLElement>('.fila').forEach(fila => {
       fila.addEventListener('click', e => {
         const mas = (e.target as HTMLElement).closest<HTMLButtonElement>('button.ver-mas');

@@ -14,6 +14,8 @@ import { espacioSVG, puntosDeNota, qrConCinta } from '../../../lib/espacio';
 import Espacio3D from '../../../components/Espacio3D.astro';
 import { logoSVG } from '../../../lib/logo';
 import { MOTOR } from '../../../lib/analisis';
+import { calcularSellos, selloSVG } from '../../../lib/sellos';
+import Sellos from '../../../components/Sellos.astro';
 
 export const prerender = false;
 const { locale, id = '' } = Astro.params;
@@ -84,6 +86,7 @@ const ctx = { id, nota, noteUrl, dict, imagenes, independientes, totalCitas: url
     {motorViejo && <p class="aviso-suave">{t('motor.viejo')}</p>}
     <div class="meta"><span id="tema"></span></div>
     <h1 id="titulo">{tituloMostrado}</h1>
+    {nota && <Sellos sellos={calcularSellos(nota, lang)} lang={lang} />}
     {nota && <p class="frase-res">{fraseResumen} <Info texto={t('info.independientes')} /></p>}
     {nota && (
       <details class="como-leer">
@@ -105,7 +108,7 @@ const ctx = { id, nota, noteUrl, dict, imagenes, independientes, totalCitas: url
 
     {totalFalta > 0 && (
       <section class="lo-que-falta" aria-labelledby="h-lqf">
-        <h2 id="h-lqf">{t('card.falta')} <Info texto={t('info.falta')} /></h2>
+        <h2 id="h-lqf"><Fragment set:html={selloSVG('falta', 20, '#c62828', 1)} />{t('card.falta')} <Info texto={t('info.falta')} /></h2>
         <p class="lqf-intro">{t('lqf.intro', { n: totalFalta })}</p>
         <ol class="lqf-lista">
           {conFalta.map(i => (
@@ -131,7 +134,7 @@ const ctx = { id, nota, noteUrl, dict, imagenes, independientes, totalCitas: url
       <div id="entidades-evidencia" class="chips"></div>
     </section>
 
-    <h2 class="h-afirm">{t('note.claims')}</h2>
+    <h2 id="afirmaciones" class="h-afirm">{t('note.claims')}</h2>
     <div class="columnas">
       <section style={`order:${orden.indexOf('favor')}`}><h2 class="h-v">{t('note.favor')} <span>{conteo.favor}</span> <Info texto={t('info.favor')} /></h2><div id="lista-favor" class="lista"></div></section>
       <section style={`order:${orden.indexOf('contra')}`}><h2 class="h-r">{t('note.against')} <span>{conteo.contra}</span> <Info texto={t('info.contra')} /></h2><div id="lista-contra" class="lista"></div></section>
@@ -167,7 +170,7 @@ const ctx = { id, nota, noteUrl, dict, imagenes, independientes, totalCitas: url
     </details>
     <div class="rejilla">
       <details class="bloque plegable">
-        <summary><h2>{t('note.sources.title')} <Info texto={t('info.independientes')} /></h2></summary>
+        <summary><h2 class="con-sello"><Fragment set:html={selloSVG('eco', 20, '#444', 1)} />{t('note.sources.title')} <Info texto={t('info.independientes')} /></h2></summary>
         <p id="fuentes-conteo" class="mono"></p>
         <h3>{t('eco.title')} <Info texto={t('info.eco')} /></h3>
         <div id="eco" class="eco"></div>
@@ -213,7 +216,7 @@ const ctx = { id, nota, noteUrl, dict, imagenes, independientes, totalCitas: url
     </details>
 
     <details class="bloque plegable">
-      <summary><h2>{t('note.timeline')}</h2></summary>
+      <summary><h2 class="con-sello"><Fragment set:html={selloSVG('versiones', 20, '#444', 1)} />{t('note.timeline')}</h2></summary>
       <ol id="linea" class="linea"></ol>
       <div class="huella">
         <span class="mono">{t('note.hash')}</span>
@@ -485,7 +488,13 @@ const ctx = { id, nota, noteUrl, dict, imagenes, independientes, totalCitas: url
     });
   </script>
 
-  <style>
+  <script>
+  const abrir = (h: string) => { const el = h ? document.getElementById(h.slice(1)) : null; const d = el?.closest('details'); if (d && !d.open) d.open = true; };
+  document.addEventListener('click', e => { const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a.sello[href^="#"]'); if (a) abrir(a.getAttribute('href') || ''); });
+  abrir(location.hash);
+</script>
+
+<style>
     .wrap { max-width: 1300px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
     .oculto { display: none !important; }
     .mono { font-family: var(--fuente-mono); font-size: 0.8rem; color: #666; }
@@ -513,6 +522,7 @@ const ctx = { id, nota, noteUrl, dict, imagenes, independientes, totalCitas: url
     .chips :global(.chip-ent:hover) { border-color: #111; }
     .chips :global(.chip-ent small) { font-family: var(--fuente-mono); font-size: 0.7rem; color: #666; text-transform: uppercase; }
     .lista :global(.idea .base), .lista :global(.idea .rel) { font-family: var(--fuente-mono); font-size: 0.75rem; color: #555; margin: 0.4rem 0 0; }
+    #h-lqf, .con-sello { display: flex; align-items: center; gap: 8px; }
     .frase-res { font-size: 1.05rem; line-height: 1.55; color: #222; margin: -0.3rem 0 0.6rem; max-width: 760px; }
     .como-leer { margin: 0 0 1.4rem; max-width: 760px; }
     .como-leer summary { cursor: pointer; font-family: var(--fuente-mono); font-size: 0.78rem; text-transform: uppercase; color: #444; }

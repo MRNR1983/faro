@@ -136,3 +136,13 @@ test('tarjeta: minimo una afirmacion de cada estado y orden por cantidad', async
   assert.deepEqual(grupos.map(g => g.mostradas.length), [1, 1, 1]);
   assert.equal(grupos[0].resto, 2);
 });
+
+test('sellos: solo los que aplican, en orden y con numero', async () => {
+  const { calcularSellos, visibles } = await import('../src/lib/sellos.ts');
+  const nota: any = { id: 'x', url: '', fecha: '', resumen: '', ideas: [{ falta: [{ dato: 'a', fuente: 'b' }] }, { fuente_interesada: true }], analisis: { eco: { total: 5, independientes: 1 } }, versiones: [{ titular: 'A' }, { titular: 'B' }], origen: 'archivo' };
+  const s = calcularSellos(nota, 'es');
+  assert.deepEqual(s.map(x => x.clave), ['falta', 'eco', 'interesada', 'titular', 'versiones']);
+  assert.equal(s[1].numero, '5→1');
+  assert.equal(calcularSellos({ ...nota, ideas: [], analisis: {}, versiones: [] }, 'es').length, 0);
+  assert.deepEqual(visibles([1, 2, 3, 4, 5, 6, 7], 5), { mostrar: [1, 2, 3, 4], resto: 3 });
+});
