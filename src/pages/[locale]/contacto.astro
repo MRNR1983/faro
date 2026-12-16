@@ -1,0 +1,29 @@
+---
+import { MARCA } from '../../lib/marca';
+import Base from '../../layouts/Base.astro';
+import Header from '../../components/Header.astro';
+import Ticket from '../../components/Ticket.astro';
+import { isLang, useTranslations } from '../../i18n/utils';
+
+export const prerender = false;
+const { locale } = Astro.params;
+if (!isLang(locale)) return new Response(null, { status: 404 });
+const t = useTranslations(locale);
+const nota = (Astro.url.searchParams.get('nota') ?? '').replace(/[^\w-]/g, '').slice(0, 80);
+---
+<Base title={`${MARCA} // ${t('contacto.titulo')}`} description={t('contacto.intro')}>
+  <Header back />
+  <main class="legal">
+    <h1>{t('contacto.titulo')}</h1>
+    <p>{t('contacto.intro')}</p>
+    <p class="aviso">{t('aviso.ia')}</p>
+    {nota && <h2>{t('contacto.desde')}</h2>}
+    <Ticket lang={locale} nota={nota} />
+  </main>
+  <style>
+    .legal { max-width: 760px; margin: 0 auto; padding: 4rem 1.5rem 0; font-size: 1.05rem; }
+    h1 { font-family: var(--fuente-periodico); text-transform: uppercase; }
+    h2 { font-size: 1rem; font-weight: 500; margin: 1.5rem 0 0; }
+    .aviso { font-size: 0.85rem; color: #777; font-weight: 300; }
+  </style>
+</Base>

@@ -16,6 +16,7 @@ import { logoSVG } from '../../../lib/logo';
 import { MOTOR } from '../../../lib/analisis';
 import { calcularSellos, selloSVG } from '../../../lib/sellos';
 import Sellos from '../../../components/Sellos.astro';
+import Ticket from '../../../components/Ticket.astro';
 
 export const prerender = false;
 const { locale, id = '' } = Astro.params;
@@ -94,6 +95,10 @@ const ctx = { id, nota, noteUrl, dict, imagenes, independientes, totalCitas: url
         <ol><li>{t('como.1')}</li><li>{t('como.2')}</li><li>{t('como.3')}</li><li>{t('como.4')}</li></ol>
       </details>
     )}
+    {nota && <div class="reporte">
+      <p class="aviso-nota">{t('aviso.ia')}</p>
+      <details class="rep" id="reportar"><summary>{t('rep.boton')}</summary><Ticket lang={lang} nota={id} /></details>
+    </div>}
     <div class="cabecera">
       {nota && <div class="semaforo-grande" id="vector"><Espacio3D puntos={puntosEspacio} /></div>}
       <div class="cab-der">
@@ -525,6 +530,9 @@ const ctx = { id, nota, noteUrl, dict, imagenes, independientes, totalCitas: url
     #h-lqf, .con-sello { display: flex; align-items: center; gap: 8px; }
     .frase-res { font-size: 1.05rem; line-height: 1.55; color: #222; margin: -0.3rem 0 0.6rem; max-width: 760px; }
     .como-leer { margin: 0 0 1.4rem; max-width: 760px; }
+    .reporte { margin: -0.8rem 0 1.4rem; max-width: 760px; }
+    .aviso-nota { font-size: 0.8rem; color: #777; font-weight: 300; margin: 0 0 0.3rem; }
+    .rep summary { cursor: pointer; font-size: 0.8rem; color: #444; text-decoration: underline; text-decoration-thickness: 0.5px; }
     .como-leer summary { cursor: pointer; font-family: var(--fuente-mono); font-size: 0.78rem; text-transform: uppercase; color: #444; }
     .como-leer ol { margin: 0.6rem 0 0; padding-left: 1.2rem; color: #333; font-size: 0.95rem; line-height: 1.55; }
     .lista :global(.marcas-idea) { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.45rem 0 0; }

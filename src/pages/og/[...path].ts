@@ -165,6 +165,8 @@ export const GET: APIRoute = async ({ params, url }) => {
       }
       if (!mostradasG) break;
     }
+    const pieTxt = `${fecha} · ${t('aviso.corto')}`;
+    const tamPie = Math.min(tamM, Math.floor((w - 2 * m - F.qr - 28) / (pieTxt.length * 0.62)));
     const qr = qrConCinta(await QRCode.toString(destino, { type: 'svg', margin: 0 }), conteo, t('card.qrCta'), F.qr, SANS);
     const yQr = h - m - F.qr;
     cuerpo = `${marca}
@@ -173,7 +175,7 @@ export const GET: APIRoute = async ({ params, url }) => {
       ${piezas.join('')}
       <g transform="translate(${w - m - F.qr}, ${yQr})">${qr}</g>
       ${filasS.map(f => `<g transform="translate(${m + f.x}, ${h - m - tamM - 18 - altoBloqueS + f.fila * (altoS + 10)})">${f.svg}</g>`).join('')}
-      <text x="${m}" y="${h - m}" font-family="${MONO}" font-size="${tamM}" fill="#555">${xml(fecha)}</text>`;
+      <text x="${m}" y="${h - m}" font-family="${MONO}" font-size="${tamPie}" fill="#555">${xml(pieTxt)}</text>`;
   }
 
   const svg = `<svg width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#ffffff"/><rect x="0" y="0" width="${w}" height="14" fill="#111"/>${cuerpo}</svg>`;

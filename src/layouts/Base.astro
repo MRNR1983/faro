@@ -101,9 +101,12 @@ const imagen = new URL(image, Astro.url).href;
         <a href={localePath(lang, '/metodologia')}>{t('nav.methodology')}</a>
         <a href={localePath(lang, '/privacidad')}>{t('nav.privacy')}</a>
         <a href={localePath(lang, '/terminos')}>{t('nav.terms')}</a>
+        <a href={localePath(lang, '/contacto')}>{t('nav.contacto')}</a>
       </nav>
+      <p class="aviso-ia">{t('aviso.ia')}</p>
     </footer>
     <style is:global>
+      .aviso-ia { font-size: 0.75rem; color: #777; margin: 0.6rem 0 0; font-weight: 300; }
       .info { position: relative; display: inline-flex; vertical-align: middle; margin-left: 0.2rem; }
       .info-btn { width: 28px; height: 28px; border: none; background: transparent; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; cursor: pointer; color: #777; }
       .info-btn:hover, .info-btn:focus-visible, .info.abierta .info-btn { color: #111; background: #f0f0f0; }

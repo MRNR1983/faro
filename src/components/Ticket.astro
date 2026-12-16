@@ -1,0 +1,42 @@
+---
+import { useTranslations } from '../i18n/utils';
+import type { Lang } from '../i18n/ui';
+interface Props { lang: Lang; nota?: string; abierto?: boolean }
+const { lang, nota = '', abierto = false } = Astro.props;
+const t = useTranslations(lang);
+const tipos = nota ? ['afirmacion', 'fuente', 'falta', 'quitar', 'otro'] : ['sugerencia', 'quitar', 'otro'];
+---
+<form class="ticket" data-id={nota} data-codigo={t('rep.codigo')} data-fallo={t('rep.fallo')} data-abierto={abierto ? '1' : ''}>
+  {nota && <p class="t-nota">{t('rep.nota')} <code>{nota}</code></p>}
+  <fieldset><legend>{t('rep.titulo')}</legend>
+    {tipos.map((k, n) => <label><input type="radio" name="tipo" value={k} checked={n === 0} /> {t(`rep.${k}`)}</label>)}
+  </fieldset>
+  <input type="email" name="correo" required maxlength="120" autocomplete="email" placeholder={t('rep.correo')} />
+  <textarea name="texto" maxlength="1000" required minlength="3" placeholder={t('rep.texto')}></textarea>
+  <button type="submit">{t('rep.enviar')}</button>
+  <p class="t-estado" aria-live="polite"></p>
+</form>
+<script>
+  document.querySelectorAll<HTMLFormElement>('form.ticket').forEach(f => f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const est = f.querySelector('.t-estado')!;
+    const d = new FormData(f);
+    const btn = f.querySelector('button')!; btn.disabled = true;
+    try {
+      const r = await fetch('/api/reporte', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: f.dataset.id, pagina: location.pathname, tipo: d.get('tipo'), texto: d.get('texto'), correo: d.get('correo') }) });
+      const j = await r.json().catch(() => ({}));
+      est.textContent = j.guardado ? (f.dataset.codigo ?? '').replace('{c}', j.ticket) : f.dataset.fallo ?? '';
+      if (j.guardado) (f.querySelector('textarea') as HTMLTextAreaElement).value = '';
+    } catch { est.textContent = f.dataset.fallo ?? ''; }
+    btn.disabled = false;
+  }));
+</script>
+<style>
+  .ticket { display: grid; gap: 0.5rem; margin-top: 0.6rem; max-width: 560px; }
+  .t-nota { font-size: 0.8rem; color: #666; margin: 0; }
+  fieldset { border: 0.5px solid #ccc; border-radius: 6px; display: grid; gap: 0.3rem; font-size: 0.85rem; }
+  input[type=email] { font: inherit; font-size: 0.9rem; border: 0.5px solid #bbb; border-radius: 6px; padding: 0.5rem; }
+  textarea { min-height: 5rem; font: inherit; font-size: 0.9rem; border: 0.5px solid #bbb; border-radius: 6px; padding: 0.5rem; }
+  button { justify-self: start; border: 0.5px solid #111; background: #111; color: #fff; border-radius: 6px; padding: 0.4rem 1rem; font: inherit; font-size: 0.85rem; cursor: pointer; }
+  .t-estado { font-size: 0.85rem; color: #222; margin: 0; font-weight: 500; }
+</style>
