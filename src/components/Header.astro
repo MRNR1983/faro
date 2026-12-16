@@ -12,14 +12,16 @@ const t = useTranslations(lang);
   <div class="fh-inner">
     <div class="fh-izq"><LogoFaro /></div>
     <nav class="fh-nav" aria-label="menu">
-      <a href={localePath(lang, '/archivo')} class="fh-link">{t('nav.archive')}</a>
-      <a href={localePath(lang, '/grafo')} class="fh-link">{t('nav.grafo')}</a>
+      <a href={localePath(lang, '/archivo')} class="fh-link fh-principal">{t('nav.archive')}</a>
+      <a href={localePath(lang, '/grafo')} class="fh-link fh-principal">{t('nav.grafo')}</a>
       <a href={localePath(lang, '/metodologia')} class="fh-link fh-extra">{t('nav.methodology')}</a>
       <a href={localePath(lang, '/manifiesto')} class="fh-link fh-extra">{t('nav.manifesto')}</a>
       <a href={localePath(lang, '/contacto')} class="fh-link fh-extra">{t('nav.contacto')}</a>
       <details class="fh-mas">
         <summary aria-label={t('nav.mas')} title={t('nav.mas')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary>
         <div class="fh-menu">
+          <a href={localePath(lang, '/archivo')} class="fh-solo-movil">{t('nav.archive')}</a>
+          <a href={localePath(lang, '/grafo')} class="fh-solo-movil">{t('nav.grafo')}</a>
           <a href={localePath(lang, '/metodologia')}>{t('nav.methodology')}</a>
           <a href={localePath(lang, '/manifiesto')}>{t('nav.manifesto')}</a>
           <a href={localePath(lang, '/contacto')}>{t('nav.contacto')}</a>
@@ -49,7 +51,8 @@ const t = useTranslations(lang);
   .fh-menu-idiomas { display: none; border-top: 0.5px solid #eee; margin-top: 0.3rem; padding: 0.6rem 0.8rem 0.3rem; }
   .fh-menu-idiomas :global(a) { padding: 0; }
   @media (max-width: 860px) { .fh-extra { display: none; } .fh-mas { display: block; } }
-  @media (max-width: 600px) { .fh-der { display: none; } .fh-menu-idiomas { display: block; } .fh-menu { left: auto; right: 0; transform: none; } .fh-inner { grid-template-columns: auto 1fr; } .fh-nav { justify-self: end; } }
+  .fh-solo-movil { display: none; }
+  @media (max-width: 600px) { .fh-principal { display: none; } .fh-menu .fh-solo-movil { display: block; } .fh-der { display: none; } .fh-menu-idiomas { display: block; } .fh-menu { left: auto; right: 0; transform: none; } .fh-inner { grid-template-columns: auto 1fr; } .fh-nav { justify-self: end; } }
   @media (max-width: 420px) { .fh-nav { gap: 0.8rem; } .fh-link { font-size: 0.78rem; } .fh-inner { padding: 0 1rem; gap: 0.5rem; } }
 </style>
 

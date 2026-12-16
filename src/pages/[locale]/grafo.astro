@@ -120,7 +120,7 @@ const ctx = { nodos, red, dict, base: localePath(lang, '').replace(/\/+$/, ''), 
       const x1 = x * cy - z * sy, z1 = x * sy + z * cy;
       const y1 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
       const esc2 = Math.min(W * 0.32, H * 0.42) * zoom, d = 3.4, k = d / (d - z2);
-      return [W / 2 + x1 * esc2 * k, H * 0.8 - y1 * esc2 * k, z2];
+      return [W / 2 + x1 * esc2 * k, H * 0.74 - y1 * esc2 * k, z2];
     };
     const linea = (pts: [number, number, number][], color: string, ancho: number, guion: number[] = [], alfa = 1) => { g.globalAlpha = alfa; g.strokeStyle = color; g.lineWidth = ancho; g.setLineDash(guion); g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; };
     const arco = (fn: (a: number) => [number, number, number], color: string, ancho: number, guion: number[] = []) => { const pts: [number, number, number][] = []; for (let k = 0; k <= 32; k++) { const q = fn((k / 32) * Math.PI / 2); pts.push(P(q[0], q[1], q[2])); } linea(pts, color, ancho, guion); };
@@ -161,6 +161,17 @@ const ctx = { nodos, red, dict, base: localePath(lang, '').replace(/\/+$/, ''), 
           if (r) linea([a, pos.get(n.id)!], '#555', r === 1 ? 1.4 : 1, r === 1 ? [] : r === 2 ? [6, 4] : [1.5, 3.5], 0.8);
         }
       }
+      const centro = P(0, 0, 0);
+      for (const n of vis) {
+        const p = pos.get(n.id)!, e = estadoEn(n), col = C[dominante(e[0], e[1], e[2])], marcado = sel?.id === n.id;
+        g.globalAlpha = marcado ? 1 : sel ? 0.08 : 0.28; g.strokeStyle = col; g.lineWidth = marcado ? 2 : 1;
+        g.beginPath(); g.moveTo(centro[0], centro[1]); g.lineTo(p[0], p[1]); g.stroke();
+        if (marcado) {
+          const dx = p[0] - centro[0], dy = p[1] - centro[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, bx = p[0] - ux * (radio(n) + 2), by = p[1] - uy * (radio(n) + 2), t = 9;
+          g.fillStyle = col; g.beginPath(); g.moveTo(bx, by); g.lineTo(bx - ux * t - uy * t * 0.55, by - uy * t + ux * t * 0.55); g.lineTo(bx - ux * t + uy * t * 0.55, by - uy * t - ux * t * 0.55); g.closePath(); g.fill();
+        }
+      }
+      g.globalAlpha = 1;
       const orden = [...vis].sort((a, b) => pos.get(a.id)![2] - pos.get(b.id)![2]);
       for (const n of orden) {
         const p = pos.get(n.id)!, e = estadoEn(n), r = radio(n) * (0.85 + 0.15 * (p[2] + 1));
