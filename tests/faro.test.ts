@@ -146,3 +146,10 @@ test('sellos: solo los que aplican, en orden y con numero', async () => {
   assert.equal(calcularSellos({ ...nota, ideas: [], analisis: {}, versiones: [] }, 'es').length, 0);
   assert.deepEqual(visibles([1, 2, 3, 4, 5, 6, 7], 5), { mostrar: [1, 2, 3, 4], resto: 3 });
 });
+
+test('origen publico: nunca localhost detras de Vercel', async () => {
+  const { origenPublico } = await import('../src/lib/origen.ts');
+  const req = new Request('https://localhost/es', { headers: { 'x-forwarded-host': 'faro-sooty.vercel.app', 'x-forwarded-proto': 'https' } });
+  assert.equal(origenPublico(req, new URL('https://localhost/es')), 'https://faro-sooty.vercel.app');
+  assert.equal(origenPublico(new Request('http://localhost:4321/'), new URL('http://localhost:4321/')), 'http://localhost:4321');
+});

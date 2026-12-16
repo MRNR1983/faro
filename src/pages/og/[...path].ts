@@ -1,3 +1,4 @@
+import { origenPublico } from '../../lib/origen';
 import type { APIRoute } from 'astro';
 import { obtenerNota } from '../../lib/notas';
 import QRCode from 'qrcode';
@@ -48,7 +49,7 @@ const texto = (x: number, y: number, ls: string[], tam: number, alto: number, co
 
 export const prerender = false;
 
-export const GET: APIRoute = async ({ params, url }) => {
+export const GET: APIRoute = async ({ params, url, request }) => {
   const id = String(params.path ?? '').replace(/\.png$/, '');
   const pedido = url.searchParams.get('lang');
   const lang = isLang(pedido) ? pedido : defaultLang;
@@ -58,7 +59,7 @@ export const GET: APIRoute = async ({ params, url }) => {
   const t = useTranslations(lang);
   const estadoTxt = { favor: t('note.favor'), contra: t('note.against'), sin: t('note.noEvidence') };
   const nota = id && !id.startsWith('local-') && id !== 'inicio' ? await obtenerNota(id) : null;
-  const destino = nota ? `${url.origin}/${lang}/nota/${encodeURIComponent(id)}` : `${url.origin}/${lang}/`;
+  const destino = nota ? `${origenPublico(request, url)}/${lang}/nota/${encodeURIComponent(id)}` : `${origenPublico(request, url)}/${lang}/`;
   const marca = `<g transform="translate(${m}, ${m})">${logoGrupo({ alto: formato === 'horizontal' ? 44 : 52, id: 'haz-og' })}</g>`;
   let cuerpo = '';
 

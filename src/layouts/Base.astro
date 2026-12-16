@@ -1,4 +1,6 @@
 ---
+import { origenPublico } from '../lib/origen';
+const origen = origenPublico(Astro.request, Astro.url);
 import { MARCA } from '../lib/marca';
 import '../styles/global.css';
 import AvisoInstalar from '../components/AvisoInstalar.astro';
@@ -14,8 +16,8 @@ const {
   noindex = false
 } = Astro.props;
 const sinIdioma = stripLocale(Astro.url.pathname);
-const canonica = new URL(localePath(lang, sinIdioma), Astro.url).href;
-const imagen = new URL(image, Astro.url).href;
+const canonica = new URL(localePath(lang, sinIdioma), origen).href;
+const imagen = new URL(image, origen).href;
 ---
 <!doctype html>
 <html lang={lang}>
@@ -27,7 +29,7 @@ const imagen = new URL(image, Astro.url).href;
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={canonica} />
-    {locales.map(l => <link rel="alternate" hreflang={l} href={new URL(localePath(l, sinIdioma), Astro.url).href} />)}
+    {locales.map(l => <link rel="alternate" hreflang={l} href={new URL(localePath(l, sinIdioma), origen).href} />)}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

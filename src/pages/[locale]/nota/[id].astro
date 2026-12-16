@@ -1,4 +1,5 @@
 ---
+import { origenPublico } from '../../../lib/origen';
 import Base from '../../../layouts/Base.astro';
 import Header from '../../../components/Header.astro';
 import { isLang, useTranslations, localePath, clientDict } from '../../../i18n/utils';
@@ -25,7 +26,7 @@ const lang = locale;
 const t = useTranslations(lang);
 const nota = id.startsWith('local-') ? null : await obtenerNota(id);
 const resumen = nota?.resumen ?? '';
-const noteUrl = new URL(localePath(lang, `/nota/${encodeURIComponent(id)}`), Astro.url).href;
+const noteUrl = new URL(localePath(lang, `/nota/${encodeURIComponent(id)}`), origenPublico(Astro.request, Astro.url)).href;
 const qrSvg = await QRCode.toString(noteUrl, { type: 'svg', margin: 0, color: { dark: '#111111', light: '#ffffff' } });
 const dict = clientDict(lang, ['note.empty.favor', 'note.empty.against', 'note.empty.none', 'note.sources', 'note.notFound', 'card.copied', 'card.copy', 'card.shareText', 'card.noShare', 'note.favor', 'note.against', 'note.noEvidence', 'note.sources.count', 'eco.repeated', 'eco.copied', 'eco.agencies', 'eco.none', 'eco.family.agency', 'eco.family.copy', 'eco.family.repeat', 'eco.card', 'eco.card.none', 'ent.persona', 'ent.institucion', 'ent.experto', 'lang.bajo', 'lang.medio', 'lang.alto', 'lang.none', 'note.missing.none', 'tl.first', 'tl.same', 'tl.added', 'tl.removed', 'tl.changed', 'hash.ok', 'hash.bad', 'hash.none', 'src.gobierno', 'src.agencia', 'src.medio', 'src.academia', 'src.red_social', 'src.otro', 'src.sin_dato', 'card.independent', 'card.missing', 'card.language', 'time.analyzed', 'time.viewing', 'quotes.found', 'quotes.only', 'quotes.none', 'memory.copy.none', 'memory.words', 'tl.textChanged', 'tl.textAdded', 'tl.textRemoved', 'tl.copy', 'lang.headline', 'lang.headline.level', 'card.quotes', 'prior.rating', 'prior.claim', 'prior.none', 'idea.base', 'idea.primary', 'idea.review', 'idea.related', 'tipo.hecho', 'tipo.opinion', 'tipo.acusacion', 'tipo.prediccion', 'tipo.noVerifica', 'card.timeline', 'card.localOnly', 'ring.aria', 'ring.favor', 'ring.contra', 'ring.sin', 'card.shareImage', 'card.src', 'card.noSrc', 'card.seeMore', 'card.seeLess', 'card.seeMoreState', 'flag.matiz', 'flag.unica', 'flag.interesada', 'info.matiz', 'info.unica', 'info.interesada', 'info.tipo', 'info.revisar', 'info.label', 'flag.falta', 'card.falta', 'info.falta', 'lqf.corto']);
 const todas = nota ? await obtenerNotas() : [];
