@@ -290,7 +290,7 @@ const ctx = { nodos, red, dict, base: localePath(lang, '').replace(/\/+$/, ''), 
   <style>
     .gr { padding: 0; margin: 0; max-width: none; }
     .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-    .escenario { position: relative; height: calc(100dvh - var(--alto-header, 82px)); min-height: 420px; background: #fcfcfc; overflow: hidden; }
+    .escenario { position: relative; height: calc(100dvh - var(--alto-header, 82px)); min-height: 420px; background-color: #fcfcfc; background-image: radial-gradient(#d9d9d9 0.7px, transparent 0.8px); background-size: 22px 22px; overflow: hidden; }
     .lienzo-total { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
     #red { cursor: pointer; } #grafo { cursor: grab; }
     .capa-arriba { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 0.6rem; padding: 0.7rem 0.8rem; pointer-events: none; }

@@ -174,7 +174,11 @@ export function iniciarRed(o: { lienzo: HTMLCanvasElement; ruta: HTMLElement; in
 
   const dibujar = () => {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.clearRect(0, 0, W, H);
+    g.fillStyle = '#fcfcfc'; g.fillRect(0, 0, W, H);
+    let paso = 22 * zoom; while (paso < 14) paso *= 2; while (paso > 40) paso /= 2;
+    const ox = ((W / 2 + px * zoom) % paso + paso) % paso, oy = ((H / 2 + py * zoom) % paso + paso) % paso;
+    g.fillStyle = '#d9d9d9';
+    for (let x = ox; x < W; x += paso) for (let y = oy; y < H; y += paso) g.fillRect(x - 0.6, y - 0.6, 1.2, 1.2);
     const mapa = new Map(nodos.map(n => [n.id, n]));
     const foco = sel ?? hover, vs = foco ? vecinos(foco.id) : null;
     for (const a of aristas) {
