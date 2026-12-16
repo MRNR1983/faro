@@ -23,7 +23,7 @@ const t = useTranslations(getLangFromUrl(Astro.url));
   let aviso: any = (window as any).__avisoInstalar ?? null;
   const ocultar = () => caja.classList.add('oculto');
   const pintar = () => {
-    if (instalada) return ocultar();
+    if (instalada || /\/instalar\/?$/.test(location.pathname)) return ocultar();
     if (aviso) { boton.classList.remove('oculto'); guia.classList.add('oculto'); }
     else { boton.classList.add('oculto'); guia.textContent = guia.dataset[plataforma] ?? ''; guia.classList.remove('oculto'); }
     caja.classList.remove('oculto');
