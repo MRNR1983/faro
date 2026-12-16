@@ -6,7 +6,7 @@ const t = useTranslations(getLangFromUrl(Astro.url));
   <img src="/icono-192.png" alt="" width="44" height="44" />
   <div class="ai-texto">
     <p id="ai-titulo" class="ai-titulo">{t('install.title')}</p>
-    <p class="ai-cuerpo">{t('install.body')}</p>
+    <p class="ai-cuerpo" data-ios={t('install.bodyIos')}>{t('install.body')}</p>
     <p class="ai-ios oculto" data-ios={t('install.ios')} data-mac={t('install.mac')} data-chrome={t('install.chrome')} data-android={t('install.android')}></p>
     <button id="ai-instalar" class="ai-btn" type="button">{t('install.btn')}</button>
   </div>
@@ -21,6 +21,7 @@ const t = useTranslations(getLangFromUrl(Astro.url));
   const instalada = window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true;
   const plataforma = /iphone|ipad|ipod/i.test(ua) ? 'ios' : /android/i.test(ua) ? 'android' : /safari/i.test(ua) && !/chrome|chromium|edg/i.test(ua) ? 'mac' : 'chrome';
   let aviso: any = (window as any).__avisoInstalar ?? null;
+  if (plataforma === 'ios') { const c = caja.querySelector('.ai-cuerpo') as HTMLElement; c.textContent = c.dataset.ios ?? c.textContent; }
   const ocultar = () => caja.classList.add('oculto');
   const pintar = () => {
     if (instalada || /\/instalar\/?$/.test(location.pathname)) return ocultar();
