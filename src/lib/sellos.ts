@@ -19,7 +19,7 @@ export function calcularSellos(nota: NotaFaro, locale: string): Sello[] {
   const a = nota.analisis ?? {};
   const s: Sello[] = [];
   const faltan = nota.ideas.reduce((n, i) => n + (i.falta?.length ?? 0), 0) + (a.faltante?.length ?? 0);
-  if (faltan) s.push({ clave: 'falta', numero: String(faltan), destino: '#h-lqf' });
+  if (faltan) s.push({ clave: 'falta', numero: String(faltan), destino: '#afirmaciones' });
   if (a.eco && a.eco.total > a.eco.independientes && a.eco.independientes > 0) s.push({ clave: 'eco', numero: `${a.eco.total}→${a.eco.independientes}`, destino: '#eco', total: a.eco.total, origenes: a.eco.independientes });
   const interesadas = nota.ideas.filter(i => i.fuente_interesada).length;
   if (interesadas) s.push({ clave: 'interesada', numero: String(interesadas), destino: '#afirmaciones' });

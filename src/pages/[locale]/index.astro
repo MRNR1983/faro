@@ -10,7 +10,7 @@ if (!isLang(locale)) return new Response(null, { status: 404 });
 const lang = locale;
 const t = useTranslations(lang);
 const notas = await obtenerNotas();
-const dict = clientDict(lang, ['home.alert.url', 'home.alert.duplicate', 'home.alert.empty', 'home.upload.start', 'home.upload.progress', 'home.upload.short', 'home.ocr.fail', 'home.audio.fail', 'home.recording', 'home.dictate', 'home.dictate.stop', 'home.dictate.unsupported', 'home.drop.unsupported', 'home.video.off', 'home.min.palabras', 'home.min.palabra', 'home.min.letras', 'home.min.ok']);
+const dict = clientDict(lang, ['home.alert.url', 'home.alert.duplicate', 'home.alert.empty', 'home.upload.start', 'home.upload.progress', 'home.upload.short', 'home.ocr.fail', 'home.audio.fail', 'home.recording', 'home.dictate', 'home.dictate.stop', 'home.dictate.unsupported', 'home.drop.unsupported', 'home.video.off', 'home.min.palabras', 'home.min.palabra', 'home.min.letras', 'home.min.ok', 'proc.canceled', 'proc.slow']);
 const videoAbierto = import.meta.env.DEV || String(import.meta.env.PUBLIC_VIDEO ?? '') === '1';
 const ctx = { lang, base: `/${lang}`, dict, video: videoAbierto, urls: notas.map(n => n.url).filter(u => /^https?:/.test(u)) };
 const icono = {
@@ -33,7 +33,7 @@ const icono = {
       <p class="sub">{t('home.subtitle')}</p>
 
       <div class="composer" id="composer">
-        <textarea id="entrada" rows="3" placeholder={t('home.input')} aria-label={t('home.input')}></textarea>
+        <textarea id="entrada" rows="1" placeholder={t('home.input')} aria-label={t('home.input')}></textarea>
         <div id="progreso" class="progreso oculto" aria-hidden="true"><i></i></div>
         <div class="acciones">
           <div class="herr">
@@ -47,6 +47,7 @@ const icono = {
       </div>
       <p id="contador" class="contador" aria-live="polite"></p>
       <p id="estado" class="estado" aria-live="polite"></p>
+      <button id="btn-cancelar" type="button" class="cancelar oculto">{t('proc.cancel')}</button>
       <p class="confianza">{t('home.trust')}</p>
       <a class="al-archivo" href={localePath(lang, '/archivo')}>{t('home.archive.link')} →</a>
     </div>
@@ -64,7 +65,11 @@ const icono = {
     const progreso = $('progreso');
     const botonVerificar = $<HTMLButtonElement>('btn-verificar');
     const composer = $('composer');
+    const botonCancelar = $<HTMLButtonElement>('btn-cancelar');
     let ocupado = false;
+    let turno = 0;
+    let detener: (() => void) | null = null;
+    const conLimite = <T,>(p: Promise<T>, ms: number) => new Promise<T>((ok, mal) => { const r = window.setTimeout(() => mal(new Error('lento')), ms); p.then(v => { clearTimeout(r); ok(v); }, e => { clearTimeout(r); mal(e); }); });
 
     const ajustar = () => { area.style.height = 'auto'; area.style.height = Math.min(area.scrollHeight, 360) + 'px'; };
     const contador = $<HTMLElement>('contador');
@@ -84,6 +89,8 @@ const icono = {
       botonVerificar.disabled = si;
       composer.classList.toggle('ocupado', si);
       progreso.classList.toggle('oculto', !si);
+      botonCancelar.classList.toggle('oculto', !si);
+      if (!si) detener = null;
       if (!si) { progreso.classList.remove('indefinido'); (progreso.firstElementChild as HTMLElement).style.width = '0%'; }
     };
     const subiendo = (p?: number) => {
@@ -92,9 +99,10 @@ const icono = {
       barra.style.width = p === undefined ? '' : `${p}%`;
       estado.textContent = p === undefined ? dict['home.upload.start'] : dict['home.upload.progress'].replace('{p}', String(p));
     };
-    const irAVerificarTexto = (texto: string) => {
+    const irAVerificarTexto = (texto: string, origen = '') => {
       if (!textoSuficiente(texto)) { estado.textContent = dict['home.upload.short']; return false; }
       sessionStorage.setItem('faro_texto', texto.slice(0, 20000));
+      if (origen) sessionStorage.setItem('faro_origen', origen); else sessionStorage.removeItem('faro_origen');
       location.href = `${base}/verificar?modo=texto`;
       return true;
     };
@@ -110,12 +118,20 @@ const icono = {
       estado.textContent = /^https?:/.test(valor) ? dict['home.alert.url'] : dict['home.alert.empty'];
     };
     botonVerificar.addEventListener('click', verificar);
+    botonCancelar.addEventListener('click', () => {
+      turno++;
+      detener?.();
+      ocupar(false);
+      estado.textContent = dict['proc.canceled'];
+    });
     area.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && /^https?:\/\/\S+$/.test(area.value.trim())) { e.preventDefault(); verificar(); } });
 
     const rutaOcr = `${location.origin}/ocr`;
     const idiomaOcr = ({ es: 'spa', en: 'eng', pt: 'por' } as Record<string, string>)[lang] ?? 'spa';
     const ladoMaximo = 2000;
     const esperaMaxima = 90000;
+    const esperaModelo = 180000;
+    const esperaTranscribir = 240000;
     const achicar = async (f: Blob): Promise<Blob> => {
       const img = await createImageBitmap(f);
       const escala = Math.min(1, ladoMaximo / Math.max(img.width, img.height));
@@ -130,9 +146,11 @@ const icono = {
 
     const procesarImagen = async (f: Blob) => {
       if (ocupado) return;
+      const mio = ++turno;
       ocupar(true);
       subiendo(0);
       let worker: any = null;
+      detener = () => { clearTimeout(reloj); worker?.terminate().catch(() => {}); worker = null; };
       let reloj = 0;
       let enviado = false;
       const vigilar = (mal: (e: Error) => void) => { clearTimeout(reloj); reloj = window.setTimeout(() => mal(new Error('lento')), esperaMaxima); };
@@ -157,19 +175,21 @@ const icono = {
             ok((data.text ?? '').trim());
           })().catch(mal);
         });
-        enviado = irAVerificarTexto(texto);
-      } catch {
-        estado.textContent = dict['home.ocr.fail'];
+        if (mio !== turno) return;
+        enviado = irAVerificarTexto(texto, 'imagen');
+      } catch (e) {
+        if (mio === turno) estado.textContent = (e as Error)?.message === 'lento' ? dict['proc.slow'] : dict['home.ocr.fail'];
       } finally {
         clearTimeout(reloj);
         if (worker) await worker.terminate().catch(() => {});
-        if (!enviado) ocupar(false);
+        if (!enviado && mio === turno) ocupar(false);
       }
     };
 
     let transcriptor: any = null;
     const procesarAudio = async (f: Blob) => {
       if (ocupado) return;
+      const mio = ++turno;
       ocupar(true);
       subiendo();
       let enviado = false;
@@ -187,25 +207,27 @@ const icono = {
           const ruta = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.web.min.js';
           const { pipeline } = await import(/* @vite-ignore */ ruta);
           const avance: Record<string, number> = {};
-          transcriptor = await pipeline('automatic-speech-recognition', 'onnx-community/whisper-base', {
+          transcriptor = await conLimite(pipeline('automatic-speech-recognition', 'onnx-community/whisper-base', {
             dtype: 'q8',
             progress_callback: (e: any) => {
               if (e?.status !== 'progress' || !e.file) return;
               avance[e.file] = e.progress ?? 0;
               const valores = Object.values(avance);
-              subiendo(Math.round(valores.reduce((a, b) => a + b, 0) / valores.length));
+              if (mio === turno) subiendo(Math.round(valores.reduce((a, b) => a + b, 0) / valores.length));
             },
-          });
+          }), esperaModelo);
         }
+        if (mio !== turno) return;
         subiendo();
-        const salida = await transcriptor(muestras, { language: lang, task: 'transcribe', chunk_length_s: 30, stride_length_s: 5 });
+        const salida = await conLimite(transcriptor(muestras, { language: lang, task: 'transcribe', chunk_length_s: 30, stride_length_s: 5 }), esperaTranscribir);
+        if (mio !== turno) return;
         const texto = String(Array.isArray(salida) ? salida.map((x: any) => x.text).join(' ') : salida?.text ?? '').replace(/\s+/g, ' ').trim();
-        enviado = irAVerificarTexto(texto);
+        enviado = irAVerificarTexto(texto, 'audio');
       } catch (e) {
         console.error('[faro] Audio:', e);
-        estado.textContent = dict['home.audio.fail'];
+        if (mio === turno) estado.textContent = (e as Error)?.message === 'lento' ? dict['proc.slow'] : dict['home.audio.fail'];
       } finally {
-        if (!enviado) ocupar(false);
+        if (!enviado && mio === turno) ocupar(false);
       }
     };
 
@@ -297,7 +319,7 @@ const icono = {
     .composer { position: relative; text-align: left; border: 1.5px solid #111; border-radius: 20px; background: #fff; padding: 0.4rem 0.5rem 0.5rem; transition: box-shadow .2s; }
     .composer:focus-within { box-shadow: 0 0 0 4px rgba(17,17,17,.12); }
     .composer.ocupado { border-color: #777; }
-    #entrada { display: block; width: 100%; min-height: 4.2rem; padding: 0.8rem 0.8rem 0.4rem; font-size: 1.08rem; line-height: 1.5; border: none; outline: none; font-family: var(--fuente-sans); color: #111; resize: none; background: transparent; }
+    #entrada { display: block; width: 100%; min-height: 3.4rem; padding: 0.75rem 0.8rem 0.3rem; font-size: 1.08rem; line-height: 1.5; border: none; outline: none; font-family: var(--fuente-sans); color: #111; resize: none; background: transparent; }
     .acciones { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
     .herr { display: flex; align-items: center; gap: 0.2rem; min-width: 0; }
     .ico { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; border: none; background: transparent; color: #333; cursor: pointer; flex-shrink: 0; }
@@ -319,6 +341,8 @@ const icono = {
     .progreso.indefinido i { width: 35% !important; animation: vaiven 1.3s ease-in-out infinite; }
     @keyframes vaiven { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
     .estado { font-family: var(--fuente-mono); font-size: 0.85rem; color: #333; margin: 0.9rem 0 0; min-height: 1.3em; }
+    .cancelar { margin: 0.5rem 0 0; background: none; border: 1px solid #bbb; border-radius: 999px; color: #444; font-family: var(--fuente-mono); font-size: 0.8rem; text-transform: uppercase; padding: 0.4rem 1.1rem; cursor: pointer; }
+    .cancelar:hover { border-color: #111; color: #111; }
     .confianza { margin: 0.4rem 0 0; font-family: var(--fuente-mono); font-size: 0.78rem; color: #555; }
     .al-archivo { display: inline-block; margin-top: 2.2rem; font-family: var(--fuente-mono); font-size: 0.85rem; font-weight: 700; text-transform: uppercase; border-bottom: 1px solid #111; }
     .soltar { position: fixed; inset: 0; z-index: 50; background: rgba(255,255,255,.92); display: flex; align-items: center; justify-content: center; padding: 1.5rem; }

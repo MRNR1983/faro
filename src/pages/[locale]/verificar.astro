@@ -8,7 +8,7 @@ const { locale } = Astro.params;
 if (!isLang(locale)) return new Response(null, { status: 404 });
 const lang = locale;
 const t = useTranslations(lang);
-const dict = clientDict(lang, ['verify.log.connect', 'verify.log.extract', 'verify.log.ok', 'verify.log.search', 'verify.log.eval', 'verify.log.save', 'verify.none', 'verify.missingUrl', 'verify.select.min', 'prior.early', 'prior.rating', 'err.limite', 'err.invalida', 'err.link', 'err.corto', 'err.falta', 'err.seleccion', 'err.ilegible', 'err.ia', 'err.servidor', 'err.red', 'err.retry', 'tipo.hecho', 'tipo.opinion', 'tipo.acusacion', 'tipo.prediccion', 'verify.localOnly']);
+const dict = clientDict(lang, ['verify.log.connect', 'verify.log.extract', 'verify.log.ok', 'verify.log.search', 'verify.log.eval', 'verify.log.save', 'verify.none', 'verify.missingUrl', 'verify.select.min', 'prior.early', 'prior.rating', 'err.limite', 'err.invalida', 'err.link', 'err.corto', 'err.falta', 'err.seleccion', 'err.ilegible', 'err.ia', 'err.servidor', 'err.red', 'err.retry', 'err.lento', 'err.servicio', 'tipo.hecho', 'tipo.opinion', 'tipo.acusacion', 'tipo.prediccion', 'verify.localOnly']);
 const ctx = { dict, base: `/${lang}` };
 ---
 
@@ -19,6 +19,7 @@ const ctx = { dict, base: `/${lang}` };
     <div id="cargando">
       <h1>{t('verify.extracting')}</h1>
       <div id="consola" class="consola"></div>
+      <button type="button" class="cancelar">{t('proc.cancel')}</button>
     </div>
 
     <div id="seleccion" class="oculto">
@@ -32,6 +33,7 @@ const ctx = { dict, base: `/${lang}` };
     <div id="resultado" class="oculto">
       <h1>{t('verify.result')}</h1>
       <div id="consola-final" class="consola"></div>
+      <button type="button" class="cancelar">{t('proc.cancel')}</button>
     </div>
   </main>
 
@@ -43,8 +45,11 @@ const ctx = { dict, base: `/${lang}` };
     const params = new URLSearchParams(location.search);
     const url = params.get('url');
     const texto = params.get('modo') === 'texto' ? sessionStorage.getItem('faro_texto') : null;
+    const origen = texto ? sessionStorage.getItem('faro_origen') : null;
     let datos = null;
     const fallo = (el, e) => {
+      if (cancelado) return;
+      document.querySelectorAll('.cancelar').forEach(b => b.classList.add('oculto'));
       const red = e instanceof TypeError || /failed to fetch|networkerror|load failed/i.test(String(e?.message));
       log(el, `[ERROR] ${red ? dict['err.red'] : e.message}`, true);
       const b = document.createElement('button');
@@ -52,6 +57,26 @@ const ctx = { dict, base: `/${lang}` };
       b.addEventListener('click', () => location.reload());
       $(el).appendChild(b);
     };
+    let control = null;
+    let cancelado = false;
+    async function pedir(ruta, cuerpo) {
+      control = new AbortController();
+      const reloj = setTimeout(() => control.abort('lento'), 65000);
+      try {
+        const res = await fetch(ruta, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo), signal: control.signal });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(mensajeError(data));
+        return data;
+      } catch (e) {
+        if (control.signal.aborted) throw new Error(control.signal.reason === 'lento' ? dict['err.lento'] : '');
+        throw e;
+      } finally { clearTimeout(reloj); control = null; }
+    }
+    document.querySelectorAll('.cancelar').forEach(b => b.addEventListener('click', () => {
+      cancelado = true;
+      control?.abort('cancelado');
+      location.href = `${base}/`;
+    }));
     const mensajeError = (d) => { const m = d?.codigo && dict['err.' + d.codigo]; return m ? m.replace('{s}', String(d.reintentar ?? '')) : (d?.error || dict['err.servidor']); };
 
     async function extraer() {
@@ -59,9 +84,7 @@ const ctx = { dict, base: `/${lang}` };
       log('consola', dict['verify.log.connect']);
       log('consola', dict['verify.log.extract']);
       try {
-        const res = await fetch('/api/extraer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(url ? { url } : { text: texto }) });
-        const data = await res.json();
-        if (!res.ok) throw new Error(mensajeError(data));
+        const data = await pedir('/api/extraer', url ? { url } : { text: texto, ...(origen ? { origen } : {}) });
         if (!data.data?.afirmaciones?.length) throw new Error(dict['verify.none']);
         datos = data.data;
         log('consola', dict['verify.log.ok']);
@@ -86,17 +109,13 @@ const ctx = { dict, base: `/${lang}` };
       log('consola-final', dict['verify.log.search']);
       log('consola-final', dict['verify.log.eval']);
       try {
-        const res = await fetch('/api/verificar', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...datos, url: url || 'texto', afirmaciones: elegidas, todas_afirmaciones: datos.afirmaciones })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(mensajeError(data));
+        const data = await pedir('/api/verificar', { ...datos, url: url || 'texto', afirmaciones: elegidas, todas_afirmaciones: datos.afirmaciones });
         log('consola-final', dict['verify.log.save']);
         const guardadas = JSON.parse(localStorage.getItem('faro_local_notes') || '[]');
         guardadas.push(data.data);
         localStorage.setItem('faro_local_notes', JSON.stringify(guardadas));
         sessionStorage.removeItem('faro_texto');
+        sessionStorage.removeItem('faro_origen');
         if (data.guardado === false) log('consola-final', dict['verify.localOnly'], true);
         setTimeout(() => { location.href = `${base}/nota/${encodeURIComponent(data.data.id)}`; }, data.guardado === false ? 4000 : 800);
       } catch (e) { fallo('consola-final', e); }
@@ -125,6 +144,8 @@ const ctx = { dict, base: `/${lang}` };
     .previas :global(ul) { margin: 0.5rem 0 0; padding-left: 1.1rem; }
     .previas :global(li) { margin-bottom: 0.4rem; }
     .btn { width: 100%; padding: 1.1rem; background: #111; color: #fff; border: none; font-family: var(--fuente-mono); font-weight: 700; font-size: 1rem; text-transform: uppercase; cursor: pointer; }
+    .cancelar { display: block; margin: 1rem auto 0; background: none; border: 1px solid #bbb; color: #444; font-family: var(--fuente-mono); font-size: 0.85rem; text-transform: uppercase; padding: 0.55rem 1.4rem; cursor: pointer; }
+    .cancelar:hover { border-color: #111; color: #111; }
     .consola :global(.btn-reintentar) { margin-top: 1rem; width: auto; padding: 0.6rem 1.2rem; background: #fff; color: #111; }
     :global(.tipo) { font-family: var(--fuente-mono); font-size: 0.7rem; text-transform: uppercase; border: 1px solid #999; color: #444; padding: 0.05rem 0.4rem; margin-left: 0.3rem; white-space: nowrap; }
 </style>

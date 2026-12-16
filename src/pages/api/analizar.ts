@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { pedirConLimite } from '../../lib/red';
 
 export const prerender = false;
 
@@ -10,7 +11,7 @@ export const POST: APIRoute = async ({ request }) => {
     
     if (!url) return new Response(JSON.stringify({ error: 'Falta URL' }), { status: 400 });
 
-    const tavilyRes = await fetch('https://api.tavily.com/search', {
+    const tavilyRes = await pedirConLimite('https://api.tavily.com/search', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -32,7 +33,7 @@ export const POST: APIRoute = async ({ request }) => {
       .map((r: any) => `[${r.title}](${r.url}): ${r.content}`)
       .join('\n\n');
 
-    const dsRes = await fetch('https://api.deepseek.com/chat/completions', {
+    const dsRes = await pedirConLimite('https://api.deepseek.com/chat/completions', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

@@ -1,4 +1,5 @@
 import { pedirJSON } from './ia';
+import { pedirConLimite, ErrorFaro, ESPERAS, plazo } from './red';
 import { parecido } from './parecido';
 import { huella, sha256 } from './huella';
 import { calcularEco, agenciasEnTexto } from './fuentes';
@@ -10,30 +11,30 @@ const normalUrl = (u: string) => u.replace(/^https?:\/\/(www\.)?/, '').replace(/
 
 export const plano = (s: string) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
-async function textoDeLaNota(url: string): Promise<string> {
+async function textoDeLaNota(url: string, hasta: number): Promise<string> {
   const key = import.meta.env.TAVILY_API_KEY;
   try {
-    const r = await fetch('https://api.tavily.com/extract', {
+    const r = await pedirConLimite('https://api.tavily.com/extract', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
       body: JSON.stringify({ api_key: key, urls: [url], extract_depth: 'advanced' })
-    });
+    }, { espera: ESPERAS.busqueda, servicio: 'La búsqueda', hasta });
     const d = await r.json();
     const t = d.results?.[0]?.raw_content ?? '';
     if (t.length >= MINIMO) return t.slice(0, 20000);
   } catch (e) { console.error('[faro] Tavily extract:', e); }
   try {
-    const r = await fetch('https://api.tavily.com/search', {
+    const r = await pedirConLimite('https://api.tavily.com/search', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ api_key: key, query: url, search_depth: 'advanced', include_raw_content: true, max_results: 10 })
-    });
+    }, { espera: ESPERAS.busqueda, servicio: 'La búsqueda', hasta });
     const d = await r.json();
     const exacta = d.results?.find((x: any) => normalUrl(x.url) === normalUrl(url));
     if (exacta?.raw_content?.length >= MINIMO) return exacta.raw_content.slice(0, 20000);
   } catch (e) { console.error('[faro] Tavily search:', e); }
   try {
-    const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh)' } });
+    const r = await pedirConLimite(url, { headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh)' } }, { espera: ESPERAS.pagina, intentos: 1, servicio: 'La página', hasta });
     const html = await r.text();
     const t = html.replace(/<(script|style|noscript)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
     if (t.length >= MINIMO) return t.slice(0, 20000);
@@ -83,11 +84,12 @@ async function verificacionesPrevias(afirmaciones: unknown, idioma: unknown): Pr
   return porAfirmacion.flat().filter((v: VerificacionPrevia) => /^https?:\/\//.test(v.url) && v.revisor && !vistas.has(v.url) && vistas.add(v.url)).slice(0, 8);
 }
 
-export class ErrorFaro extends Error { constructor(msg: string, public status = 500, public codigo = 'servidor') { super(msg); } }
+export { ErrorFaro };
 
 export const MOTOR = 2;
 
-export async function extraerNota(entrada: { url?: string; text?: string }) {
+export async function extraerNota(entrada: { url?: string; text?: string; origen?: 'imagen' | 'audio' }) {
+  const hasta = plazo();
   let textoOriginal = '';
   let urlOriginal = '';
   let copia: Promise<{ url: string; fecha: string } | null> = Promise.resolve(null);
@@ -95,7 +97,7 @@ export async function extraerNota(entrada: { url?: string; text?: string }) {
   if (entrada.url) {
     urlOriginal = entrada.url;
     copia = copiaArchivada(entrada.url);
-    textoOriginal = await textoDeLaNota(entrada.url);
+    textoOriginal = await textoDeLaNota(entrada.url, hasta);
     if (!textoOriginal) throw new ErrorFaro('No se pudo leer el texto de esta URL. Prueba pegando el texto en la pestaña TEXTO.', 422, 'ilegible');
   } else if (entrada.text) {
     textoOriginal = String(entrada.text).slice(0, 20000);
@@ -105,20 +107,20 @@ export async function extraerNota(entrada: { url?: string; text?: string }) {
   }
 
   const resultado = await pedirJSON([
-    { role: 'system', content: `You are a fact-checking editor. First detect the language of the source text. Then extract 1 to 7 verifiable claims ONLY from that text that a reader would actually want checked: figures, attributions, accusations, causes, new events or promises. Leave out obvious claims: common knowledge, well-known geography, dates or roles, definitions, statements nobody disputes, and sentences that only describe the article itself. Write every value in the SAME language as the source text: never translate it. Return a JSON object whose keys are exactly, untranslated:
+    { role: 'system', content: `You are a fact-checking editor. The text may come from a screenshot or a transcription and include interface text that is not part of the story (chat lists, contact names, menus, notifications, timestamps, orders, ads): ignore all of it and work only with the story itself. First detect the language of the source text. Then extract 1 to 7 verifiable claims ONLY from that text that a reader would actually want checked: figures, attributions, accusations, causes, new events or promises. Leave out obvious claims: common knowledge, well-known geography, dates or roles, definitions, statements nobody disputes, and sentences that only describe the article itself. Write every value in the SAME language as the source text: never translate it. Return a JSON object whose keys are exactly, untranslated:
 idioma: two-letter code of the source text (es, en, pt...).
 titular: the headline of the article copied word for word from the text, or an empty string if there is none.
 titular_nivel: exactly one of bajo, medio, alto: how much the headline exaggerates, uses clickbait or promises more than the text delivers.
 resumen: neutral summary, 2 to 4 sentences.
 tema_principal: short topic title.
-figuras: array of up to 6 objects {nombre, tipo} for people, institutions and experts named in the text (never websites, watermarks, logos or image credits); tipo is exactly one of: persona, institucion, experto (experto = analyst, academic or specialist quoted for their expertise).
+figuras: array of up to 6 objects {nombre, tipo} for people, institutions and experts named in the story itself (never people from chat lists, senders, contacts or other interface text; never websites, watermarks, logos or image credits); tipo is exactly one of: persona, institucion, experto (experto = analyst, academic or specialist quoted for their expertise).
 afirmaciones: array of strings. Each claim must be stated in the text itself; never add claims the text does not make, even to refute them.
 frases_origen: array with the same length as afirmaciones: for each claim, the sentence of the text it comes from, copied word for word.
 tipos_afirmacion: array with the same length as afirmaciones; each item is exactly one of: hecho, opinion, acusacion, prediccion (hecho = verifiable fact; opinion = value judgment; acusacion = accusation of wrongdoing against someone; prediccion = statement about the future).
 citas: array of up to 6 objects {quien, cita}: direct quotes that the text attributes to a named person or institution. cita MUST be copied word for word from the text (max 40 words); quien is the full name as written in the text. If there are no direct quotes, return an empty array.
 lenguaje: {nivel, marcas}. nivel is exactly one of: bajo, medio, alto, measuring emotionally loaded words, clickbait, insinuations and generalizations. marcas is an array of up to 6 objects {cita, razon}: cita MUST be copied word for word from the text (max 12 words); razon explains in one short sentence why it is loaded. If the text is neutral, nivel is bajo and marcas is empty.` },
     { role: 'user', content: `Origen: ${urlOriginal}\n\nTEXTO:\n${textoOriginal}` }
-  ]);
+  ], hasta);
 
   resultado.resumen = resultado.resumen ?? resultado.resumo ?? resultado.summary ?? '';
   resultado.tema_principal = resultado.tema_principal ?? resultado.tema ?? resultado.main_topic ?? '';
@@ -147,6 +149,10 @@ lenguaje: {nivel, marcas}. nivel is exactly one of: bajo, medio, alto, measuring
   const pareceDominio = /(https?:|www\.|\.[a-z]{2,4}(\/|$)|©)/i;
   const nombrado = (n: string) => { const p = plano(n); return p.length > 0 && (base.includes(p) || p.split(' ').filter(w => w.length >= 4).some(w => base.includes(w))); };
   resultado.entidades = (resultado.entidades as { nombre: string }[]).filter(e => !pareceDominio.test(e.nombre) && nombrado(e.nombre));
+  if (entrada.origen) {
+    const referencia = plano([resultado.resumen, resultado.tema_principal, ...resultado.afirmaciones].join(' '));
+    resultado.entidades = (resultado.entidades as { nombre: string }[]).filter(e => { const p = plano(e.nombre); return referencia.includes(p) || p.split(' ').filter(w => w.length >= 4).some(w => referencia.includes(w)); });
+  }
   resultado.figuras = resultado.entidades.map((e: { nombre: string }) => e.nombre);
   const lg = resultado.lenguaje ?? {};
   const marcas = (Array.isArray(lg.marcas) ? lg.marcas : []).map((m: any) => ({ cita: String(m?.cita ?? '').trim(), razon: String(m?.razon ?? '').trim() })).filter((m: any) => m.cita && esta(m.cita));
@@ -167,7 +173,7 @@ lenguaje: {nivel, marcas}. nivel is exactly one of: bajo, medio, alto, measuring
     .slice(0, 6);
 
   resultado.agencias_nota = agenciasEnTexto(textoOriginal);
-  resultado.texto_original = textoOriginal;
+  resultado.texto_original = entrada.origen === 'imagen' ? undefined : textoOriginal;
   resultado.texto_huella = await sha256(base);
   const c = await copia;
   resultado.copia = c;
@@ -234,6 +240,7 @@ export type EntradaVerificar = {
 export async function verificarNota(e: EntradaVerificar) {
   const { url, afirmaciones, resumen, tema_principal, figuras, entidades, idioma, lenguaje } = e;
   if (!url || !Array.isArray(afirmaciones) || afirmaciones.length === 0) throw new ErrorFaro('Faltan datos', 400, 'seleccion');
+  const hasta = plazo();
 
   const sello = Date.now();
   const fecha = new Date(sello).toISOString();
@@ -243,11 +250,12 @@ export async function verificarNota(e: EntradaVerificar) {
   const entidadesNota = normalizarEntidades(entidades ?? figuras ?? []);
   const nombreIdioma = ({ es: 'Spanish', en: 'English', pt: 'Portuguese' } as Record<string, string>)[String(idioma ?? '').slice(0, 2)] ?? '';
 
-  const tavilyRes = await fetch('https://api.tavily.com/search', {
+  const tavilyRes = await pedirConLimite('https://api.tavily.com/search', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ api_key: import.meta.env.TAVILY_API_KEY, query: `Verificar hechos: ${afirmaciones.join(' ')}`.slice(0, 380), search_depth: 'advanced', max_results: 10 })
-  });
+  }, { espera: ESPERAS.busqueda, servicio: 'La búsqueda de evidencia', hasta });
+  if (!tavilyRes.ok) throw new ErrorFaro(`La búsqueda de evidencia respondió con error ${tavilyRes.status}.`, 502, 'servicio');
   const tavilyData = await tavilyRes.json();
   const evidencia: { url: string; titulo: string; contenido: string }[] = (tavilyData.results ?? []).map((r: any) => ({ url: r.url, titulo: r.title ?? '', contenido: r.content ?? '' }));
   const evidenciaTexto = evidencia.map(x => `[${x.titulo}](${x.url}): ${x.contenido}`).join('\n\n') || 'Sin evidencia externa.';
@@ -262,7 +270,7 @@ resumen_final: neutral summary in 2 to 4 sentences of what the story says and wh
 entidades_evidencia: array of up to 6 objects {nombre, tipo} for people and institutions named in the evidence that matter for these claims; tipo is exactly one of persona, institucion, experto; never websites or brands.
 contexto_faltante: array of up to 5 objects {dato, fuente}: relevant context that the claims or the summary leave out, taken ONLY from the evidence; fuente MUST be one of the evidence URLs. If there is none, return an empty array.` },
     { role: 'user', content: `RESUMEN DE LA NOTA:\n${resumen ?? ''}\n\nEVIDENCIA:\n${evidenciaTexto}` }
-  ]);
+  ], hasta);
 
   const resumenFinal = String(crudo.resumen_final ?? crudo.final_summary ?? '').trim() || (resumen ?? '');
   const entidadesEvidencia = normalizarEntidades(Array.isArray(crudo.entidades_evidencia) ? crudo.entidades_evidencia : []).filter(x => !/(https?:|www\.|\.[a-z]{2,4}(\/|$))/i.test(x.nombre) && !entidadesNota.some(y => y.nombre.toLowerCase() === x.nombre.toLowerCase())).slice(0, 6);

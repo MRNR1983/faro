@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { createClient } from '@supabase/supabase-js';
 import { getLanguageDirective } from '../../i18n/utils';
 import { type Lang } from '../../i18n/ui';
+import { pedirConLimite } from '../../lib/red';
 
 const SUPPORTED: Lang[] = ['es', 'en', 'pt'];
 
@@ -114,7 +115,7 @@ CREANDO NOTA SOBRE: "${body.topic}"`;
 }
 
 async function tavilySearch(query: string) {
-  const res = await fetch('https://api.tavily.com/search', {
+  const res = await pedirConLimite('https://api.tavily.com/search', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -131,7 +132,7 @@ async function tavilySearch(query: string) {
 
 async function callDeepSeek(systemPrompt: string, sources: any[], body: Payload, existing: any | null) {
   const sourcesBlock = sources.map((s, i) => `[${i + 1}] ${s.title} — ${s.url}\n${s.snippet}`).join('\n\n');
-  const res = await fetch('https://api.deepseek.com/chat/completions', {
+  const res = await pedirConLimite('https://api.deepseek.com/chat/completions', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

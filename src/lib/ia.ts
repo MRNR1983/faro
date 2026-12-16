@@ -1,3 +1,5 @@
+import { pedirConLimite, ErrorFaro, ESPERAS } from './red';
+
 type Mensaje = { role: 'system' | 'user'; content: string };
 
 export function proveedorIA(): { nombre: string; url: string; modelo: string; key?: string } {
@@ -8,16 +10,17 @@ export function proveedorIA(): { nombre: string; url: string; modelo: string; ke
   return { nombre: 'deepseek', url: 'https://api.deepseek.com/chat/completions', modelo: 'deepseek-chat', key: import.meta.env.DEEPSEEK_API_KEY };
 }
 
-export async function pedirJSON(mensajes: Mensaje[]): Promise<Record<string, any>> {
+export async function pedirJSON(mensajes: Mensaje[], hasta?: number): Promise<Record<string, any>> {
   const p = proveedorIA();
-  const res = await fetch(p.url, {
+  const res = await pedirConLimite(p.url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(p.key ? { Authorization: `Bearer ${p.key}` } : {}) },
     body: JSON.stringify({ model: p.modelo, response_format: { type: 'json_object' }, messages: mensajes, temperature: 0.2 })
-  });
-  const data = await res.json();
+  }, { espera: ESPERAS.ia, intentos: 2, servicio: 'El modelo', hasta });
+  if (!res.ok) throw new ErrorFaro(`El modelo respondió con error ${res.status}.`, 502, 'ia');
+  const data = await res.json().catch(() => null);
   const contenido = data?.choices?.[0]?.message?.content;
-  if (!contenido) throw new Error(`La IA (${p.nombre}) no respondió: ${JSON.stringify(data).slice(0, 300)}`);
+  if (!contenido) throw new ErrorFaro('El modelo no devolvió respuesta.', 502, 'ia');
   const limpio = String(contenido).replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
-  return JSON.parse(limpio);
+  try { return JSON.parse(limpio); } catch { throw new ErrorFaro('El modelo devolvió una respuesta incompleta.', 502, 'ia'); }
 }
