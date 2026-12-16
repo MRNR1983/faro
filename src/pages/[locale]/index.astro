@@ -11,7 +11,7 @@ if (!isLang(locale)) return new Response(null, { status: 404 });
 const lang = locale;
 const t = useTranslations(lang);
 const notas = await obtenerNotas();
-const dict = clientDict(lang, ['home.alert.url', 'home.alert.duplicate', 'home.alert.empty', 'home.upload.start', 'home.upload.progress', 'home.upload.short', 'home.ocr.fail', 'home.audio.fail', 'home.recording', 'home.dictate', 'home.dictate.stop', 'home.dictate.unsupported', 'home.drop.unsupported', 'home.video.off', 'home.min.palabras', 'home.min.palabra', 'home.min.letras', 'home.min.ok', 'proc.canceled', 'proc.slow']);
+const dict = clientDict(lang, ['home.alert.url', 'home.alert.duplicate', 'home.alert.empty', 'home.upload.start', 'home.upload.progress', 'home.upload.short', 'home.ocr.fail', 'home.audio.fail', 'home.recording', 'home.dictate', 'home.dictate.stop', 'home.dictate.unsupported', 'home.drop.unsupported', 'home.video.off', 'home.min.palabras', 'home.min.palabra', 'home.min.letras', 'home.min.ok', 'proc.canceled', 'proc.slow', 'rec.aud.title', 'rec.aud.range', 'home.min.select']);
 const ejemplos = [['captura', 'imagen'], ['link', ''], ['cartel', 'imagen'], ['ciencia', ''], ['audio', 'audio'], ['politica', ''], ['famosos', ''], ['cifra', ''], ['museo', 'imagen'], ['salud', ''], ['viral', 'imagen'], ['deporte', ''], ['promesa', ''], ['espectaculos', ''], ['historia', ''], ['tecno', ''], ['datostec', ''], ['encuesta', ''], ['frase', '']] as const;
 const mitad = Math.ceil(ejemplos.length / 2);
 const filasEj = [ejemplos.slice(0, mitad), ejemplos.slice(mitad)];
@@ -66,6 +66,25 @@ const icono = {
         ))}
       </div>
       <p id="aviso-video" class="aviso-video oculto" role="status">{t('home.video.soon.text')} <a href={localePath(lang, '/contacto') + '?tema=video'}>{t('home.video.soon.cta')} →</a></p>
+      <section id="recorte" class="recorte oculto" aria-labelledby="rec-tit">
+        <p id="rec-tit" class="rec-tit"></p>
+        <div id="rec-img" class="rec-img oculto" data-tit={t('rec.img.title')} data-ok={t('rec.img.ok')}>
+          <img id="rec-foto" alt="" draggable="false" />
+          <div id="rec-marco" class="rec-marco"><span class="asa" data-a="nw"></span><span class="asa" data-a="ne"></span><span class="asa" data-a="sw"></span><span class="asa" data-a="se"></span></div>
+        </div>
+        <div id="rec-aud" class="rec-aud oculto" data-ok={t('rec.aud.ok')}>
+          <input type="range" id="rec-inicio" min="0" step="1" value="0" aria-label={t('rec.aud.title')} />
+          <p id="rec-rango" class="rec-rango"></p>
+          <button type="button" id="rec-oir" class="rec-sec">{t('rec.aud.play')}</button>
+          <audio id="rec-audio" preload="auto"></audio>
+          <p class="rec-nota">{t('rec.aud.premium')}</p>
+        </div>
+        <div class="rec-acc">
+          <button type="button" id="rec-no" class="rec-sec">{t('proc.cancel')}</button>
+          <button type="button" id="rec-todo" class="rec-sec oculto">{t('rec.img.all')}</button>
+          <button type="button" id="rec-ok" class="rec-ok"></button>
+        </div>
+      </section>
       <p id="estado" class="estado" aria-live="polite"></p>
       <p class="confianza">{t('home.trust')}</p>
       <a class="al-archivo" href={localePath(lang, '/archivo')}>{t('home.archive.link')} →</a>
@@ -96,7 +115,7 @@ const icono = {
       const v = area.value.trim();
       if (!v || /^https?:/i.test(v)) { contador.textContent = ''; contador.className = 'contador'; return; }
       const f = faltante(v);
-      if (!f.palabras && !f.letras) { contador.textContent = dict['home.min.ok']; contador.className = 'contador ok'; return; }
+      if (!f.palabras && !f.letras) { contador.textContent = v.length > 600 ? `${dict['home.min.ok']} · ${dict['home.min.select']}` : dict['home.min.ok']; contador.className = 'contador ok'; return; }
       contador.textContent = f.palabras ? (f.palabras === 1 ? dict['home.min.palabra'] : dict['home.min.palabras'].replace('{n}', String(f.palabras))) : dict['home.min.letras'].replace('{n}', String(f.letras));
       contador.className = 'contador';
     };
@@ -130,8 +149,11 @@ const icono = {
       if (ctx.urls.includes(url) && !confirm(dict['home.alert.duplicate'])) return;
       location.href = `${base}/verificar?url=${encodeURIComponent(url)}`;
     };
+    const seleccion = () => area.value.slice(area.selectionStart ?? 0, area.selectionEnd ?? 0).trim();
     const verificar = () => {
       if (ocupado) return;
+      const elegido = seleccion();
+      if (elegido && !/^https?:/.test(elegido) && textoSuficiente(elegido)) { irAVerificarTexto(elegido); return; }
       const valor = area.value.trim();
       if (/^https?:\/\/\S+\.\S+$/.test(valor)) { irAVerificarUrl(valor); return; }
       if (!/^https?:/.test(valor) && textoSuficiente(valor)) { irAVerificarTexto(valor); return; }
@@ -215,22 +237,27 @@ const icono = {
     };
 
     let transcriptor: any = null;
-    const procesarAudio = async (f: Blob) => {
+    const FRECUENCIA = 16000;
+    const minutoGratis = 60;
+    const decodificar = async (f: Blob) => {
+      const contexto = new AudioContext({ sampleRate: FRECUENCIA });
+      const decodificado = await contexto.decodeAudioData(await f.arrayBuffer());
+      await contexto.close();
+      const canales = decodificado.numberOfChannels;
+      const muestras = new Float32Array(decodificado.length);
+      for (let c = 0; c < canales; c++) {
+        const datos = decodificado.getChannelData(c);
+        for (let i = 0; i < datos.length; i++) muestras[i] += datos[i] / canales;
+      }
+      return muestras;
+    };
+    const procesarAudio = async (muestras: Float32Array) => {
       if (ocupado) return;
       const mio = ++turno;
       ocupar(true);
       subiendo();
       let enviado = false;
       try {
-        const contexto = new AudioContext({ sampleRate: 16000 });
-        const decodificado = await contexto.decodeAudioData(await f.arrayBuffer());
-        await contexto.close();
-        const canales = decodificado.numberOfChannels;
-        const muestras = new Float32Array(decodificado.length);
-        for (let c = 0; c < canales; c++) {
-          const datos = decodificado.getChannelData(c);
-          for (let i = 0; i < datos.length; i++) muestras[i] += datos[i] / canales;
-        }
         if (!transcriptor) {
           const ruta = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.web.min.js';
           const { pipeline } = await import(/* @vite-ignore */ ruta);
@@ -259,11 +286,126 @@ const icono = {
       }
     };
 
+    const panel = $('recorte');
+    const panelImg = $('rec-img');
+    const panelAud = $('rec-aud');
+    const foto = $<HTMLImageElement>('rec-foto');
+    const marco = $('rec-marco');
+    const botonOk = $<HTMLButtonElement>('rec-ok');
+    const botonTodo = $<HTMLButtonElement>('rec-todo');
+    const desde = $<HTMLInputElement>('rec-inicio');
+    const rango = $('rec-rango');
+    const reproductor = $<HTMLAudioElement>('rec-audio');
+    let alAceptar: (() => void) | null = null;
+    let alTodo: (() => void) | null = null;
+    let urlPanel = '';
+    const minutos = (seg: number) => `${Math.floor(seg / 60)}:${String(Math.floor(seg % 60)).padStart(2, '0')}`;
+    const cerrarPanel = () => {
+      panel.classList.add('oculto');
+      reproductor.pause();
+      if (urlPanel) URL.revokeObjectURL(urlPanel);
+      urlPanel = '';
+      alAceptar = alTodo = null;
+    };
+    const abrirPanel = (modo: 'img' | 'aud', titulo: string, ok: string, url: string) => {
+      cerrarPanel();
+      urlPanel = url;
+      $('rec-tit').textContent = titulo;
+      botonOk.textContent = ok;
+      panelImg.classList.toggle('oculto', modo !== 'img');
+      panelAud.classList.toggle('oculto', modo !== 'aud');
+      botonTodo.classList.toggle('oculto', modo !== 'img');
+      panel.classList.remove('oculto');
+      estado.textContent = '';
+      panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+    $('rec-no').addEventListener('click', cerrarPanel);
+    botonOk.addEventListener('click', () => { const f = alAceptar; cerrarPanel(); f?.(); });
+    botonTodo.addEventListener('click', () => { const f = alTodo; cerrarPanel(); f?.(); });
+
+    const caja = { x: 0, y: 0, w: 1, h: 1 };
+    const pintarMarco = () => Object.assign(marco.style, { left: `${caja.x * 100}%`, top: `${caja.y * 100}%`, width: `${caja.w * 100}%`, height: `${caja.h * 100}%` });
+    const minimo = 0.08;
+    marco.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      const asa = (e.target as HTMLElement).dataset.a ?? '';
+      const r = panelImg.getBoundingClientRect();
+      const x0 = e.clientX, y0 = e.clientY, c0 = { ...caja };
+      marco.setPointerCapture(e.pointerId);
+      const mover = (ev: PointerEvent) => {
+        const dx = (ev.clientX - x0) / r.width, dy = (ev.clientY - y0) / r.height;
+        let { x, y, w, h } = c0;
+        if (!asa) { x = Math.min(Math.max(0, x + dx), 1 - w); y = Math.min(Math.max(0, y + dy), 1 - h); }
+        if (asa.includes('w')) { const nx = Math.min(Math.max(0, x + dx), x + w - minimo); w += x - nx; x = nx; }
+        if (asa.includes('e')) w = Math.min(Math.max(minimo, w + dx), 1 - x);
+        if (asa.includes('n')) { const ny = Math.min(Math.max(0, y + dy), y + h - minimo); h += y - ny; y = ny; }
+        if (asa.includes('s')) h = Math.min(Math.max(minimo, h + dy), 1 - y);
+        Object.assign(caja, { x, y, w, h });
+        pintarMarco();
+      };
+      const soltar = () => { marco.removeEventListener('pointermove', mover); marco.removeEventListener('pointerup', soltar); marco.removeEventListener('pointercancel', soltar); };
+      marco.addEventListener('pointermove', mover);
+      marco.addEventListener('pointerup', soltar);
+      marco.addEventListener('pointercancel', soltar);
+    });
+    const recortar = async (f: Blob): Promise<Blob> => {
+      const img = await createImageBitmap(f);
+      const sx = Math.round(caja.x * img.width), sy = Math.round(caja.y * img.height);
+      const sw = Math.max(1, Math.round(caja.w * img.width)), sh = Math.max(1, Math.round(caja.h * img.height));
+      const lienzo = document.createElement('canvas');
+      lienzo.width = sw; lienzo.height = sh;
+      lienzo.getContext('2d')!.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+      img.close();
+      return await new Promise<Blob>((ok, mal) => lienzo.toBlob(b => b ? ok(b) : mal(new Error('lienzo')), 'image/png'));
+    };
+    const pedirRecorteImagen = (f: Blob) => {
+      Object.assign(caja, { x: 0, y: 0, w: 1, h: 1 });
+      pintarMarco();
+      const url = URL.createObjectURL(f);
+      foto.src = url;
+      abrirPanel('img', $('rec-img').dataset.tit ?? '', $('rec-img').dataset.ok ?? '', url);
+      alAceptar = async () => procesarImagen(await recortar(f).catch(() => f));
+      alTodo = () => procesarImagen(f);
+    };
+    const pedirRecorteAudio = (f: Blob, muestras: Float32Array) => {
+      const duracion = muestras.length / FRECUENCIA;
+      const ultimo = Math.max(0, Math.floor(duracion - minutoGratis));
+      desde.max = String(ultimo);
+      desde.value = '0';
+      const mostrar = () => { const a = Number(desde.value); rango.textContent = dict['rec.aud.range'].replace('{a}', minutos(a)).replace('{b}', minutos(Math.min(duracion, a + minutoGratis))); };
+      desde.oninput = () => { reproductor.pause(); mostrar(); };
+      mostrar();
+      const url = URL.createObjectURL(f);
+      reproductor.src = url;
+      abrirPanel('aud', dict['rec.aud.title'].replace('{d}', minutos(duracion)), $('rec-aud').dataset.ok ?? '', url);
+      alAceptar = () => { const a = Number(desde.value) * FRECUENCIA; procesarAudio(muestras.slice(a, a + minutoGratis * FRECUENCIA)); };
+    };
+    $('rec-oir').addEventListener('click', () => {
+      if (!reproductor.paused) { reproductor.pause(); return; }
+      reproductor.currentTime = Number(desde.value);
+      reproductor.play().catch(() => {});
+    });
+    reproductor.addEventListener('timeupdate', () => { if (reproductor.currentTime >= Number(desde.value) + minutoGratis) reproductor.pause(); });
+
+    const prepararAudio = async (f: Blob) => {
+      if (ocupado) return;
+      subiendo();
+      try {
+        const muestras = await decodificar(f);
+        estado.textContent = '';
+        if (muestras.length / FRECUENCIA > minutoGratis + 1) pedirRecorteAudio(f, muestras);
+        else procesarAudio(muestras);
+      } catch (e) {
+        console.error('[faro] Audio:', e);
+        estado.textContent = dict['home.audio.fail'];
+      }
+    };
+
     const procesarArchivo = async (f: File) => {
       if (rec) rec.stop();
-      if (f.type.startsWith('image/')) return procesarImagen(f);
+      if (f.type.startsWith('image/')) return pedirRecorteImagen(f);
       if (f.type.startsWith('video/') && !ctx.video) { estado.textContent = dict['home.video.off']; return; }
-      if (f.type.startsWith('audio/') || f.type.startsWith('video/')) return procesarAudio(f);
+      if (f.type.startsWith('audio/') || f.type.startsWith('video/')) return prepararAudio(f);
       if (f.type.startsWith('text/') || /\.(txt|md)$/i.test(f.name)) { irAVerificarTexto((await f.text()).trim()); return; }
       estado.textContent = dict['home.drop.unsupported'];
     };
@@ -378,6 +520,21 @@ const icono = {
     @keyframes vaiven { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
     .estado { font-family: var(--fuente-mono); font-size: 0.85rem; color: #333; margin: 0.9rem 0 0; min-height: 1.3em; }
     @media (max-width: 520px) { #entrada { min-height: 4.9rem; } }
+    .recorte { margin: 1rem auto 0; max-width: 760px; border: 1px solid #111; border-radius: 16px; padding: 1rem; text-align: left; }
+    .rec-tit { margin: 0 0 0.8rem; font-size: 0.95rem; color: #222; }
+    .rec-img { position: relative; display: inline-block; max-width: 100%; touch-action: none; user-select: none; line-height: 0; }
+    .rec-img img { display: block; max-width: 100%; max-height: 60vh; }
+    .rec-marco { position: absolute; border: 1.5px solid #fff; outline: 1px solid #111; box-shadow: 0 0 0 9999px rgba(0,0,0,.45); cursor: move; touch-action: none; }
+    .asa { position: absolute; width: 22px; height: 22px; background: #fff; border: 1.5px solid #111; border-radius: 50%; }
+    .asa[data-a="nw"] { left: -11px; top: -11px; cursor: nwse-resize; } .asa[data-a="ne"] { right: -11px; top: -11px; cursor: nesw-resize; }
+    .asa[data-a="sw"] { left: -11px; bottom: -11px; cursor: nesw-resize; } .asa[data-a="se"] { right: -11px; bottom: -11px; cursor: nwse-resize; }
+    .rec-aud input[type=range] { width: 100%; accent-color: #111; }
+    .rec-rango { font-family: var(--fuente-mono); font-size: 0.9rem; margin: 0.4rem 0; }
+    .rec-nota { font-size: 0.8rem; color: #666; margin: 0.6rem 0 0; }
+    .rec-acc { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; margin-top: 0.9rem; }
+    .rec-sec, .rec-ok { border-radius: 999px; padding: 0.55rem 1.1rem; font-family: var(--fuente-mono); font-size: 0.8rem; text-transform: uppercase; cursor: pointer; }
+    .rec-sec { background: #fff; border: 1px solid #bbb; color: #333; }
+    .rec-ok { background: #111; color: #fff; border: 1px solid #111; font-weight: 700; }
     .ejemplos { display: flex; flex-direction: column; gap: 0.5rem; margin: 1.1rem auto 0; max-width: 760px; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
     .cinta { overflow: hidden; }
     .pista-ej { display: flex; gap: 0.45rem; width: max-content; animation: desliza 60s linear infinite; }
