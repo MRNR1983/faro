@@ -20,7 +20,7 @@ dict['home.drop.unsupported'] = t(claveVideo('home.drop.unsupported'));
 const ctx = { lang, base: `/${lang}`, dict, video: videoAbierto, urls: notas.map(n => n.url).filter(u => /^https?:/.test(u)) };
 const icono = {
   foto: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 8h.01"/><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m3 16 5-5c.93-.9 2.07-.9 3 0l5 5"/><path d="m14 14 1-1c.93-.9 2.07-.9 3 0l3 3"/></svg>',
-  audio: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h2M7 8v8M11 4v16M15 8v8M19 11v2"/></svg>',
+  audio: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/><circle cx="11" cy="16" r="1.5"/><path d="M12.5 16v-5l2 1"/></svg>',
   media: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 4v16M16 4v16M4 8h4M4 16h4M4 12h16M16 8h4M16 16h4"/></svg>',
   micro: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M8 21h8M12 17v4"/></svg>',
   parar: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
@@ -45,10 +45,10 @@ const icono = {
           <div class="herr">
             <label class="ico" title={t('home.add.image')}><span class="sr">{t('home.add.image')}</span><Fragment set:html={icono.foto} /><input type="file" id="file-input" accept="image/*" hidden /></label>
             <label class="ico" title={t('home.add.audio.nv')}><span class="sr">{t('home.add.audio.nv')}</span><Fragment set:html={icono.audio} /><input type="file" id="audio-input" accept="audio/*" hidden /></label>
+            <button class="ico" id="btn-dictar" type="button" title={t('home.dictate')} aria-label={t('home.dictate')}><span class="i-micro"><Fragment set:html={icono.micro} /></span><span class="i-parar"><Fragment set:html={icono.parar} /></span></button>
             {videoAbierto
               ? <label class="ico" title={t('home.add.video')}><span class="sr">{t('home.add.video')}</span><Fragment set:html={icono.media} /><input type="file" id="video-input" accept="video/*" hidden /></label>
               : <button type="button" class="ico apagado" id="btn-video" aria-describedby="aviso-video" title={t('home.video.soon')}><span class="sr">{t('home.video.soon')}</span><Fragment set:html={icono.media} /></button>}
-            <button class="ico" id="btn-dictar" type="button" title={t('home.dictate')} aria-label={t('home.dictate')}><span class="i-micro"><Fragment set:html={icono.micro} /></span><span class="i-parar"><Fragment set:html={icono.parar} /></span></button>
             <span id="grabando" class="grabando oculto" aria-live="polite"><i></i><span></span></span>
           </div>
           <button class="enviar" id="btn-verificar" type="button" aria-label={t('home.verify')}><span>{t('home.verify')}</span><Fragment set:html={icono.enviar} /></button>
