@@ -13,6 +13,7 @@ export function getLangFromUrl(url: URL): Lang {
 export function useTranslations(lang: Lang) {
   return function t(key: UIKey, vars?: Record<string, string | number>): string {
     let text = ui[lang][key] ?? ui[defaultLang][key];
+    if (text === undefined) { console.error(`[faro] falta traduccion: ${String(key)}`); text = String(key); }
     text = text.split('{marca}').join(MARCA);
     if (vars) for (const [k, v] of Object.entries(vars)) text = text.replace(`{${k}}`, String(v));
     return text;

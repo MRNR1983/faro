@@ -42,3 +42,34 @@ export function datosGrafo(notas: NotaFaro[], lang: string): NodoGrafo[] {
 }
 
 export { semilla, direccion } from './grafo-geo';
+
+export type AfirmacionRed = { t: string; e: 'favor' | 'contra' | 'sin'; q: string; fu: string[]; fa: string[] };
+export type NotaRed = { id: string; t: string; h: string; p: string[]; a: AfirmacionRed[] };
+export type HistoriaRed = { id: string; t: string; n: string[] };
+
+export function datosRed(notas: NotaFaro[], lang: string): { notas: NotaRed[]; historias: HistoriaRed[] } {
+  const estado = (s?: string): AfirmacionRed['e'] => s?.includes('EN CONTRA') ? 'contra' : s?.includes('A FAVOR') ? 'favor' : 'sin';
+  const lista: NotaRed[] = notas.filter(n => n.ideas.length).map(n => {
+    const titulo = enIdioma(n.analisis.traduccion?.tema, lang, n.tema_principal || n.resumen || n.id);
+    return {
+      id: n.id,
+      t: titulo.length > 90 ? titulo.slice(0, 87).trimEnd() + '…' : titulo,
+      h: n.analisis.historia?.id ?? '',
+      p: (n.analisis.entidades ?? []).filter(e => e.tipo !== 'institucion').map(e => e.nombre).slice(0, 4),
+      a: n.ideas.map(i => {
+        const txt = String(i.enunciado ?? i.idea_es ?? '');
+        return {
+          t: txt.length > 160 ? txt.slice(0, 157).trimEnd() + '…' : txt,
+          e: estado(i.estado_evidencia),
+          q: String(i.porque ?? '').slice(0, 120),
+          fu: [...new Set((i.fuentes ?? []).filter(u => /^https?:/.test(u)))].slice(0, 6),
+          fa: (i.falta ?? []).map(f => String(f.dato).slice(0, 120)).slice(0, 3),
+        };
+      }),
+    };
+  });
+  const grupos = new Map<string, NotaRed[]>();
+  for (const n of lista) if (n.h) { if (!grupos.has(n.h)) grupos.set(n.h, []); grupos.get(n.h)!.push(n); }
+  const historias = [...grupos.entries()].filter(([, ns]) => ns.length > 1).map(([id, ns]) => ({ id, t: ns[ns.length - 1].t, n: ns.map(x => x.id) }));
+  return { notas: lista, historias };
+}

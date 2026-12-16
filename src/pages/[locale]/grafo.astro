@@ -4,7 +4,7 @@ import Base from '../../layouts/Base.astro';
 import Header from '../../components/Header.astro';
 import { isLang, useTranslations, localePath, clientDict } from '../../i18n/utils';
 import { obtenerNotas } from '../../lib/notas';
-import { datosGrafo } from '../../lib/grafo';
+import { datosGrafo, datosRed } from '../../lib/grafo';
 import { COLORES, TEXTO } from '../../lib/anillo';
 import { ORDEN_SELLOS } from '../../lib/sellos';
 
@@ -13,26 +13,33 @@ const { locale } = Astro.params;
 if (!isLang(locale)) return new Response(null, { status: 404 });
 const lang = locale;
 const t = useTranslations(lang);
-const nodos = datosGrafo(await obtenerNotas(), lang);
+const todas = await obtenerNotas();
+const nodos = datosGrafo(todas, lang);
+const red = datosRed(todas, lang);
 const personas = [...new Map(nodos.flatMap(n => n.p).map(p => [p, p])).keys()].sort((a, b) => nodos.filter(n => n.p.includes(b)).length - nodos.filter(n => n.p.includes(a)).length).slice(0, 40);
 const idiomas = [...new Set(nodos.map(n => n.i).filter(Boolean))].sort();
 const sellosUsados = ORDEN_SELLOS.filter(k => nodos.some(n => n.sellos.includes(k)));
-const dict = clientDict(lang, ['grafo.notas', 'grafo.vacio', 'grafo.play', 'grafo.pausa', 'grafo.ind', 'grafo.ver', 'ring.favor', 'ring.contra', 'ring.sin', 'sello.falta', 'sello.eco', 'sello.interesada', 'sello.titular', 'sello.versiones', 'sello.historia'] as any);
-const ctx = { nodos, dict, base: localePath(lang, ''), colores: COLORES, texto: TEXTO };
+const dict = clientDict(lang, ['grafo.notas', 'grafo.vacio', 'grafo.play', 'grafo.pausa', 'grafo.ind', 'grafo.ver', 'ring.favor', 'ring.contra', 'ring.sin', 'sello.falta', 'sello.eco', 'sello.interesada', 'sello.titular', 'sello.versiones', 'sello.historia', 'red.todo', 'red.nota', 'red.fuente', 'red.falta', 'red.afs', 'red.verAf', 'red.verNota', 'red.verFuente', 'red.ayuda'] as any);
+const ctx = { nodos, red, dict, base: localePath(lang, '').replace(/\/+$/, ''), colores: COLORES, texto: TEXTO };
 ---
 <Base title={`${MARCA} // ${t('grafo.titulo')}`} description={t('grafo.intro')}>
   <Header />
   <script id="ctx-grafo" type="application/json" set:html={JSON.stringify(ctx).replace(/</g, '\\u003c')} />
   <main class="gr">
     <h1>{t('grafo.titulo')}</h1>
-    <p class="intro">{t('grafo.intro')}</p>
+    <div class="vistas" role="tablist">
+      <button type="button" class="vista activo" data-vista="mapa" role="tab">{t('vista.mapa')}</button>
+      <button type="button" class="vista" data-vista="red" role="tab">{t('vista.red')}</button>
+    </div>
+    <p class="intro solo-mapa">{t('grafo.intro')}</p>
+    <p class="intro solo-red oculto">{t('red.intro')}</p>
 
     <div class="filtros">
-      <div class="fila" data-filtro="sello">
+      <div class="fila solo-mapa" data-filtro="sello">
         <button type="button" class="chip activo" data-v="">{t('grafo.todas')}</button>
         {sellosUsados.map(k => <button type="button" class="chip" data-v={k}>{t(`sello.${k}`)}</button>)}
       </div>
-      <div class="fila" data-filtro="dias">
+      <div class="fila solo-mapa" data-filtro="dias">
         <button type="button" class="chip activo" data-v="">{t('grafo.todas')}</button>
         <button type="button" class="chip" data-v="7">{t('grafo.dias7')}</button>
         <button type="button" class="chip" data-v="30">{t('grafo.dias30')}</button>
@@ -41,9 +48,22 @@ const ctx = { nodos, dict, base: localePath(lang, ''), colores: COLORES, texto: 
         {idiomas.length > 1 && <label>{t('grafo.idioma')} <select id="f-idioma"><option value="">{t('grafo.todas')}</option>{idiomas.map(i => <option value={i}>{i.toUpperCase()}</option>)}</select></label>}
         {personas.length > 0 && <label>{t('grafo.persona')} <select id="f-persona"><option value="">{t('grafo.todas')}</option>{personas.map(p => <option value={p}>{p}</option>)}</select></label>}
       </div>
-      <p class="conteo" id="conteo"></p>
+      <p class="conteo solo-mapa" id="conteo"></p>
     </div>
 
+    <div class="solo-red oculto">
+      <nav class="ruta" id="ruta-red" aria-label="ruta"></nav>
+      <div class="lienzo"><canvas id="red" aria-label={t('red.intro')}></canvas></div>
+      <section id="info-red" class="info info-red" aria-live="polite"></section>
+      <ul class="leyenda">
+        <li><i class="f-h"></i>{t('red.l.historia')}</li>
+        <li><i class="p v"></i><i class="p r"></i><i class="p g"></i>{t('red.l.nota')}</li>
+        <li><i class="f-p"></i>{t('red.l.persona')}</li>
+        <li><i class="f-f"></i>{t('red.l.fuente')}</li>
+      </ul>
+    </div>
+
+    <div class="solo-mapa">
     <div class="lienzo">
       <canvas id="grafo" aria-label={t('grafo.intro')}></canvas>
       <p class="vacio oculto" id="vacio">{t('grafo.vacio')}</p>
@@ -67,10 +87,12 @@ const ctx = { nodos, dict, base: localePath(lang, ''), colores: COLORES, texto: 
       <li>{t('grafo.tam')}</li>
       <li>{t('grafo.estela')}</li>
     </ul>
+    </div>
   </main>
 
   <script>
     import { direccion } from '../../lib/grafo-geo';
+    import { iniciarRed } from '../../lib/red-cliente';
     type Nodo = { id: string; t: string; f: number; c: number; s: number; ind: number; fecha: string; v: [number, number, number, string][]; sellos: string[]; h: string; p: string[]; d: string; i: string };
     const ctx = JSON.parse(document.getElementById('ctx-grafo')!.textContent || '{}');
     const nodos: Nodo[] = ctx.nodos;
@@ -217,8 +239,21 @@ const ctx = { nodos, dict, base: localePath(lang, ''), colores: COLORES, texto: 
       if (jugando) { if (Number(slider.value) >= 1000) ponerT(0); ultimoCuadro = 0; requestAnimationFrame(cuadro); }
     });
 
+    const vistaRed = iniciarRed({ lienzo: document.getElementById('red') as HTMLCanvasElement, ruta: document.getElementById('ruta-red')!, info: document.getElementById('info-red')!, datos: ctx.red, dict, base: ctx.base, colores: C, texto: TX });
+    let vista = 'mapa', redLista = false;
+    const ponerVista = (v: string) => {
+      vista = v;
+      document.querySelectorAll<HTMLElement>('.vista').forEach(b => b.classList.toggle('activo', b.dataset.vista === v));
+      document.querySelectorAll('.solo-mapa').forEach(e => e.classList.toggle('oculto', v !== 'mapa'));
+      document.querySelectorAll('.solo-red').forEach(e => e.classList.toggle('oculto', v !== 'red'));
+      if (v === 'red') { if (!redLista) { vistaRed.mostrar(); redLista = true; } } else { medir(); dibujar(); }
+      history.replaceState(null, '', v === 'red' ? '#red' : location.pathname);
+    };
+    document.querySelectorAll<HTMLElement>('.vista').forEach(b => b.addEventListener('click', () => ponerVista(b.dataset.vista!)));
+    (document.getElementById('f-persona') as HTMLSelectElement | null)?.addEventListener('change', e => vistaRed.persona((e.target as HTMLSelectElement).value));
     medir(); dibujar();
-    window.addEventListener('resize', () => { medir(); dibujar(); });
+    if (location.hash === '#red') ponerVista('red');
+    window.addEventListener('resize', () => { if (vista === 'red') vistaRed.redimensionar(); else { medir(); dibujar(); } });
   </script>
 
   <style>
@@ -254,5 +289,21 @@ const ctx = { nodos, dict, base: localePath(lang, ''), colores: COLORES, texto: 
     .l { width: 18px; height: 0; display: inline-block; border-top: 1.4px solid #555; }
     .l2 { border-top-style: dashed; } .l3 { border-top-style: dotted; }
     .oculto { display: none !important; }
+    .vistas { display: inline-flex; border: 0.5px solid #bbb; border-radius: 999px; padding: 2px; margin-bottom: 0.8rem; }
+    .vista { border: none; background: none; border-radius: 999px; padding: 4px 14px; font: inherit; font-size: 0.82rem; color: #444; cursor: pointer; }
+    .vista.activo { background: #111; color: #fff; }
+    .ruta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 0.8rem; margin-bottom: 0.5rem; min-height: 1.4rem; }
+    .ruta :global(button) { border: none; background: none; padding: 0; font: inherit; color: #555; text-decoration: underline; text-decoration-thickness: 0.5px; cursor: pointer; }
+    .ruta :global(.actual) { font-weight: 500; color: #111; }
+    .ruta :global(.sep) { color: #aaa; }
+    #red { display: block; width: 100%; touch-action: none; cursor: pointer; }
+    .info-red { margin-top: 0.8rem; }
+    .info-red :global(.tipo) { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: #777; margin: 0 0 0.2rem; }
+    .info-red :global(p) { font-size: 0.85rem; color: #333; margin: 0 0 0.4rem; }
+    .info-red :global(.falta) { color: #c62828; }
+    .info-red :global(.ayuda) { color: #888; font-weight: 300; margin: 0; }
+    .f-h { width: 10px; height: 10px; border: 1.5px solid #111; border-radius: 50%; display: inline-block; }
+    .f-p { width: 10px; height: 10px; border: 1.2px solid #777; border-radius: 50%; display: inline-block; }
+    .f-f { width: 12px; height: 8px; border: 1px solid #9e9e9e; background: #f3f3f3; display: inline-block; }
   </style>
 </Base>

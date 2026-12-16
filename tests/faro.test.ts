@@ -162,3 +162,13 @@ test('grafo: direccion en el octante, unitaria y estable', async () => {
   assert.ok(a[0] > a[1] && a[0] > a[2] && a.every(v => v > 0));
   assert.ok(z[1] > z[0] && z[1] > z[2]);
 });
+
+test('red: historias solo con 2 o mas notas y afirmaciones con estado', async () => {
+  const { datosRed } = await import('../src/lib/grafo.ts');
+  const base: any = (id: string, h: string, est: string) => ({ id, url: '', fecha: '2026-12-01', resumen: '', tema_principal: id, ideas: [{ enunciado: 'x', estado_evidencia: est, fuentes: ['https://a.com/1', 'https://a.com/1'] }], analisis: h ? { historia: { id: h } } : {}, versiones: [], origen: 'archivo' });
+  const r = datosRed([base('a', 'h1', 'EVIDENCIA A FAVOR'), base('b', 'h1', 'EVIDENCIA EN CONTRA'), base('c', 'h2', 'SIN EVIDENCIA')], 'es');
+  assert.equal(r.historias.length, 1);
+  assert.deepEqual(r.historias[0].n.sort(), ['a', 'b']);
+  assert.deepEqual(r.notas.map(n => n.a[0].e), ['favor', 'contra', 'sin']);
+  assert.equal(r.notas[0].a[0].fu.length, 1);
+});

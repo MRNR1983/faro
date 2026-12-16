@@ -363,12 +363,13 @@ const ctx = { id, nota, noteUrl, dict, imagenes, independientes, totalCitas: url
         const revisar = '';
         const rel = (relacionadas[ideas.indexOf(i)] ?? []).map((r: any) => `<a class="enlace-real" href="${base}/nota/${encodeURIComponent(r.id)}">${esc(r.tema || r.id)}</a> (${esc(estadoTxt(r.estado))}, ${esc(fechaTxt(r.fecha))})`).join(' · ');
         const faltaCorta = Array.isArray(i.falta) && i.falta.length ? `<p class="falta-corta"><b>${esc(dict['lqf.corto'])}:</b> ${esc(i.falta[0].dato)}</p>` : '';
-        return `<details class="idea"><summary><p class="en">“${esc(i.enunciado)}”</p>${faltaCorta}${tipo}${revisar}</summary><div class="idea-cuerpo">${Array.isArray(i.falta) && i.falta.length ? `<div class="falta"><b>${esc(dict['card.falta'])}</b><ul>${i.falta.map((f: any) => `<li>${esc(f.dato)} <a class="enlace-real" href="${esc(f.fuente)}" target="_blank" rel="noopener">${esc(dominioDe(f.fuente))}</a></li>`).join('')}</ul></div>` : ''}${i.matiz ? `<p class="matiz">${esc(dict['flag.matiz'])}: ${esc(i.matiz)}</p>` : ''}${i.explicacion ? `<p class="ex">${esc(i.explicacion)}</p>` : ''}${baseTxt}${links ? `<p class="fu">${esc(dict['note.sources'])}: ${links}</p>` : ''}${rel ? `<p class="rel">${esc(dict['idea.related'])}: ${rel}</p>` : ''}</div></details>`;
+        return `<details class="idea" id="a-${ideas.indexOf(i)}"><summary><p class="en">“${esc(i.enunciado)}”</p>${faltaCorta}${tipo}${revisar}</summary><div class="idea-cuerpo">${Array.isArray(i.falta) && i.falta.length ? `<div class="falta"><b>${esc(dict['card.falta'])}</b><ul>${i.falta.map((f: any) => `<li>${esc(f.dato)} <a class="enlace-real" href="${esc(f.fuente)}" target="_blank" rel="noopener">${esc(dominioDe(f.fuente))}</a></li>`).join('')}</ul></div>` : ''}${i.matiz ? `<p class="matiz">${esc(dict['flag.matiz'])}: ${esc(i.matiz)}</p>` : ''}${i.explicacion ? `<p class="ex">${esc(i.explicacion)}</p>` : ''}${baseTxt}${links ? `<p class="fu">${esc(dict['note.sources'])}: ${links}</p>` : ''}${rel ? `<p class="rel">${esc(dict['idea.related'])}: ${rel}</p>` : ''}</div></details>`;
       };
       const vacio = (k: string) => `<p class="vacio">${esc(dict[k])}</p>`;
       $('lista-favor').innerHTML = fav.map(render).join('') || vacio('note.empty.favor');
       $('lista-contra').innerHTML = con.map(render).join('') || vacio('note.empty.against');
       $('lista-sin').innerHTML = sin.map(render).join('') || vacio('note.empty.none');
+      if (/^#a-\d+$/.test(location.hash)) { const d = document.getElementById(location.hash.slice(1)) as HTMLDetailsElement | null; if (d) { d.open = true; setTimeout(() => d.scrollIntoView({ block: 'center' }), 400); } }
 
       const citas: string[] = fuentesUnicas(ideas.flatMap((i: any) => i.fuentes || []).filter(dominioDe));
       const porDominio = new Map<string, number>();
