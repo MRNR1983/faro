@@ -1,4 +1,5 @@
 ---
+import { claveVideo } from '../../lib/video';
 import { MARCA } from '../../lib/marca';
 import Base from '../../layouts/Base.astro';
 import Header from '../../components/Header.astro';
@@ -11,7 +12,7 @@ const t = useTranslations(locale);
 const secciones = Array.from({ length: 14 }, (_, k) => k + 1).map(n => ({
   n,
   titulo: t(`method.s${n}.t` as any),
-  como: t(`method.s${n}.como` as any),
+  como: t((n === 1 ? claveVideo(`method.s${n}.como`) : `method.s${n}.como`) as any),
   porque: t(`method.s${n}.porque` as any),
 }));
 ---
