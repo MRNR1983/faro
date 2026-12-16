@@ -17,10 +17,10 @@ import path from 'node:path';
 
 const FUENTES = ['DejaVuSans-Bold.ttf', 'DejaVuSans.ttf', 'DejaVuSansMono-Bold.ttf', 'DejaVuSansMono.ttf'].map(f => [path.join(process.cwd(), 'fonts', f), new URL(`../../../fonts/${f}`, import.meta.url).pathname].find(r => { try { return fs.existsSync(r); } catch { return false; } })).filter(Boolean) as string[];
 const FORMATOS = {
-  horizontal: { w: 1200, h: 630, m: 48, porEstado: 1, anillo: 40, vw: 330, vh: 250, qr: 120, tit: 30, af: 19, chars: 70, lineasFrase: 1, lineasEstado: 1, lineasTit: 2 },
-  cuadrado: { w: 1080, h: 1080, m: 72, porEstado: 1, anillo: 52, vw: 400, vh: 300, qr: 150, tit: 40, af: 27, chars: 62, lineasFrase: 2, lineasEstado: 2, lineasTit: 4 },
-  publicacion: { w: 1080, h: 1350, m: 72, porEstado: 2, anillo: 52, vw: 400, vh: 300, qr: 150, tit: 40, af: 27, chars: 62, lineasFrase: 2, lineasEstado: 2, lineasTit: 4 },
-  vertical: { w: 1080, h: 1920, m: 80, porEstado: 3, anillo: 64, vw: 860, vh: 560, qr: 210, tit: 54, af: 30, chars: 54, lineasFrase: 2, lineasEstado: 2, lineasTit: 3 },
+  horizontal: { w: 1200, h: 630, m: 48, porEstado: 1, anillo: 40, vw: 330, vh: 250, qr: 150, tit: 30, af: 19, chars: 70, lineasFrase: 1, lineasEstado: 1, lineasTit: 2 },
+  cuadrado: { w: 1080, h: 1080, m: 72, porEstado: 1, anillo: 52, vw: 400, vh: 300, qr: 190, tit: 40, af: 27, chars: 62, lineasFrase: 2, lineasEstado: 2, lineasTit: 4 },
+  publicacion: { w: 1080, h: 1350, m: 72, porEstado: 2, anillo: 52, vw: 400, vh: 300, qr: 190, tit: 40, af: 27, chars: 62, lineasFrase: 2, lineasEstado: 2, lineasTit: 4 },
+  vertical: { w: 1080, h: 1920, m: 80, porEstado: 3, anillo: 64, vw: 860, vh: 560, qr: 250, tit: 54, af: 30, chars: 54, lineasFrase: 2, lineasEstado: 2, lineasTit: 3 },
 } as const;
 type Formato = keyof typeof FORMATOS;
 const SANS = 'DejaVu Sans, Helvetica, Arial, sans-serif';

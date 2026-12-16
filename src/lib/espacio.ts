@@ -135,16 +135,16 @@ export function qrConCinta(qrSvg: string, conteo: Conteo, texto: string, lado: n
   const k = ordenEstados(conteo)[0];
   const color = COLORES[k];
   const tinta = k === 'sin' ? '#3d2c00' : '#ffffff';
-  const banda = Math.round(lado * 0.13);
+  const banda = Math.round(lado * 0.18);
   const interior = lado - banda * 2;
   const r = Math.round(banda * 0.5);
   const limpioTxt = String(texto).replace(/[<>"]/g, '').replace(/&/g, '&amp;').replace(/'/g, '&#8217;').toUpperCase().trim();
   const corte = limpioTxt.search(/[.!?]\s/);
   const arriba = corte > 0 ? limpioTxt.slice(0, corte).trim() : limpioTxt;
   const abajo = corte > 0 ? limpioTxt.slice(corte + 1).replace(/[.!?]+$/, '').trim() : '';
-  const ajustar = (t: string) => Math.min(banda * 0.5, (lado - banda * 1.6) / Math.max(1, t.length * 0.66));
+  const ajustar = (t: string) => Math.min(banda * 0.55, (lado - banda * 0.7) / Math.max(1, t.length * 0.78));
   const tam = Math.min(ajustar(arriba), abajo ? ajustar(abajo) : Infinity);
-  const linea = (t: string, y: number) => t ? `<text x="${lado / 2}" y="${y.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fuente}" font-size="${tam.toFixed(1)}" font-weight="600" letter-spacing="${(tam * 0.04).toFixed(2)}" fill="${tinta}">${t}</text>` : '';
+  const linea = (t: string, y: number) => t ? `<text x="${lado / 2}" y="${y.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fuente}" font-size="${tam.toFixed(1)}" font-weight="800" letter-spacing="${(tam * 0.04).toFixed(2)}" fill="${tinta}">${t}</text>` : '';
   const qr = qrSvg.replace(/<svg([^>]*)>/, (_, attrs) => `<svg${String(attrs).replace(/\s(width|height|x|y)="[^"]*"/g, '')} x="${banda}" y="${banda}" width="${interior}" height="${interior}">`);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${lado}" height="${lado}" viewBox="0 0 ${lado} ${lado}"><rect width="${lado}" height="${lado}" rx="${r * 2}" fill="${color}"/><rect x="${banda - 2}" y="${banda - 2}" width="${interior + 4}" height="${interior + 4}" fill="#ffffff"/>${qr}${linea(arriba, banda / 2)}${linea(abajo, lado - banda / 2)}</svg>`;
 }

@@ -52,7 +52,7 @@ const textosEspacio = { favor: t('ring.favor'), contra: t('ring.contra'), sin: t
 const tarjetaCompacta = conteo.favor + conteo.contra + conteo.sin <= 4;
 const vectorTarjeta = nota ? (tarjetaCompacta ? espacioSVG(puntosEspacio, { ancho: 150, alto: 118 }) : espacioSVG(puntosEspacio, { ancho: 340, alto: 250, textos: textosEspacio })) : '';
 const motorViejo = Boolean(nota && (nota.analisis.motor ?? 1) < MOTOR);
-const qrTarjeta = qrConCinta(qrSvg, conteo, t('card.qrCta'), 150);
+const qrTarjeta = qrConCinta(qrSvg, conteo, t('card.qrCta'), 180);
 const orden = (['contra', 'favor', 'sin'] as const).slice().sort((a, b) => conteo[b] - conteo[a]);
 const tituloNota = nota ? ((nota.idioma ?? '').slice(0, 2) === lang && nota.analisis.lenguaje?.titular?.texto) || enIdioma(nota.analisis.traduccion?.tema, lang, nota.tema_principal || nota.ideas[0]?.enunciado || t('note.summary')) : t('note.summary');
 const esTitular = Boolean(nota && (nota.idioma ?? '').slice(0, 2) === lang && nota.analisis.lenguaje?.titular?.texto);
@@ -698,7 +698,7 @@ const ctx = { id, nota, noteUrl, dict, imagenes, independientes, totalCitas: url
     }
     @media print { .barra-compartir, .descargas { display: none !important; } }
     .tj-qr { display: flex; justify-content: flex-end; margin-top: 1rem; }
-    .tj-qr-img { width: 120px; height: 120px; flex-shrink: 0; }
+    .tj-qr-img { width: 160px; height: 160px; flex-shrink: 0; }
     .tj-qr-img :global(svg) { width: 100%; height: 100%; display: block; }
     .tj-qr p { font-family: var(--fuente-sans); font-size: 0.85rem; line-height: 1.4; margin: 0 0 0.3rem; color: #333; }
     .tj-qr .tj-qr-cta { font-weight: 600; }
