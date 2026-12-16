@@ -251,7 +251,6 @@ const ctx = { id, nota, noteUrl, dict, imagenes, independientes, totalCitas: url
       </section>
     </dialog>
     {nota && <footer class="pie-nota">
-      <p class="aviso-nota">{t('aviso.ia')}</p>
       <details class="rep" id="reportar"><summary>{t('rep.boton')}</summary><Ticket lang={lang} nota={id} /></details>
     </footer>}
 
@@ -506,7 +505,7 @@ const ctx = { id, nota, noteUrl, dict, imagenes, independientes, totalCitas: url
     .tiempos { display: flex; gap: 1.5rem; flex-wrap: wrap; font-family: var(--fuente-mono); font-size: 0.8rem; color: #666; margin-bottom: 0.4rem; }
     .tiempos b { color: #111; }
     .meta { font-family: var(--fuente-mono); font-size: 0.8rem; color: #666; text-transform: uppercase; margin-bottom: 1rem; }
-    h1 { font-family: var(--fuente-periodico); font-size: clamp(2rem, 6vw, 3.5rem); margin: 0 0 1rem; font-weight: 900; line-height: 1.1; text-transform: uppercase; }
+    h1 { font-family: var(--fuente-periodico); font-size: clamp(1.8rem, 4.5vw, 2.7rem); margin: 0 0 1rem; font-weight: 900; line-height: 1.1; text-transform: uppercase; }
     .resumen { border-left: 2px solid #111; background: #fafafa; padding: 1rem 1.5rem; margin-bottom: 1.5rem; }
     .resumen p { margin: 0; font-size: 1.1rem; line-height: 1.7; color: #222; }
     .fuente { font-family: var(--fuente-mono); font-weight: 700; font-size: 0.85rem; text-transform: uppercase; margin-bottom: 1rem; display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; }
@@ -525,7 +524,6 @@ const ctx = { id, nota, noteUrl, dict, imagenes, independientes, totalCitas: url
     .lista :global(.idea .base), .lista :global(.idea .rel) { font-family: var(--fuente-mono); font-size: 0.75rem; color: #555; margin: 0.4rem 0 0; }
     .con-sello { display: flex; align-items: center; gap: 8px; }
     .frase-res { font-size: 1.05rem; line-height: 1.55; color: #222; margin: -0.3rem 0 0.6rem; max-width: 760px; }
-    .aviso-nota { font-size: 0.8rem; color: #777; font-weight: 300; margin: 0 0 0.3rem; }
     .rep summary { cursor: pointer; font-size: 0.8rem; color: #444; text-decoration: underline; text-decoration-thickness: 0.5px; }
     .lista :global(.marcas-idea) { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.45rem 0 0; }
     .lista :global(.marca-idea) { display: inline-flex; align-items: center; gap: 0.1rem; padding: 0.1rem 0.15rem 0.1rem 0.6rem; border: 1px solid #ddd; border-radius: 999px; font-family: var(--fuente-mono); font-size: 0.7rem; text-transform: uppercase; color: #444; background: #fafafa; }
