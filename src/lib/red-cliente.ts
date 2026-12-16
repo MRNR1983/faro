@@ -93,7 +93,7 @@ export function iniciarRed(o: { lienzo: HTMLCanvasElement; ruta: HTMLElement; in
       const activa = vs ? vs.has(a.a) && vs.has(a.b) && (a.a === sel!.id || a.b === sel!.id) : false;
       const p1 = pos(na), p2 = pos(nb);
       g.globalAlpha = anim * (activa ? 0.9 : vs ? 0.12 : a.fuerte ? 0.45 : 0.22);
-      g.strokeStyle = activa ? '#333' : '#9a9a9a'; g.lineWidth = activa ? 1.3 : 0.8;
+      g.strokeStyle = activa ? '#333' : '#b0b0b0'; g.lineWidth = activa ? 1.2 : 0.6;
       g.beginPath(); g.moveTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); g.stroke();
     }
     g.globalAlpha = 1;
@@ -101,7 +101,8 @@ export function iniciarRed(o: { lienzo: HTMLCanvasElement; ruta: HTMLElement; in
       const [x, y] = pos(n), r = n.r * Math.min(1.4, zoom);
       const tenue = vs && !vs.has(n.id) && n !== sel;
       g.globalAlpha = (tenue ? 0.25 : 1) * (0.3 + 0.7 * anim);
-      if (n.k === 'h') { g.fillStyle = '#fff'; g.strokeStyle = '#111'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.stroke(); g.beginPath(); g.arc(x, y, r * 0.55, 0, Math.PI * 2); g.stroke(); }
+      if (pila.length === 1) { g.fillStyle = n.k === 'h' ? '#555' : n.k === 'p' ? '#b5b5b5' : '#8c8c8c'; g.beginPath(); g.arc(x, y, r * (n.k === 'h' ? 0.8 : 0.65), 0, Math.PI * 2); g.fill(); }
+      else if (n.k === 'h') { g.fillStyle = '#fff'; g.strokeStyle = '#111'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.stroke(); g.beginPath(); g.arc(x, y, r * 0.55, 0, Math.PI * 2); g.stroke(); }
       else if (n.k === 'p') { g.fillStyle = '#fff'; g.strokeStyle = '#777'; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.stroke(); }
       else if (n.k === 'f') { g.fillStyle = '#f3f3f3'; g.strokeStyle = '#9e9e9e'; g.lineWidth = 1; g.beginPath(); g.rect(x - r, y - r * 0.7, r * 2, r * 1.4); g.fill(); g.stroke(); }
       else { g.fillStyle = n.color; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1; g.stroke(); }
@@ -113,13 +114,12 @@ export function iniciarRed(o: { lienzo: HTMLCanvasElement; ruta: HTMLElement; in
     for (const n of [...new Set(etiquetar)].sort((a, b) => (b === sel ? 1 : 0) - (a === sel ? 1 : 0))) {
       if (anim < 0.6) break;
       const [x, y] = pos(n), lim = n.k === 'a' ? 30 : 26, txt = n.t.length > lim ? n.t.slice(0, lim - 1) + '…' : n.t;
-      g.font = `${n.k === 'h' || (n.x === 0 && n.y === 0) ? 600 : 400} 11px Inter, system-ui, sans-serif`;
+      g.font = `${(n.x === 0 && n.y === 0) || n === sel ? 500 : 400} ${pila.length === 1 ? 10.5 : 11}px Inter, system-ui, sans-serif`;
       const w = g.measureText(txt).width, abajo = y < H - 30, x0 = Math.max(4, Math.min(W - w - 8, x - w / 2 - 2)), y0 = abajo ? y + n.r + 4 : y - n.r - 18;
       const caja = [x0, y0, x0 + w + 4, y0 + 14];
       if (n !== sel && ocupados.some(o => !(caja[2] < o[0] || caja[0] > o[2] || caja[3] < o[1] || caja[1] > o[3]))) continue;
       ocupados.push(caja);
-      g.fillStyle = 'rgba(255,255,255,0.88)'; g.fillRect(caja[0], caja[1], w + 4, 14);
-      g.fillStyle = n.k === 'a' ? TX[datos.notas.find(z => z.id === n.ref)?.a[n.idx ?? 0]?.e ?? 'sin'] : '#222';
+      g.fillStyle = pila.length === 1 ? (n === sel ? '#111' : '#666') : n.k === 'a' ? TX[datos.notas.find(z => z.id === n.ref)?.a[n.idx ?? 0]?.e ?? 'sin'] : '#333';
       g.textAlign = 'left'; g.fillText(txt, x0 + 2, y0 + 11);
     }
   };
