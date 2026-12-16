@@ -2,7 +2,7 @@ import type { NotaFaro } from './notas';
 
 export type ClaveSello = 'falta' | 'eco' | 'interesada' | 'titular' | 'versiones' | 'historia';
 
-export type Sello = { clave: ClaveSello; numero?: string; destino: string };
+export type Sello = { clave: ClaveSello; numero?: string; destino: string; total?: number; origenes?: number };
 
 export const ORDEN_SELLOS: ClaveSello[] = ['falta', 'eco', 'interesada', 'titular', 'versiones', 'historia'];
 
@@ -20,7 +20,7 @@ export function calcularSellos(nota: NotaFaro, locale: string): Sello[] {
   const s: Sello[] = [];
   const faltan = nota.ideas.reduce((n, i) => n + (i.falta?.length ?? 0), 0) + (a.faltante?.length ?? 0);
   if (faltan) s.push({ clave: 'falta', numero: String(faltan), destino: '#h-lqf' });
-  if (a.eco && a.eco.total > a.eco.independientes && a.eco.independientes > 0) s.push({ clave: 'eco', numero: `${a.eco.total}→${a.eco.independientes}`, destino: '#eco' });
+  if (a.eco && a.eco.total > a.eco.independientes && a.eco.independientes > 0) s.push({ clave: 'eco', numero: `${a.eco.total}→${a.eco.independientes}`, destino: '#eco', total: a.eco.total, origenes: a.eco.independientes });
   const interesadas = nota.ideas.filter(i => i.fuente_interesada).length;
   if (interesadas) s.push({ clave: 'interesada', numero: String(interesadas), destino: '#afirmaciones' });
   const titulares = new Set(nota.versiones.map(v => v.titular?.trim()).filter(Boolean));
@@ -36,4 +36,9 @@ export function selloSVG(clave: ClaveSello, tam: number, color: string, ancho = 
 
 export function visibles<T>(lista: T[], max = 5): { mostrar: T[]; resto: number } {
   return lista.length <= max ? { mostrar: lista, resto: 0 } : { mostrar: lista.slice(0, max - 1), resto: lista.length - (max - 1) };
+}
+
+export function numeroSello(s: Sello, t: (k: string, v?: Record<string, string | number>) => string): string {
+  if (s.clave === 'eco' && s.total != null && s.origenes != null) return t(s.origenes === 1 ? 'sello.eco.n1' : 'sello.eco.nN', { t: s.total, i: s.origenes });
+  return s.numero ?? '';
 }

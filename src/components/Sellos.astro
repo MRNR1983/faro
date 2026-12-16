@@ -1,5 +1,5 @@
 ---
-import { selloSVG, visibles, type Sello } from '../lib/sellos';
+import { selloSVG, visibles, numeroSello, type Sello } from '../lib/sellos';
 import { useTranslations } from '../i18n/utils';
 import type { Lang } from '../i18n/ui';
 interface Props { sellos: Sello[]; lang: Lang; max?: number; filtrar?: boolean }
@@ -11,9 +11,9 @@ const color = (k: string) => k === 'falta' ? '#c62828' : '#444';
 {sellos.length > 0 && (
   <div class="sellos">
     {mostrar.map(s => filtrar ? (
-      <button type="button" class={`sello s-${s.clave}`} data-sello={s.clave} title={`${t(`sello.i.${s.clave}`)} ${t('sello.filtro')}`}><Fragment set:html={selloSVG(s.clave, 14, color(s.clave), 1)} /><span>{t(`sello.${s.clave}`)}</span>{s.numero && <b>{s.numero}</b>}</button>
+      <button type="button" class={`sello s-${s.clave}`} data-sello={s.clave} title={`${t(`sello.i.${s.clave}`)} ${t('sello.filtro')}`}><Fragment set:html={selloSVG(s.clave, 14, color(s.clave), 1)} /><span>{t(`sello.${s.clave}`)}</span>{numeroSello(s, t) && <b>{numeroSello(s, t)}</b>}</button>
     ) : (
-      <a class={`sello s-${s.clave}`} href={s.destino} title={t(`sello.i.${s.clave}`)}><Fragment set:html={selloSVG(s.clave, 14, color(s.clave), 1)} /><span>{t(`sello.${s.clave}`)}</span>{s.numero && <b>{s.numero}</b>}</a>
+      <a class={`sello s-${s.clave}`} href={s.destino} title={t(`sello.i.${s.clave}`)}><Fragment set:html={selloSVG(s.clave, 14, color(s.clave), 1)} /><span>{t(`sello.${s.clave}`)}</span>{numeroSello(s, t) && <b>{numeroSello(s, t)}</b>}</a>
     ))}
     {resto > 0 && <span class="sello s-mas">+{resto}</span>}
   </div>

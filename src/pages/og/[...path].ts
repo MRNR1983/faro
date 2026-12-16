@@ -6,7 +6,7 @@ import { dateLocale, defaultLang } from '../../i18n/ui';
 import { enIdioma } from '../../lib/historias';
 import { contar, COLORES, TEXTO } from '../../lib/anillo';
 import { espacioSVG, puntosDeNota, qrConCinta } from '../../lib/espacio';
-import { calcularSellos, ICONOS } from '../../lib/sellos';
+import { calcularSellos, ICONOS, numeroSello } from '../../lib/sellos';
 import { fuentesUnicas } from '../../lib/fuentes';
 import { logoGrupo } from '../../lib/logo';
 import { agruparParaTarjeta, porQue, dominios } from '../../lib/tarjeta';
@@ -96,7 +96,8 @@ export const GET: APIRoute = async ({ params, url }) => {
       let x = 0, fila = 0, i = 0;
       for (; i < lista.length; i++) {
         const sl = lista[i];
-        const etiqueta = `${t(`sello.${sl.clave}`)}${sl.numero ? ' ' + sl.numero : ''}`;
+        const num = numeroSello(sl, t);
+        const etiqueta = `${t(`sello.${sl.clave}`)}${num ? ' ' + num : ''}`;
         const ancho = medir(etiqueta);
         if (x + ancho > anchoSellos) { if (fila + 1 >= filasMax) break; fila++; x = 0; }
         const col = sl.clave === 'falta' ? '#c62828' : '#444';

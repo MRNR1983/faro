@@ -137,19 +137,16 @@ export function qrConCinta(qrSvg: string, conteo: Conteo, texto: string, lado: n
   const tinta = k === 'sin' ? '#3d2c00' : '#ffffff';
   const banda = Math.round(lado * 0.13);
   const interior = lado - banda * 2;
-  const tam = Math.round(banda * 0.56);
   const r = Math.round(banda * 0.5);
-  const medio = banda / 2;
-  const ruta = `M ${medio + r} ${medio} H ${lado - medio - r} A ${r} ${r} 0 0 1 ${lado - medio} ${medio + r} V ${lado - medio - r} A ${r} ${r} 0 0 1 ${lado - medio - r} ${lado - medio} H ${medio + r} A ${r} ${r} 0 0 1 ${medio} ${lado - medio - r} V ${medio + r} A ${r} ${r} 0 0 1 ${medio + r} ${medio} Z`;
-  const perimetro = 4 * (lado - banda) - (8 - 2 * Math.PI) * r;
-  const frase = limpio(texto).toUpperCase() + ' · ';
-  const anchoLetra = tam * 0.66;
-  const porVuelta = Math.max(1, Math.floor(perimetro / (frase.length * anchoLetra)));
-  const lleno = frase.repeat(porVuelta);
-  const espaciado = Math.max(0, (perimetro - lleno.length * anchoLetra) / lleno.length);
-  const id = `cinta-${Math.random().toString(36).slice(2, 8)}`;
+  const limpioTxt = String(texto).replace(/[<>"]/g, '').replace(/&/g, '&amp;').replace(/'/g, '&#8217;').toUpperCase().trim();
+  const corte = limpioTxt.search(/[.!?]\s/);
+  const arriba = corte > 0 ? limpioTxt.slice(0, corte).trim() : limpioTxt;
+  const abajo = corte > 0 ? limpioTxt.slice(corte + 1).replace(/[.!?]+$/, '').trim() : '';
+  const ajustar = (t: string) => Math.min(banda * 0.5, (lado - banda * 1.6) / Math.max(1, t.length * 0.66));
+  const tam = Math.min(ajustar(arriba), abajo ? ajustar(abajo) : Infinity);
+  const linea = (t: string, y: number) => t ? `<text x="${lado / 2}" y="${y.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fuente}" font-size="${tam.toFixed(1)}" font-weight="600" letter-spacing="${(tam * 0.04).toFixed(2)}" fill="${tinta}">${t}</text>` : '';
   const qr = qrSvg.replace(/<svg([^>]*)>/, (_, attrs) => `<svg${String(attrs).replace(/\s(width|height|x|y)="[^"]*"/g, '')} x="${banda}" y="${banda}" width="${interior}" height="${interior}">`);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${lado}" height="${lado}" viewBox="0 0 ${lado} ${lado}"><rect width="${lado}" height="${lado}" rx="${r * 2}" fill="${color}"/><rect x="${banda - 2}" y="${banda - 2}" width="${interior + 4}" height="${interior + 4}" fill="#ffffff"/>${qr}<defs><path id="${id}" d="${ruta}"/></defs><text font-family="${fuente}" font-size="${tam}" font-weight="700" fill="${tinta}" dominant-baseline="central" letter-spacing="${espaciado.toFixed(2)}"><textPath href="#${id}">${lleno}</textPath></text></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${lado}" height="${lado}" viewBox="0 0 ${lado} ${lado}"><rect width="${lado}" height="${lado}" rx="${r * 2}" fill="${color}"/><rect x="${banda - 2}" y="${banda - 2}" width="${interior + 4}" height="${interior + 4}" fill="#ffffff"/>${qr}${linea(arriba, banda / 2)}${linea(abajo, lado - banda / 2)}</svg>`;
 }
 
 export function puntosDeNota(nota: { fecha: string; ideas: { estado_evidencia?: string }[]; versiones?: { fecha: string; ideas: { estado_evidencia?: string }[] }[] }): PuntoEspacio[] {
