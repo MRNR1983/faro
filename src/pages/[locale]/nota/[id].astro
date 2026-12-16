@@ -94,6 +94,9 @@ const ctx = { id, nota, noteUrl, dict, imagenes, independientes, totalCitas: url
       {nota && <div class="semaforo-grande" id="vector"><Espacio3D puntos={puntosEspacio} /></div>}
       <div class="cab-der">
         <div class="resumen"><span class="etq-res">{t('note.summary')}</span><p id="resumen"></p></div>
+        <div class="fila-compartir">
+          <button id="abrir-compartir" type="button" class="btn">{t('card.open')}</button>
+        </div>
       </div>
     </div>
     <p id="fuente" class="fuente oculto">{t('note.source')}: <a id="fuente-link" class="enlace-real" target="_blank" rel="noopener"></a> <span id="fuente-tipo" class="chip"></span></p>
@@ -208,9 +211,6 @@ const ctx = { id, nota, noteUrl, dict, imagenes, independientes, totalCitas: url
     </details>
     </details>
 
-    <div class="fila-compartir">
-      <button id="abrir-compartir" type="button" class="btn">{t('card.open')}</button>
-    </div>
     <dialog id="dlg-compartir" class="dlg-compartir" aria-labelledby="h-compartir">
       <div class="dlg-cab"><h2 id="h-compartir">{t('card.title')}</h2><button type="button" class="dlg-cerrar" id="cerrar-compartir" aria-label={t('install.close')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <section class="compartir">
@@ -718,7 +718,7 @@ const ctx = { id, nota, noteUrl, dict, imagenes, independientes, totalCitas: url
     .mas-detalles > summary::-webkit-details-marker { display: none; }
     .mas-detalles > summary::after { content: ''; width: 8px; height: 8px; border-right: 2px solid #555; border-bottom: 2px solid #555; transform: rotate(45deg); margin-right: 0.4rem; transition: transform .2s; }
     .mas-detalles[open] > summary::after { transform: rotate(-135deg); }
-    .fila-compartir { display: flex; justify-content: center; margin: 0 0 2rem; }
+    .fila-compartir { display: flex; justify-content: flex-start; margin: 0 0 1.5rem; }
     .fila-compartir .btn { flex: 0 0 auto; min-width: 220px; border-radius: 999px; }
     .dlg-compartir { width: min(560px, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); border: none; border-radius: 16px; padding: 1.2rem 1.3rem 1.5rem; }
     .dlg-compartir::backdrop { background: rgba(0,0,0,.35); }
