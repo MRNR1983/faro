@@ -44,7 +44,7 @@ export function datosGrafo(notas: NotaFaro[], lang: string): NodoGrafo[] {
 export { semilla, direccion } from './grafo-geo';
 
 export type AfirmacionRed = { t: string; e: 'favor' | 'contra' | 'sin'; q: string; fu: string[]; fa: string[] };
-export type NotaRed = { id: string; t: string; h: string; p: string[]; a: AfirmacionRed[] };
+export type NotaRed = { id: string; t: string; h: string; he: string; f: string; p: string[]; a: AfirmacionRed[] };
 export type HistoriaRed = { id: string; t: string; n: string[] };
 
 export function datosRed(notas: NotaFaro[], lang: string): { notas: NotaRed[]; historias: HistoriaRed[] } {
@@ -55,6 +55,8 @@ export function datosRed(notas: NotaFaro[], lang: string): { notas: NotaRed[]; h
       id: n.id,
       t: titulo.length > 150 ? titulo.slice(0, 147).trimEnd() + '…' : titulo,
       h: n.analisis.historia?.id ?? '',
+      he: n.analisis.historia?.estado ?? '',
+      f: n.versiones[0]?.fecha ?? n.fecha,
       p: (n.analisis.entidades ?? []).filter(e => e.tipo !== 'institucion').map(e => e.nombre).slice(0, 4),
       a: n.ideas.map(i => {
         const txt = String(i.enunciado ?? i.idea_es ?? '');
@@ -70,6 +72,6 @@ export function datosRed(notas: NotaFaro[], lang: string): { notas: NotaRed[]; h
   });
   const grupos = new Map<string, NotaRed[]>();
   for (const n of lista) if (n.h) { if (!grupos.has(n.h)) grupos.set(n.h, []); grupos.get(n.h)!.push(n); }
-  const historias = [...grupos.entries()].filter(([, ns]) => ns.length > 1).map(([id, ns]) => ({ id, t: ns[ns.length - 1].t, n: ns.map(x => x.id) }));
+  const historias = [...grupos.entries()].filter(([, ns]) => ns.length > 1).map(([id, ns]) => { const o = [...ns].sort((a, b) => a.f.localeCompare(b.f)); return { id, t: o[o.length - 1].t, n: o.map(x => x.id) }; });
   return { notas: lista, historias };
 }
