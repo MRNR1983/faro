@@ -2,7 +2,7 @@ type Af = { t: string; e: 'favor' | 'contra' | 'sin'; q: string; fu: string[]; f
 type NotaR = { id: string; t: string; h: string; p: string[]; a: Af[] };
 type HistR = { id: string; t: string; n: string[] };
 type Paso = { k: 'todo' } | { k: 'historia'; id: string } | { k: 'persona'; id: string } | { k: 'nota'; id: string };
-type Nodo = { id: string; k: 'h' | 'n' | 'p' | 'a' | 'f'; t: string; x: number; y: number; r: number; color: string; ref: string; idx?: number; ox?: number; oy?: number; lineas?: string[]; w?: number; fijo?: boolean };
+type Nodo = { id: string; k: 'h' | 'n' | 'p' | 'a' | 'f'; t: string; x: number; y: number; r: number; color: string; ref: string; idx?: number; ox?: number; oy?: number; lineas?: string[]; w?: number; fijo?: boolean; vx?: number; vy?: number };
 type Arista = { a: string; b: string; fuerte?: boolean };
 
 export function iniciarRed(o: { lienzo: HTMLCanvasElement; ruta: HTMLElement; info: HTMLElement; datos: { notas: NotaR[]; historias: HistR[] }; dict: Record<string, string>; base: string; colores: Record<string, string>; texto: Record<string, string> }) {
@@ -13,7 +13,7 @@ export function iniciarRed(o: { lienzo: HTMLCanvasElement; ruta: HTMLElement; in
   const porId = new Map(datos.notas.map(n => [n.id, n]));
   const enHistoria = new Set(datos.historias.flatMap(h => h.n));
   const dominante = (n: NotaR) => { const f = n.a.filter(a => a.e === 'favor').length, c = n.a.filter(a => a.e === 'contra').length, s = n.a.length - f - c; return f > c && f >= s ? 'favor' : c > f && c >= s ? 'contra' : 'sin'; };
-  let W = 0, H = 0, dpr = 1, zoom = 1, px = 0, py = 0, nodos: Nodo[] = [], aristas: Arista[] = [], sel: Nodo | null = null, anim = 1, origen: [number, number] = [0, 0];
+  let W = 0, H = 0, dpr = 1, zoom = 1, px = 0, py = 0, nodos: Nodo[] = [], aristas: Arista[] = [], sel: Nodo | null = null, hover: Nodo | null = null, anim = 1, origen: [number, number] = [0, 0], alfa = 0, arrastre: Nodo | null = null, candidato: Nodo | null = null, corriendo = false;
   const pila: Paso[] = [{ k: 'todo' }];
   let filtroPersona = '';
 
@@ -68,10 +68,18 @@ export function iniciarRed(o: { lienzo: HTMLCanvasElement; ruta: HTMLElement; in
       nuevos.push(...fs);
       fs.forEach(f => doms.get(f.ref)!.forEach(i => ar.push({ a: f.id, b: 'a:' + i })));
     }
+    const grado = new Map<string, number>();
+    ar.forEach(a => { grado.set(a.a, (grado.get(a.a) ?? 0) + 1); grado.set(a.b, (grado.get(a.b) ?? 0) + 1); });
+    const baseR: Record<Nodo['k'], number> = { h: 7, n: 5, p: 4, a: 6, f: 4 };
+    nuevos.forEach(n => { if (!(n.x === 0 && n.y === 0 && pila.length > 1)) n.r = Math.min(22, baseR[n.k] + 2.4 * Math.sqrt(grado.get(n.id) ?? 0)); n.vx = 0; n.vy = 0; });
     pintarRuta();
+    nodos = nuevos; aristas = ar;
     acomodar(nuevos, pila.length > 1);
+    for (let i = 0; i < 140; i++) fisica(1 - (i / 140) * 0.9, 1);
+    resolver(nuevos, 500);
+    ajustar(nuevos);
     nuevos.forEach(n => { n.ox = origen[0]; n.oy = origen[1]; });
-    nodos = nuevos; aristas = ar; sel = null; anim = 0;
+    sel = null; hover = null; anim = 0; alfa = 0;
     pintarInfo();
     const t0 = performance.now();
     const paso2 = (ts: number) => { anim = Math.min(1, (ts - t0) / 380); dibujar(); if (anim < 1) requestAnimationFrame(paso2); };
@@ -100,7 +108,10 @@ export function iniciarRed(o: { lienzo: HTMLCanvasElement; ruta: HTMLElement; in
       n.w = Math.max(n.r * 2, ...n.lineas.map(l => g.measureText(l).width));
       n.fijo = conCentro && n.x === 0 && n.y === 0;
     }
-    for (let it = 0; it < 500; it++) {
+    resolver(lista, 500);
+  };
+  const resolver = (lista: Nodo[], pasadas: number) => {
+    for (let it = 0; it < pasadas; it++) {
       let movio = false;
       for (let i = 0; i < lista.length; i++) for (let j = i + 1; j < lista.length; j++) {
         const a = lista[i], b = lista[j], A = caja(a), B = caja(b);
@@ -110,16 +121,50 @@ export function iniciarRed(o: { lienzo: HTMLCanvasElement; ruta: HTMLElement; in
         const cxA = (A[0] + A[2]) / 2, cxB = (B[0] + B[2]) / 2, cyA = (A[1] + A[3]) / 2, cyB = (B[1] + B[3]) / 2;
         let dx = 0, dy = 0;
         if (ox < oy) dx = (ox / 2 + 0.5) * (cxA >= cxB ? 1 : -1); else dy = (oy / 2 + 0.5) * (cyA >= cyB ? 1 : -1);
-        if (a.fijo) { b.x -= dx * 2; b.y -= dy * 2; } else if (b.fijo) { a.x += dx * 2; a.y += dy * 2; } else { a.x += dx; a.y += dy; b.x -= dx; b.y -= dy; }
+        const fa = a.fijo || a === arrastre, fb = b.fijo || b === arrastre;
+        if (fa && fb) continue;
+        if (fa) { b.x -= dx * 2; b.y -= dy * 2; } else if (fb) { a.x += dx * 2; a.y += dy * 2; } else { a.x += dx; a.y += dy; b.x -= dx; b.y -= dy; }
       }
-      if (!movio) break;
+      if (!movio) return true;
     }
+    return false;
+  };
+  const ajustar = (lista: Nodo[]) => {
     const cs = lista.map(caja);
     const x0 = Math.min(...cs.map(c => c[0])), x1 = Math.max(...cs.map(c => c[2])), y0 = Math.min(...cs.map(c => c[1])), y1 = Math.max(...cs.map(c => c[3]));
     const arriba = 64 + Math.max(0, ruta.offsetHeight - 32), abajo = pila.length === 1 ? 52 : 18;
     zoom = Math.max(0.7, Math.min(1.25, (W - 20) / (x1 - x0), (H - arriba - abajo) / (y1 - y0)));
     px = -(x0 + x1) / 2; py = -(y0 + y1) / 2 + (arriba - abajo) / 2 / zoom;
   };
+  const fisica = (a: number, pasadas: number) => {
+    const L = pila.length === 1 ? 105 : 150, mapa = new Map(nodos.map(n => [n.id, n]));
+    for (let i = 0; i < nodos.length; i++) for (let j = i + 1; j < nodos.length; j++) {
+      const A = nodos[i], B = nodos[j]; let dx = B.x - A.x, dy = B.y - A.y; const d2 = Math.max(dx * dx + dy * dy, 60);
+      if (d2 > 360000) continue;
+      const d = Math.sqrt(d2), f = (2600 * a) / d2; dx /= d; dy /= d;
+      A.vx! -= dx * f; A.vy! -= dy * f; B.vx! += dx * f; B.vy! += dy * f;
+    }
+    for (const e of aristas) {
+      const A = mapa.get(e.a), B = mapa.get(e.b); if (!A || !B) continue;
+      const dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) || 1, k = ((d - L) / d) * 0.035 * a;
+      A.vx! += dx * k; A.vy! += dy * k; B.vx! -= dx * k; B.vy! -= dy * k;
+    }
+    for (const n of nodos) {
+      if (n.fijo || n === arrastre) { n.vx = 0; n.vy = 0; continue; }
+      n.vx! -= n.x * 0.004 * a; n.vy! -= n.y * 0.004 * a;
+      n.vx! *= 0.55; n.vy! *= 0.55;
+      n.x += Math.max(-30, Math.min(30, n.vx!)); n.y += Math.max(-30, Math.min(30, n.vy!));
+    }
+    resolver(nodos, pasadas);
+  };
+  const bucle = () => {
+    if (anim < 1) { requestAnimationFrame(bucle); return; }
+    fisica(alfa, 3); alfa *= 0.965;
+    if (alfa > 0.012 || arrastre) { dibujar(); requestAnimationFrame(bucle); }
+    else { resolver(nodos, 500); dibujar(); corriendo = false; }
+  };
+  const calentar = (a: number) => { alfa = Math.max(alfa, a); if (!corriendo) { corriendo = true; requestAnimationFrame(bucle); } };
+  const aMundo = (sx: number, sy: number): [number, number] => [(sx - W / 2) / zoom - px, (sy - H / 2) / zoom - py];
   const pos = (n: Nodo): [number, number] => {
     const e = 1 - Math.pow(1 - anim, 3);
     const x = (n.ox ?? 0) + (n.x - (n.ox ?? 0)) * e, y = (n.oy ?? 0) + (n.y - (n.oy ?? 0)) * e;
@@ -131,10 +176,10 @@ export function iniciarRed(o: { lienzo: HTMLCanvasElement; ruta: HTMLElement; in
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, W, H);
     const mapa = new Map(nodos.map(n => [n.id, n]));
-    const vs = sel ? vecinos(sel.id) : null;
+    const foco = sel ?? hover, vs = foco ? vecinos(foco.id) : null;
     for (const a of aristas) {
       const na = mapa.get(a.a), nb = mapa.get(a.b); if (!na || !nb) continue;
-      const activa = vs ? vs.has(a.a) && vs.has(a.b) && (a.a === sel!.id || a.b === sel!.id) : false;
+      const activa = vs ? vs.has(a.a) && vs.has(a.b) && (a.a === foco!.id || a.b === foco!.id) : false;
       const p1 = pos(na), p2 = pos(nb);
       g.globalAlpha = anim * (activa ? 0.9 : vs ? 0.12 : a.fuerte ? 0.45 : 0.22);
       g.strokeStyle = activa ? '#333' : '#b0b0b0'; g.lineWidth = activa ? 1.2 : 0.6;
@@ -143,7 +188,7 @@ export function iniciarRed(o: { lienzo: HTMLCanvasElement; ruta: HTMLElement; in
     g.globalAlpha = 1;
     for (const n of nodos) {
       const [x, y] = pos(n), r = n.r * zoom;
-      const tenue = vs && !vs.has(n.id) && n !== sel;
+      const tenue = vs && !vs.has(n.id) && n !== foco;
       g.globalAlpha = (tenue ? 0.25 : 1) * (0.3 + 0.7 * anim);
       if (pila.length === 1) { g.fillStyle = n.k === 'h' ? '#555' : n.k === 'p' ? '#b5b5b5' : '#8c8c8c'; g.beginPath(); g.arc(x, y, r * (n.k === 'h' ? 0.8 : 0.65), 0, Math.PI * 2); g.fill(); }
       else if (n.k === 'h') { g.fillStyle = '#fff'; g.strokeStyle = '#111'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.stroke(); g.beginPath(); g.arc(x, y, r * 0.55, 0, Math.PI * 2); g.stroke(); }
@@ -157,8 +202,8 @@ export function iniciarRed(o: { lienzo: HTMLCanvasElement; ruta: HTMLElement; in
       g.globalAlpha = Math.min(1, (anim - 0.5) * 2);
       g.textAlign = 'center';
       for (const n of nodos) {
-        const [x, y] = pos(n), tenue = vs && !vs.has(n.id) && n !== sel;
-        const central = n.fijo || n === sel;
+        const [x, y] = pos(n), tenue = vs && !vs.has(n.id) && n !== foco;
+        const central = n.fijo || n === foco;
         g.font = `${central ? 500 : 400} ${FS * zoom}px Inter, system-ui, sans-serif`;
         g.fillStyle = tenue ? '#c4c4c4' : pila.length === 1 ? (n === sel ? '#111' : '#555') : n.k === 'a' ? TX[datos.notas.find(z => z.id === n.ref)?.a[n.idx ?? 0]?.e ?? 'sin'] : '#333';
         (n.lineas ?? []).forEach((l, k) => g.fillText(l, x, y + (n.r + 4 + LH * (k + 0.78)) * zoom));
@@ -197,13 +242,17 @@ export function iniciarRed(o: { lienzo: HTMLCanvasElement; ruta: HTMLElement; in
     else if (n.k === 'n') pila.push({ k: 'nota', id: n.ref });
     construir();
   };
-  const tocar = (x: number, y: number) => {
-    let mejor: Nodo | null = null, d = 24;
+  const nodoEn = (x: number, y: number, margen = 24) => {
+    let mejor: Nodo | null = null, d = margen;
     for (const n of nodos) {
       const p = pos(n), c = caja(n), dentro = x >= W / 2 + (c[0] + px) * zoom && x <= W / 2 + (c[2] + px) * zoom && y >= H / 2 + (c[1] + py) * zoom && y <= H / 2 + (c[3] + py) * zoom;
       const dd = dentro ? 0 : Math.hypot(p[0] - x, p[1] - y) - n.r * zoom;
       if (dd < d) { d = dd; mejor = n; }
     }
+    return mejor;
+  };
+  const tocar = (x: number, y: number) => {
+    const mejor = nodoEn(x, y);
     if (!mejor) { sel = null; pintarInfo(); dibujar(); return; }
     const esCentro = !!mejor.fijo;
     if (mejor.k === 'a' || mejor.k === 'f' || esCentro) { sel = sel === mejor ? null : mejor; pintarInfo(); dibujar(); return; }
@@ -217,17 +266,40 @@ export function iniciarRed(o: { lienzo: HTMLCanvasElement; ruta: HTMLElement; in
   });
   const punteros = new Map<number, { x: number; y: number }>();
   let movido = 0, distPinza = 0;
-  lienzo.addEventListener('pointerdown', e => { lienzo.setPointerCapture(e.pointerId); punteros.set(e.pointerId, { x: e.clientX, y: e.clientY }); movido = 0; if (punteros.size === 2) { const [a, b] = [...punteros.values()]; distPinza = Math.hypot(a.x - b.x, a.y - b.y); } });
-  lienzo.addEventListener('pointermove', e => {
-    const prev = punteros.get(e.pointerId); if (!prev) return;
-    punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (punteros.size === 2) { const [a, b] = [...punteros.values()]; const dd = Math.hypot(a.x - b.x, a.y - b.y); if (distPinza) zoom = Math.max(0.5, Math.min(3, zoom * dd / distPinza)); distPinza = dd; movido = 99; dibujar(); return; }
-    const dx = e.clientX - prev.x, dy = e.clientY - prev.y; movido += Math.abs(dx) + Math.abs(dy);
-    px += dx / zoom; py += dy / zoom; dibujar();
+  const local = (e: PointerEvent | WheelEvent) => { const r = lienzo.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] as [number, number]; };
+  const zoomEn = (sx: number, sy: number, nuevo: number) => { const [wx, wy] = aMundo(sx, sy); zoom = Math.max(0.4, Math.min(3, nuevo)); px = (sx - W / 2) / zoom - wx; py = (sy - H / 2) / zoom - wy; };
+  lienzo.addEventListener('pointerdown', e => {
+    lienzo.setPointerCapture(e.pointerId); punteros.set(e.pointerId, { x: e.clientX, y: e.clientY }); movido = 0;
+    if (punteros.size === 1) { const [x, y] = local(e); candidato = nodoEn(x, y, 6); if (candidato && candidato.fijo) candidato = null; }
+    if (punteros.size === 2) { candidato = null; arrastre = null; const [a, b] = [...punteros.values()]; distPinza = Math.hypot(a.x - b.x, a.y - b.y); }
   });
-  const soltar = (e: PointerEvent) => { if (!punteros.has(e.pointerId)) return; punteros.delete(e.pointerId); if (punteros.size < 2) distPinza = 0; if (movido < 6 && !punteros.size) { const r = lienzo.getBoundingClientRect(); tocar(e.clientX - r.left, e.clientY - r.top); } };
+  lienzo.addEventListener('pointermove', e => {
+    const prev = punteros.get(e.pointerId);
+    if (!prev) { if (e.pointerType === 'mouse' && anim >= 1) { const [x, y] = local(e); const h = nodoEn(x, y, 4); if (h !== hover) { hover = h; lienzo.style.cursor = h ? 'pointer' : 'grab'; dibujar(); } } return; }
+    punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (punteros.size === 2) {
+      const [a, b] = [...punteros.values()]; const dd = Math.hypot(a.x - b.x, a.y - b.y);
+      const r = lienzo.getBoundingClientRect();
+      if (distPinza) zoomEn((a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top, zoom * dd / distPinza);
+      distPinza = dd; movido = 99; dibujar(); return;
+    }
+    const dx = e.clientX - prev.x, dy = e.clientY - prev.y; movido += Math.abs(dx) + Math.abs(dy);
+    if (candidato && movido > 4) {
+      arrastre = candidato; hover = candidato;
+      const [x, y] = local(e); const [wx, wy] = aMundo(x, y); arrastre.x = wx; arrastre.y = wy; arrastre.vx = 0; arrastre.vy = 0;
+      lienzo.style.cursor = 'grabbing'; calentar(0.35); return;
+    }
+    if (!candidato) { px += dx / zoom; py += dy / zoom; lienzo.style.cursor = 'grabbing'; dibujar(); }
+  });
+  const soltar = (e: PointerEvent) => {
+    if (!punteros.has(e.pointerId)) return; punteros.delete(e.pointerId); if (punteros.size < 2) distPinza = 0;
+    const habia = arrastre; arrastre = null; candidato = null; lienzo.style.cursor = 'grab';
+    if (habia) { calentar(0.15); return; }
+    if (movido < 6 && !punteros.size) { const [x, y] = local(e); tocar(x, y); }
+  };
   lienzo.addEventListener('pointerup', soltar); lienzo.addEventListener('pointercancel', soltar);
-  lienzo.addEventListener('wheel', e => { e.preventDefault(); zoom = Math.max(0.5, Math.min(3, zoom * (e.deltaY < 0 ? 1.1 : 0.9))); dibujar(); }, { passive: false });
+  lienzo.addEventListener('pointerleave', () => { if (hover && !arrastre) { hover = null; dibujar(); } });
+  lienzo.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = local(e); zoomEn(x, y, zoom * Math.exp(-e.deltaY * 0.0015)); dibujar(); }, { passive: false });
 
   Object.defineProperty(lienzo, 'puntos', { value: () => nodos.map(n => { const c = caja(n); return { id: n.id, k: n.k, xy: pos(n), caja: [W / 2 + (c[0] + px) * zoom, H / 2 + (c[1] + py) * zoom, W / 2 + (c[2] + px) * zoom, H / 2 + (c[3] + py) * zoom], W, H, zoom }; }), configurable: true });
   return {
