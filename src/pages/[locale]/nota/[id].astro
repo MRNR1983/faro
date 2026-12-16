@@ -52,7 +52,7 @@ const textosEspacio = { favor: t('ring.favor'), contra: t('ring.contra'), sin: t
 const tarjetaCompacta = conteo.favor + conteo.contra + conteo.sin <= 4;
 const vectorTarjeta = nota ? (tarjetaCompacta ? espacioSVG(puntosEspacio, { ancho: 150, alto: 118 }) : espacioSVG(puntosEspacio, { ancho: 340, alto: 250, textos: textosEspacio })) : '';
 const motorViejo = Boolean(nota && (nota.analisis.motor ?? 1) < MOTOR);
-const qrTarjeta = qrConCinta(qrSvg, conteo, t('card.qrCta'), 180);
+const qrTarjeta = qrConCinta(qrSvg, t('card.qrCta'), 180);
 const orden = (['contra', 'favor', 'sin'] as const).slice().sort((a, b) => conteo[b] - conteo[a]);
 const tituloNota = nota ? ((nota.idioma ?? '').slice(0, 2) === lang && nota.analisis.lenguaje?.titular?.texto) || enIdioma(nota.analisis.traduccion?.tema, lang, nota.tema_principal || nota.ideas[0]?.enunciado || t('note.summary')) : t('note.summary');
 const esTitular = Boolean(nota && (nota.idioma ?? '').slice(0, 2) === lang && nota.analisis.lenguaje?.titular?.texto);

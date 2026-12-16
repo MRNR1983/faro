@@ -1,4 +1,4 @@
-import { COLORES, TEXTO, ordenEstados, type Conteo } from './anillo';
+import { COLORES, TEXTO } from './anillo';
 
 export type PuntoEspacio = { f: number; c: number; s: number; fecha?: string };
 export type TextosEspacio = { favor: string; contra: string; sin: string };
@@ -131,10 +131,8 @@ export function espacioSVG(puntos: PuntoEspacio[], opciones: { ancho?: number; a
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${partes.join('')}</svg>`;
 }
 
-export function qrConCinta(qrSvg: string, conteo: Conteo, texto: string, lado: number, fuente = 'Inter, DejaVu Sans, Helvetica, Arial, sans-serif'): string {
-  const k = ordenEstados(conteo)[0];
-  const color = COLORES[k];
-  const tinta = k === 'sin' ? '#3d2c00' : '#ffffff';
+export function qrConCinta(qrSvg: string, texto: string, lado: number, fuente = 'Inter, DejaVu Sans, Helvetica, Arial, sans-serif'): string {
+  const tinta = '#111111';
   const banda = Math.round(lado * 0.18);
   const interior = lado - banda * 2;
   const r = Math.round(banda * 0.5);
@@ -146,7 +144,7 @@ export function qrConCinta(qrSvg: string, conteo: Conteo, texto: string, lado: n
   const tam = Math.min(ajustar(arriba), abajo ? ajustar(abajo) : Infinity);
   const linea = (t: string, y: number) => t ? `<text x="${lado / 2}" y="${y.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fuente}" font-size="${tam.toFixed(1)}" font-weight="800" letter-spacing="${(tam * 0.04).toFixed(2)}" fill="${tinta}">${t}</text>` : '';
   const qr = qrSvg.replace(/<svg([^>]*)>/, (_, attrs) => `<svg${String(attrs).replace(/\s(width|height|x|y)="[^"]*"/g, '')} x="${banda}" y="${banda}" width="${interior}" height="${interior}">`);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${lado}" height="${lado}" viewBox="0 0 ${lado} ${lado}"><rect width="${lado}" height="${lado}" rx="${r * 2}" fill="${color}"/><rect x="${banda - 2}" y="${banda - 2}" width="${interior + 4}" height="${interior + 4}" fill="#ffffff"/>${qr}${linea(arriba, banda / 2)}${linea(abajo, lado - banda / 2)}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${lado}" height="${lado}" viewBox="0 0 ${lado} ${lado}"><rect x="0.5" y="0.5" width="${lado - 1}" height="${lado - 1}" rx="${r * 2}" fill="#ffffff" stroke="#111111" stroke-width="1"/>${qr}${linea(arriba, banda / 2)}${linea(abajo, lado - banda / 2)}</svg>`;
 }
 
 export function puntosDeNota(nota: { fecha: string; ideas: { estado_evidencia?: string }[]; versiones?: { fecha: string; ideas: { estado_evidencia?: string }[] }[] }): PuntoEspacio[] {

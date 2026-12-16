@@ -168,7 +168,7 @@ export const GET: APIRoute = async ({ params, url, request }) => {
     }
     const pieTxt = `${fecha} · ${t('aviso.corto')}`;
     const tamPie = Math.min(tamM, Math.floor((w - 2 * m - F.qr - 28) / (pieTxt.length * 0.62)));
-    const qr = qrConCinta(await QRCode.toString(destino, { type: 'svg', margin: 0 }), conteo, t('card.qrCta'), F.qr, SANS);
+    const qr = qrConCinta(await QRCode.toString(destino, { type: 'svg', margin: 0 }), t('card.qrCta'), F.qr, SANS);
     const yQr = h - m - F.qr;
     cuerpo = `${marca}
       ${texto(m, yTit, tit, F.tit, altoTit, '#111', SANS, 'bold')}
