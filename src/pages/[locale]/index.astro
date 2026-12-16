@@ -20,6 +20,7 @@ dict['home.drop.unsupported'] = t(claveVideo('home.drop.unsupported'));
 const ctx = { lang, base: `/${lang}`, dict, video: videoAbierto, urls: notas.map(n => n.url).filter(u => /^https?:/.test(u)) };
 const icono = {
   foto: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 8h.01"/><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m3 16 5-5c.93-.9 2.07-.9 3 0l5 5"/><path d="m14 14 1-1c.93-.9 2.07-.9 3 0l3 3"/></svg>',
+  audio: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h2M7 8v8M11 4v16M15 8v8M19 11v2"/></svg>',
   media: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 4v16M16 4v16M4 8h4M4 16h4M4 12h16M16 8h4M16 16h4"/></svg>',
   micro: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M8 21h8M12 17v4"/></svg>',
   parar: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
@@ -43,7 +44,10 @@ const icono = {
         <div class="acciones">
           <div class="herr">
             <label class="ico" title={t('home.add.image')}><span class="sr">{t('home.add.image')}</span><Fragment set:html={icono.foto} /><input type="file" id="file-input" accept="image/*" hidden /></label>
-            <label class="ico" title={t(claveVideo('home.add.audio'))}><span class="sr">{t(claveVideo('home.add.audio'))}</span><Fragment set:html={icono.media} /><input type="file" id="audio-input" accept={videoAbierto ? "audio/*,video/*" : "audio/*"} hidden /></label>
+            <label class="ico" title={t('home.add.audio.nv')}><span class="sr">{t('home.add.audio.nv')}</span><Fragment set:html={icono.audio} /><input type="file" id="audio-input" accept="audio/*" hidden /></label>
+            {videoAbierto
+              ? <label class="ico" title={t('home.add.video')}><span class="sr">{t('home.add.video')}</span><Fragment set:html={icono.media} /><input type="file" id="video-input" accept="video/*" hidden /></label>
+              : <button type="button" class="ico apagado" id="btn-video" aria-describedby="aviso-video" title={t('home.video.soon')}><span class="sr">{t('home.video.soon')}</span><Fragment set:html={icono.media} /></button>}
             <button class="ico" id="btn-dictar" type="button" title={t('home.dictate')} aria-label={t('home.dictate')}><span class="i-micro"><Fragment set:html={icono.micro} /></span><span class="i-parar"><Fragment set:html={icono.parar} /></span></button>
             <span id="grabando" class="grabando oculto" aria-live="polite"><i></i><span></span></span>
           </div>
@@ -60,6 +64,7 @@ const icono = {
           </div>
         ))}
       </div>
+      <p id="aviso-video" class="aviso-video oculto" role="status">{t('home.video.soon.text')} <a href={localePath(lang, '/contacto') + '?tema=video'}>{t('home.video.soon.cta')} →</a></p>
       <p id="estado" class="estado" aria-live="polite"></p>
       <button id="btn-cancelar" type="button" class="cancelar oculto">{t('proc.cancel')}</button>
       <p class="confianza">{t('home.trust')}</p>
@@ -265,6 +270,9 @@ const icono = {
     entradaImagen.addEventListener('change', () => { const f = entradaImagen.files?.[0]; entradaImagen.value = ''; if (f) procesarArchivo(f); });
     const entradaAudio = $<HTMLInputElement>('audio-input');
     entradaAudio.addEventListener('change', () => { const f = entradaAudio.files?.[0]; entradaAudio.value = ''; if (f) procesarArchivo(f); });
+    const entradaVideo = document.getElementById('video-input') as HTMLInputElement | null;
+    entradaVideo?.addEventListener('change', () => { const f = entradaVideo.files?.[0]; entradaVideo.value = ''; if (f) procesarArchivo(f); });
+    document.getElementById('btn-video')?.addEventListener('click', () => $('aviso-video').classList.toggle('oculto'));
 
     area.addEventListener('paste', e => {
       const f = [...(e.clipboardData?.files ?? [])][0];
@@ -349,6 +357,10 @@ const icono = {
     .ico :global(svg), .enviar :global(svg), .soltar :global(svg) { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
     .ico .i-parar { display: none; }
     .ico.activo { background: #111; color: #fff; }
+    .ico.apagado { color: #bbb; }
+    .ico.apagado:hover, .ico.apagado:focus-visible { background: #f6f6f6; color: #999; }
+    .aviso-video { font-size: 0.88rem; color: #444; margin: 0.7rem 0 0; }
+    .aviso-video a { color: #111; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
     .ico.activo .i-micro { display: none; }
     .ico.activo .i-parar { display: inline-flex; }
     .i-micro { display: inline-flex; }

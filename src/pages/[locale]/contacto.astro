@@ -10,6 +10,7 @@ const { locale } = Astro.params;
 if (!isLang(locale)) return new Response(null, { status: 404 });
 const t = useTranslations(locale);
 const nota = (Astro.url.searchParams.get('nota') ?? '').replace(/[^\w-]/g, '').slice(0, 80);
+const textoInicial = Astro.url.searchParams.get('tema') === 'video' ? t('rep.video.texto') : '';
 ---
 <Base title={`${MARCA} // ${t('contacto.titulo')}`} description={t('contacto.intro')}>
   <Header back />
@@ -18,7 +19,7 @@ const nota = (Astro.url.searchParams.get('nota') ?? '').replace(/[^\w-]/g, '').s
     <p>{t('contacto.intro')}</p>
     <p class="aviso">{t('aviso.ia')}</p>
     {nota && <h2>{t('contacto.desde')}</h2>}
-    <Ticket lang={locale} nota={nota} />
+    <Ticket lang={locale} nota={nota} texto={textoInicial} />
   </main>
   <style>
     .legal { max-width: 760px; margin: 0 auto; padding: 4rem 1.5rem 0; font-size: 1.05rem; }

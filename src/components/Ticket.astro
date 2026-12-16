@@ -1,8 +1,8 @@
 ---
 import { useTranslations } from '../i18n/utils';
 import type { Lang } from '../i18n/ui';
-interface Props { lang: Lang; nota?: string; abierto?: boolean }
-const { lang, nota = '', abierto = false } = Astro.props;
+interface Props { lang: Lang; nota?: string; abierto?: boolean; texto?: string }
+const { lang, nota = '', abierto = false, texto = '' } = Astro.props;
 const t = useTranslations(lang);
 const tipos = nota ? ['afirmacion', 'fuente', 'falta', 'quitar', 'otro'] : ['sugerencia', 'quitar', 'otro'];
 ---
@@ -12,7 +12,7 @@ const tipos = nota ? ['afirmacion', 'fuente', 'falta', 'quitar', 'otro'] : ['sug
     {tipos.map((k, n) => <label><input type="radio" name="tipo" value={k} checked={n === 0} /> {t(`rep.${k}`)}</label>)}
   </fieldset>
   <input type="email" name="correo" required maxlength="120" autocomplete="email" placeholder={t('rep.correo')} />
-  <textarea name="texto" maxlength="1000" required minlength="3" placeholder={t('rep.texto')}></textarea>
+  <textarea name="texto" maxlength="1000" required minlength="3" placeholder={t('rep.texto')}>{texto}</textarea>
   <button type="submit">{t('rep.enviar')}</button>
   <p class="t-estado" aria-live="polite"></p>
 </form>
