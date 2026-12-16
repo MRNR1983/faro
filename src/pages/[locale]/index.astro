@@ -10,7 +10,7 @@ if (!isLang(locale)) return new Response(null, { status: 404 });
 const lang = locale;
 const t = useTranslations(lang);
 const notas = await obtenerNotas();
-const dict = clientDict(lang, ['home.alert.url', 'home.alert.duplicate', 'home.alert.empty', 'home.upload.start', 'home.upload.progress', 'home.upload.short', 'home.ocr.fail', 'home.audio.fail', 'home.recording', 'home.dictate', 'home.dictate.stop', 'home.dictate.unsupported', 'home.drop.unsupported', 'home.video.off']);
+const dict = clientDict(lang, ['home.alert.url', 'home.alert.duplicate', 'home.alert.empty', 'home.upload.start', 'home.upload.progress', 'home.upload.short', 'home.ocr.fail', 'home.audio.fail', 'home.recording', 'home.dictate', 'home.dictate.stop', 'home.dictate.unsupported', 'home.drop.unsupported', 'home.video.off', 'home.min.palabras', 'home.min.palabra', 'home.min.letras', 'home.min.ok']);
 const videoAbierto = import.meta.env.DEV || String(import.meta.env.PUBLIC_VIDEO ?? '') === '1';
 const ctx = { lang, base: `/${lang}`, dict, video: videoAbierto, urls: notas.map(n => n.url).filter(u => /^https?:/.test(u)) };
 const icono = {
@@ -45,6 +45,7 @@ const icono = {
           <button class="enviar" id="btn-verificar" type="button" aria-label={t('home.verify')}><span>{t('home.verify')}</span><Fragment set:html={icono.enviar} /></button>
         </div>
       </div>
+      <p id="contador" class="contador" aria-live="polite"></p>
       <p id="estado" class="estado" aria-live="polite"></p>
       <p class="confianza">{t('home.trust')}</p>
       <a class="al-archivo" href={localePath(lang, '/archivo')}>{t('home.archive.link')} →</a>
@@ -54,7 +55,7 @@ const icono = {
   <div id="soltar" class="soltar oculto" aria-hidden="true"><div><Fragment set:html={icono.subir} /><p>{t('home.drop')}</p></div></div>
 
   <script>
-    import { textoSuficiente } from '../../lib/texto-minimo';
+    import { textoSuficiente, faltante } from '../../lib/texto-minimo';
     const ctx = JSON.parse(document.getElementById('ctx-inicio')!.textContent || '{}');
     const { dict, base, lang } = ctx as { dict: Record<string, string>; base: string; lang: string };
     const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -66,7 +67,17 @@ const icono = {
     let ocupado = false;
 
     const ajustar = () => { area.style.height = 'auto'; area.style.height = Math.min(area.scrollHeight, 360) + 'px'; };
+    const contador = $<HTMLElement>('contador');
+    const contar = () => {
+      const v = area.value.trim();
+      if (!v || /^https?:/i.test(v)) { contador.textContent = ''; contador.className = 'contador'; return; }
+      const f = faltante(v);
+      if (!f.palabras && !f.letras) { contador.textContent = dict['home.min.ok']; contador.className = 'contador ok'; return; }
+      contador.textContent = f.palabras ? (f.palabras === 1 ? dict['home.min.palabra'] : dict['home.min.palabras'].replace('{n}', String(f.palabras))) : dict['home.min.letras'].replace('{n}', String(f.letras));
+      contador.className = 'contador';
+    };
     area.addEventListener('input', ajustar);
+    area.addEventListener('input', contar);
 
     const ocupar = (si: boolean) => {
       ocupado = si;
@@ -275,6 +286,8 @@ const icono = {
   </script>
 
   <style>
+    .contador { font-family: var(--fuente-mono); font-size: 0.78rem; color: #888; text-align: center; margin: 0.6rem 0 0; min-height: 1.1em; }
+    .contador.ok { color: #2e6b31; }
     .wrap { max-width: 760px; margin: 0 auto; padding: 0 1.25rem; }
     .oculto { display: none !important; }
     .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
