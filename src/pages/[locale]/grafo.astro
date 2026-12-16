@@ -1,0 +1,258 @@
+---
+import { MARCA } from '../../lib/marca';
+import Base from '../../layouts/Base.astro';
+import Header from '../../components/Header.astro';
+import { isLang, useTranslations, localePath, clientDict } from '../../i18n/utils';
+import { obtenerNotas } from '../../lib/notas';
+import { datosGrafo } from '../../lib/grafo';
+import { COLORES, TEXTO } from '../../lib/anillo';
+import { ORDEN_SELLOS } from '../../lib/sellos';
+
+export const prerender = false;
+const { locale } = Astro.params;
+if (!isLang(locale)) return new Response(null, { status: 404 });
+const lang = locale;
+const t = useTranslations(lang);
+const nodos = datosGrafo(await obtenerNotas(), lang);
+const personas = [...new Map(nodos.flatMap(n => n.p).map(p => [p, p])).keys()].sort((a, b) => nodos.filter(n => n.p.includes(b)).length - nodos.filter(n => n.p.includes(a)).length).slice(0, 40);
+const idiomas = [...new Set(nodos.map(n => n.i).filter(Boolean))].sort();
+const sellosUsados = ORDEN_SELLOS.filter(k => nodos.some(n => n.sellos.includes(k)));
+const dict = clientDict(lang, ['grafo.notas', 'grafo.vacio', 'grafo.play', 'grafo.pausa', 'grafo.ind', 'grafo.ver', 'ring.favor', 'ring.contra', 'ring.sin', 'sello.falta', 'sello.eco', 'sello.interesada', 'sello.titular', 'sello.versiones', 'sello.historia'] as any);
+const ctx = { nodos, dict, base: localePath(lang, ''), colores: COLORES, texto: TEXTO };
+---
+<Base title={`${MARCA} // ${t('grafo.titulo')}`} description={t('grafo.intro')}>
+  <Header />
+  <script id="ctx-grafo" type="application/json" set:html={JSON.stringify(ctx).replace(/</g, '\\u003c')} />
+  <main class="gr">
+    <h1>{t('grafo.titulo')}</h1>
+    <p class="intro">{t('grafo.intro')}</p>
+
+    <div class="filtros">
+      <div class="fila" data-filtro="sello">
+        <button type="button" class="chip activo" data-v="">{t('grafo.todas')}</button>
+        {sellosUsados.map(k => <button type="button" class="chip" data-v={k}>{t(`sello.${k}`)}</button>)}
+      </div>
+      <div class="fila" data-filtro="dias">
+        <button type="button" class="chip activo" data-v="">{t('grafo.todas')}</button>
+        <button type="button" class="chip" data-v="7">{t('grafo.dias7')}</button>
+        <button type="button" class="chip" data-v="30">{t('grafo.dias30')}</button>
+      </div>
+      <div class="selects">
+        {idiomas.length > 1 && <label>{t('grafo.idioma')} <select id="f-idioma"><option value="">{t('grafo.todas')}</option>{idiomas.map(i => <option value={i}>{i.toUpperCase()}</option>)}</select></label>}
+        {personas.length > 0 && <label>{t('grafo.persona')} <select id="f-persona"><option value="">{t('grafo.todas')}</option>{personas.map(p => <option value={p}>{p}</option>)}</select></label>}
+      </div>
+      <p class="conteo" id="conteo"></p>
+    </div>
+
+    <div class="lienzo">
+      <canvas id="grafo" aria-label={t('grafo.intro')}></canvas>
+      <p class="vacio oculto" id="vacio">{t('grafo.vacio')}</p>
+    </div>
+    <div class="tiempo">
+      <button type="button" id="play">{t('grafo.play')}</button>
+      <input type="range" id="linea" min="0" max="1000" value="1000" aria-label={t('grafo.play')} />
+      <span id="fecha-t" class="mono"></span>
+    </div>
+    <p class="ayuda">{t('grafo.ayuda')}</p>
+
+    <section id="info" class="info oculto" aria-live="polite"></section>
+
+    <ul class="leyenda">
+      <li><i class="p v"></i>{t('ring.favor')}</li>
+      <li><i class="p r"></i>{t('ring.contra')}</li>
+      <li><i class="p g"></i>{t('ring.sin')}</li>
+      <li><i class="l l1"></i>{t('grafo.l.historia')}</li>
+      <li><i class="l l2"></i>{t('grafo.l.persona')}</li>
+      <li><i class="l l3"></i>{t('grafo.l.fuente')}</li>
+      <li>{t('grafo.tam')}</li>
+      <li>{t('grafo.estela')}</li>
+    </ul>
+  </main>
+
+  <script>
+    import { direccion } from '../../lib/grafo-geo';
+    type Nodo = { id: string; t: string; f: number; c: number; s: number; ind: number; fecha: string; v: [number, number, number, string][]; sellos: string[]; h: string; p: string[]; d: string; i: string };
+    const ctx = JSON.parse(document.getElementById('ctx-grafo')!.textContent || '{}');
+    const nodos: Nodo[] = ctx.nodos;
+    const dict: Record<string, string> = ctx.dict;
+    const C = ctx.colores, TX = ctx.texto;
+    const lienzo = document.getElementById('grafo') as HTMLCanvasElement;
+    const g = lienzo.getContext('2d')!;
+    const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+    const filtros = { sello: '', dias: '', idioma: '', persona: '' };
+    const fechas = nodos.flatMap(n => n.v.map(v => +new Date(v[3]))).concat(nodos.map(n => +new Date(n.fecha))).filter(x => !isNaN(x));
+    const tMin = fechas.length ? Math.min(...fechas) : Date.now(), tMax = fechas.length ? Math.max(...fechas) : Date.now();
+    let tActual = tMax, yaw = 0.785, pitch = 0.38, zoom = 1, sel: Nodo | null = null, jugando = false, ultimoCuadro = 0;
+    let W = 0, H = 0, dpr = 1;
+    const dominante = (f: number, c: number, s: number) => f > c && f >= s ? 'favor' : c > f && c >= s ? 'contra' : 'sin';
+    const radio = (n: Nodo) => Math.min(16, 3.5 + 2.4 * Math.sqrt(n.ind));
+    const visible = (n: Nodo) => (!filtros.sello || n.sellos.includes(filtros.sello))
+      && (!filtros.dias || +new Date(n.fecha) >= Date.now() - Number(filtros.dias) * 86400000)
+      && (!filtros.idioma || n.i === filtros.idioma)
+      && (!filtros.persona || n.p.includes(filtros.persona))
+      && +new Date(n.fecha) <= tActual;
+    const estadoEn = (n: Nodo) => { let e = n.v[0]; for (const v of n.v) if (+new Date(v[3]) <= tActual) e = v; return e; };
+    const medir = () => { dpr = Math.min(2, window.devicePixelRatio || 1); W = lienzo.clientWidth; H = Math.round(Math.min(W, 640) * 0.78); lienzo.style.height = H + 'px'; lienzo.width = W * dpr; lienzo.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); };
+    const P = (x: number, y: number, z: number): [number, number, number] => {
+      const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const x1 = x * cy - z * sy, z1 = x * sy + z * cy;
+      const y1 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
+      const esc2 = Math.min(W * 0.32, H * 0.42) * zoom, d = 3.4, k = d / (d - z2);
+      return [W / 2 + x1 * esc2 * k, H * 0.8 - y1 * esc2 * k, z2];
+    };
+    const linea = (pts: [number, number, number][], color: string, ancho: number, guion: number[] = [], alfa = 1) => { g.globalAlpha = alfa; g.strokeStyle = color; g.lineWidth = ancho; g.setLineDash(guion); g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; };
+    const arco = (fn: (a: number) => [number, number, number], color: string, ancho: number, guion: number[] = []) => { const pts: [number, number, number][] = []; for (let k = 0; k <= 32; k++) { const q = fn((k / 32) * Math.PI / 2); pts.push(P(q[0], q[1], q[2])); } linea(pts, color, ancho, guion); };
+    const texto = (p: [number, number, number], s: string, color: string, tam: number, peso = 600, ancla: CanvasTextAlign = 'left', dx = 0, dy = 0) => { g.fillStyle = color; g.font = `${peso} ${tam}px Inter, system-ui, sans-serif`; const w = g.measureText(s).width; let x = p[0] + dx; if (ancla === 'center') x = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, x)); g.textAlign = ancla; g.fillText(s, x, Math.max(tam + 2, Math.min(H - 4, p[1] + dy))); };
+    const posicion = (n: Nodo) => { const e = estadoEn(n); const d = direccion(e[0], e[2], e[1], n.id); return P(d[0], d[1], d[2]); };
+    const relacion = (a: Nodo, b: Nodo) => a.h && a.h === b.h ? 1 : a.p.some(x => b.p.includes(x)) ? 2 : a.d && a.d === b.d ? 3 : 0;
+
+    const dibujar = () => {
+      g.clearRect(0, 0, W, H);
+      const gris = '#c9c9c9';
+      for (let k = 1; k <= 2; k++) { const r = k / 3; arco(a => [Math.cos(a) * Math.sqrt(1 - r * r), r, Math.sin(a) * Math.sqrt(1 - r * r)], '#e6e6e6', 1, [4, 6]); }
+      for (let k = 1; k <= 2; k++) { const th = (k / 3) * Math.PI / 2; arco(a => [Math.cos(a) * Math.cos(th), Math.sin(a), Math.cos(a) * Math.sin(th)], '#e6e6e6', 1, [4, 6]); }
+      arco(a => [Math.cos(a), 0, Math.sin(a)], gris, 1);
+      arco(a => [Math.cos(a), Math.sin(a), 0], gris, 1);
+      arco(a => [0, Math.sin(a), Math.cos(a)], gris, 1);
+      const o = P(0, 0, 0);
+      linea([o, P(1.18, 0, 0)], '#b0b0b0', 1); linea([o, P(0, 1.18, 0)], '#b0b0b0', 1); linea([o, P(0, 0, 1.18)], '#b0b0b0', 1);
+      texto(P(1.26, 0, 0), dict['ring.favor'], TX.favor, 12, 700, 'center');
+      texto(P(0, 1.26, 0), dict['ring.sin'], TX.sin, 12, 700, 'center');
+      texto(P(0, 0, 1.3), dict['ring.contra'], TX.contra, 12, 700, 'center');
+
+      const vis = nodos.filter(visible);
+      document.getElementById('conteo')!.textContent = dict['grafo.notas'].replace('{n}', String(vis.length));
+      document.getElementById('vacio')!.classList.toggle('oculto', vis.length > 0);
+      const pos = new Map(vis.map(n => [n.id, posicion(n)] as const));
+
+      for (const n of vis) {
+        const pasados = n.v.filter(v => +new Date(v[3]) <= tActual);
+        if (pasados.length < 2) continue;
+        const pts = pasados.map(v => { const d = direccion(v[0], v[2], v[1], n.id); return P(d[0], d[1], d[2]); });
+        linea(pts, C[dominante(n.f, n.c, n.s)], 1, [3, 4], 0.35);
+      }
+      if (sel && pos.has(sel.id)) {
+        const a = pos.get(sel.id)!;
+        for (const n of vis) {
+          if (n.id === sel.id) continue;
+          const r = relacion(sel, n);
+          if (r) linea([a, pos.get(n.id)!], '#555', r === 1 ? 1.4 : 1, r === 1 ? [] : r === 2 ? [6, 4] : [1.5, 3.5], 0.8);
+        }
+      }
+      const orden = [...vis].sort((a, b) => pos.get(a.id)![2] - pos.get(b.id)![2]);
+      for (const n of orden) {
+        const p = pos.get(n.id)!, e = estadoEn(n), r = radio(n) * (0.85 + 0.15 * (p[2] + 1));
+        g.globalAlpha = sel && sel.id !== n.id && !relacion(sel, n) ? 0.3 : 0.9;
+        g.fillStyle = C[dominante(e[0], e[1], e[2])];
+        g.beginPath(); g.arc(p[0], p[1], r, 0, Math.PI * 2); g.fill();
+        g.globalAlpha = 1; g.strokeStyle = '#fff'; g.lineWidth = 1; g.stroke();
+        if (sel && sel.id === n.id) { g.strokeStyle = '#111'; g.lineWidth = 1.5; g.beginPath(); g.arc(p[0], p[1], r + 4, 0, Math.PI * 2); g.stroke(); }
+      }
+      const top = [...vis].sort((a, b) => b.ind - a.ind).slice(0, 5);
+      if (sel && pos.has(sel.id) && !top.includes(sel)) top.push(sel);
+      const ocupados: number[][] = [];
+      for (const n of top.reverse()) {
+        const p = pos.get(n.id)!, corto = n.t.length > 34 ? n.t.slice(0, 32) + '…' : n.t;
+        g.font = '500 11px Inter, system-ui, sans-serif';
+        const w = g.measureText(corto).width, derecha = p[0] + w + 16 < W;
+        const x0 = derecha ? p[0] + radio(n) + 3 : p[0] - radio(n) - w - 7, caja = [x0, p[1] - 9, x0 + w + 4, p[1] + 5];
+        if (n !== sel && ocupados.some(o => !(caja[2] < o[0] || caja[0] > o[2] || caja[3] < o[1] || caja[1] > o[3]))) continue;
+        ocupados.push(caja);
+        g.fillStyle = 'rgba(255,255,255,0.85)'; g.fillRect(x0, p[1] - 9, w + 4, 14);
+        texto(p, corto, '#222', 11, 500, derecha ? 'left' : 'right', derecha ? radio(n) + 5 : -radio(n) - 5, 2);
+      }
+      document.getElementById('fecha-t')!.textContent = new Date(tActual).toLocaleDateString(document.documentElement.lang || undefined, { dateStyle: 'medium' });
+    };
+
+    const mostrarInfo = (n: Nodo | null) => {
+      const caja = document.getElementById('info')!;
+      if (!n) { caja.classList.add('oculto'); caja.innerHTML = ''; return; }
+      const sellos = n.sellos.map(k => `<span class="sello${k === 'falta' ? ' rojo' : ''}">${esc(dict[`sello.${k}`])}</span>`).join('');
+      caja.innerHTML = `<h2><a href="${ctx.base}/nota/${encodeURIComponent(n.id)}">${esc(n.t)}</a></h2><div class="sellos">${sellos}</div><p class="cifras"><b style="color:${TX.favor}">${n.f}</b> ${esc(dict['ring.favor'])} · <b style="color:${TX.contra}">${n.c}</b> ${esc(dict['ring.contra'])} · <b style="color:${TX.sin}">${n.s}</b> ${esc(dict['ring.sin'])} · <b>${n.ind}</b> ${esc(dict['grafo.ind'])}</p><a class="ver" href="${ctx.base}/nota/${encodeURIComponent(n.id)}">${esc(dict['grafo.ver'])} →</a>`;
+      caja.classList.remove('oculto');
+    };
+
+    const elegir = (x: number, y: number) => {
+      let mejor: Nodo | null = null, dist = 22;
+      for (const n of nodos.filter(visible)) { const p = posicion(n); const d = Math.hypot(p[0] - x, p[1] - y); if (d < Math.max(dist, radio(n) + 6) && d < dist + radio(n)) { dist = d; mejor = n; } }
+      sel = mejor && sel?.id === mejor.id ? null : mejor;
+      mostrarInfo(sel); dibujar();
+    };
+
+    const punteros = new Map<number, { x: number; y: number }>();
+    let inicio = { x: 0, y: 0 }, movido = 0, distPinza = 0;
+    lienzo.addEventListener('pointerdown', e => { lienzo.setPointerCapture(e.pointerId); punteros.set(e.pointerId, { x: e.clientX, y: e.clientY }); inicio = { x: e.clientX, y: e.clientY }; movido = 0; if (punteros.size === 2) { const [a, b] = [...punteros.values()]; distPinza = Math.hypot(a.x - b.x, a.y - b.y); } });
+    lienzo.addEventListener('pointermove', e => {
+      const prev = punteros.get(e.pointerId); if (!prev) return;
+      punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (punteros.size === 2) { const [a, b] = [...punteros.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (distPinza) zoom = Math.max(0.6, Math.min(3, zoom * d / distPinza)); distPinza = d; movido = 99; dibujar(); return; }
+      const dx = e.clientX - prev.x, dy = e.clientY - prev.y; movido += Math.abs(dx) + Math.abs(dy);
+      yaw += dx * 0.01; pitch = Math.max(-0.2, Math.min(1.35, pitch + dy * 0.01)); dibujar();
+    });
+    const soltar = (e: PointerEvent) => { if (!punteros.has(e.pointerId)) return; punteros.delete(e.pointerId); if (punteros.size < 2) distPinza = 0; if (movido < 6 && punteros.size === 0) { const r = lienzo.getBoundingClientRect(); elegir(e.clientX - r.left, e.clientY - r.top); } };
+    lienzo.addEventListener('pointerup', soltar); lienzo.addEventListener('pointercancel', soltar);
+    lienzo.addEventListener('wheel', e => { e.preventDefault(); zoom = Math.max(0.6, Math.min(3, zoom * (e.deltaY < 0 ? 1.1 : 0.9))); dibujar(); }, { passive: false });
+
+    document.querySelectorAll<HTMLElement>('.fila[data-filtro]').forEach(fila => fila.addEventListener('click', e => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.chip'); if (!b) return;
+      fila.querySelectorAll('.chip').forEach(c => c.classList.toggle('activo', c === b));
+      (filtros as any)[fila.dataset.filtro!] = b.dataset.v ?? ''; if (sel && !visible(sel)) { sel = null; mostrarInfo(null); } dibujar();
+    }));
+    (document.getElementById('f-idioma') as HTMLSelectElement | null)?.addEventListener('change', e => { filtros.idioma = (e.target as HTMLSelectElement).value; dibujar(); });
+    (document.getElementById('f-persona') as HTMLSelectElement | null)?.addEventListener('change', e => { filtros.persona = (e.target as HTMLSelectElement).value; dibujar(); });
+
+    const slider = document.getElementById('linea') as HTMLInputElement;
+    const botonPlay = document.getElementById('play') as HTMLButtonElement;
+    const ponerT = (fr: number) => { tActual = tMin + (tMax - tMin) * fr; slider.value = String(Math.round(fr * 1000)); dibujar(); };
+    slider.addEventListener('input', () => { jugando = false; botonPlay.textContent = dict['grafo.play']; ponerT(Number(slider.value) / 1000); });
+    const cuadro = (ts: number) => {
+      if (!jugando) return;
+      const fr = Math.min(1, Number(slider.value) / 1000 + (ultimoCuadro ? (ts - ultimoCuadro) / 9000 : 0)); ultimoCuadro = ts;
+      ponerT(fr);
+      if (fr >= 1) { jugando = false; botonPlay.textContent = dict['grafo.play']; return; }
+      requestAnimationFrame(cuadro);
+    };
+    botonPlay.addEventListener('click', () => {
+      jugando = !jugando; botonPlay.textContent = jugando ? dict['grafo.pausa'] : dict['grafo.play'];
+      if (jugando) { if (Number(slider.value) >= 1000) ponerT(0); ultimoCuadro = 0; requestAnimationFrame(cuadro); }
+    });
+
+    medir(); dibujar();
+    window.addEventListener('resize', () => { medir(); dibujar(); });
+  </script>
+
+  <style>
+    .gr { max-width: 960px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+    h1 { font-family: var(--fuente-periodico); text-transform: uppercase; margin: 0 0 0.4rem; }
+    .intro { color: #333; max-width: 680px; margin: 0 0 1rem; font-weight: 300; }
+    .filtros { display: grid; gap: 0.5rem; margin-bottom: 0.8rem; }
+    .fila { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { border: 0.5px solid #bdbdbd; background: none; border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 0.78rem; font-weight: 300; color: #333; cursor: pointer; }
+    .chip.activo { border-color: #111; background: #111; color: #fff; }
+    .selects { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.8rem; color: #555; }
+    .selects select { font: inherit; border: 0.5px solid #bbb; border-radius: 6px; padding: 2px 6px; background: #fff; }
+    .conteo { font-family: var(--fuente-mono); font-size: 0.75rem; color: #666; margin: 0; }
+    .lienzo { position: relative; border: 0.5px solid #e3e3e3; border-radius: 14px; background: #fcfcfc; overflow: hidden; }
+    canvas { display: block; width: 100%; touch-action: none; cursor: grab; }
+    .vacio { position: absolute; inset: 0; display: grid; place-items: center; color: #777; margin: 0; }
+    .tiempo { display: flex; align-items: center; gap: 0.7rem; margin-top: 0.7rem; }
+    .tiempo button { border: 0.5px solid #111; background: #111; color: #fff; border-radius: 6px; padding: 0.35rem 0.8rem; font: inherit; font-size: 0.8rem; cursor: pointer; white-space: nowrap; }
+    .tiempo input { flex: 1; accent-color: #111; }
+    .mono { font-family: var(--fuente-mono); font-size: 0.75rem; color: #555; white-space: nowrap; }
+    .ayuda { font-size: 0.75rem; color: #888; margin: 0.4rem 0 1rem; font-weight: 300; }
+    .info { display: block; border: 0.5px solid #ddd; border-radius: 12px; padding: 0.9rem 1rem; margin-bottom: 1rem; }
+    .info :global(h2) { font-size: 1.05rem; margin: 0 0 0.4rem; line-height: 1.3; }
+    .info :global(.sellos) { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 0.4rem; }
+    .info :global(.sello) { border: 0.5px solid #bdbdbd; border-radius: 5px; padding: 2px 6px; font-size: 0.7rem; font-weight: 300; color: #444; }
+    .info :global(.sello.rojo) { border-color: #c62828; color: #c62828; }
+    .info :global(.cifras) { font-size: 0.82rem; color: #444; margin: 0 0 0.4rem; }
+    .info :global(.ver) { font-size: 0.85rem; font-weight: 500; }
+    .leyenda { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; font-size: 0.75rem; color: #555; font-weight: 300; }
+    .leyenda li { display: flex; align-items: center; gap: 5px; }
+    .p { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .p.v { background: #388e3c; } .p.r { background: #d32f2f; } .p.g { background: #e0a100; }
+    .l { width: 18px; height: 0; display: inline-block; border-top: 1.4px solid #555; }
+    .l2 { border-top-style: dashed; } .l3 { border-top-style: dotted; }
+    .oculto { display: none !important; }
+  </style>
+</Base>

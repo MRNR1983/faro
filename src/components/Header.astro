@@ -13,6 +13,7 @@ const t = useTranslations(lang);
     <LogoFaro />
     <nav class="fh-nav">
       <a href={localePath(lang, '/archivo')} class="fh-link">{t('nav.archive')}</a>
+      <a href={localePath(lang, '/grafo')} class="fh-link">{t('nav.grafo')}</a>
       <LanguageSwitcher />
       {back
         ? <a href={localePath(lang)} class="fh-link">{t('nav.back')}</a>

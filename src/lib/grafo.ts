@@ -1,0 +1,44 @@
+import type { NotaFaro } from './notas';
+import { puntosDeNota } from './espacio';
+import { calcularSellos, type ClaveSello } from './sellos';
+import { enIdioma, idiomaNota } from './historias';
+import { dominioDe } from './fuentes';
+
+export type NodoGrafo = {
+  id: string;
+  t: string;
+  f: number;
+  c: number;
+  s: number;
+  ind: number;
+  fecha: string;
+  v: [number, number, number, string][];
+  sellos: ClaveSello[];
+  h: string;
+  p: string[];
+  d: string;
+  i: string;
+};
+
+export function datosGrafo(notas: NotaFaro[], lang: string): NodoGrafo[] {
+  return notas.filter(n => n.ideas.length).map(n => {
+    const pts = puntosDeNota(n);
+    const ult = pts[pts.length - 1];
+    const titulo = enIdioma(n.analisis.traduccion?.tema, lang, n.tema_principal || n.resumen || n.ideas[0]?.enunciado || n.id);
+    return {
+      id: n.id,
+      t: titulo.length > 90 ? titulo.slice(0, 87).trimEnd() + '…' : titulo,
+      f: ult.f, c: ult.c, s: ult.s,
+      ind: Math.max(1, n.analisis.eco?.independientes ?? 1),
+      fecha: n.versiones[0]?.fecha ?? n.fecha,
+      v: pts.map(p => [p.f, p.c, p.s, p.fecha ?? n.fecha] as [number, number, number, string]),
+      sellos: calcularSellos(n, lang).map(s => s.clave),
+      h: n.analisis.historia?.id ?? '',
+      p: (n.analisis.entidades ?? []).filter(e => e.tipo !== 'institucion').map(e => e.nombre).slice(0, 4),
+      d: dominioDe(n.url) || '',
+      i: idiomaNota(n),
+    };
+  });
+}
+
+export { semilla, direccion } from './grafo-geo';

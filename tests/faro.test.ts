@@ -153,3 +153,12 @@ test('origen publico: nunca localhost detras de Vercel', async () => {
   assert.equal(origenPublico(req, new URL('https://localhost/es')), 'https://faro-sooty.vercel.app');
   assert.equal(origenPublico(new Request('http://localhost:4321/'), new URL('http://localhost:4321/')), 'http://localhost:4321');
 });
+
+test('grafo: direccion en el octante, unitaria y estable', async () => {
+  const { direccion } = await import('../src/lib/grafo-geo.ts');
+  const a = direccion(3, 0, 0, 'n-1'), b = direccion(3, 0, 0, 'n-1'), z = direccion(0, 0, 0, 'n-2');
+  assert.deepEqual(a, b);
+  assert.ok(Math.abs(Math.hypot(...a) - 1) < 1e-9);
+  assert.ok(a[0] > a[1] && a[0] > a[2] && a.every(v => v > 0));
+  assert.ok(z[1] > z[0] && z[1] > z[2]);
+});
