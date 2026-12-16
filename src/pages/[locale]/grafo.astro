@@ -26,67 +26,70 @@ const ctx = { nodos, red, dict, base: localePath(lang, '').replace(/\/+$/, ''), 
   <Header />
   <script id="ctx-grafo" type="application/json" set:html={JSON.stringify(ctx).replace(/</g, '\\u003c')} />
   <main class="gr">
-    <h1>{t('grafo.titulo')}</h1>
-    <div class="vistas" role="tablist">
-      <button type="button" class="vista activo" data-vista="red" role="tab">{t('vista.red')}</button>
-      <button type="button" class="vista" data-vista="mapa" role="tab">{t('vista.mapa')}</button>
-    </div>
-    <p class="intro solo-mapa oculto">{t('grafo.intro')}</p>
-    <p class="intro solo-red">{t('red.intro')}</p>
-
-    <div class="filtros">
-      <div class="fila solo-mapa oculto" data-filtro="sello">
-        <button type="button" class="chip activo" data-v="">{t('grafo.todas')}</button>
-        {sellosUsados.map(k => <button type="button" class="chip" data-v={k}>{t(`sello.${k}`)}</button>)}
-      </div>
-      <div class="fila solo-mapa oculto" data-filtro="dias">
-        <button type="button" class="chip activo" data-v="">{t('grafo.todas')}</button>
-        <button type="button" class="chip" data-v="7">{t('grafo.dias7')}</button>
-        <button type="button" class="chip" data-v="30">{t('grafo.dias30')}</button>
-      </div>
-      <div class="selects">
-        {idiomas.length > 1 && <label>{t('grafo.idioma')} <select id="f-idioma"><option value="">{t('grafo.todas')}</option>{idiomas.map(i => <option value={i}>{i.toUpperCase()}</option>)}</select></label>}
-        {personas.length > 0 && <label>{t('grafo.persona')} <select id="f-persona"><option value="">{t('grafo.todas')}</option>{personas.map(p => <option value={p}>{p}</option>)}</select></label>}
-      </div>
-      <p class="conteo solo-mapa oculto" id="conteo"></p>
-    </div>
-
-    <div class="solo-red">
-      <nav class="ruta" id="ruta-red" aria-label="ruta"></nav>
-      <div class="lienzo"><canvas id="red" aria-label={t('red.intro')}></canvas></div>
-      <section id="info-red" class="info info-red" aria-live="polite"></section>
-      <ul class="leyenda">
-        <li><i class="f-h"></i>{t('red.l.historia')}</li>
-        <li><i class="p v"></i><i class="p r"></i><i class="p g"></i>{t('red.l.nota')}</li>
-        <li><i class="f-p"></i>{t('red.l.persona')}</li>
-        <li><i class="f-f"></i>{t('red.l.fuente')}</li>
-      </ul>
-    </div>
-
-    <div class="solo-mapa oculto">
-    <div class="lienzo">
-      <canvas id="grafo" aria-label={t('grafo.intro')}></canvas>
+    <h1 class="sr">{t('grafo.titulo')}</h1>
+    <div class="escenario" id="escenario">
+      <canvas id="red" class="lienzo-total solo-red" aria-label={t('red.intro')}></canvas>
+      <canvas id="grafo" class="lienzo-total solo-mapa oculto" aria-label={t('grafo.intro')}></canvas>
       <p class="vacio oculto" id="vacio">{t('grafo.vacio')}</p>
-    </div>
-    <div class="tiempo">
-      <button type="button" id="play">{t('grafo.play')}</button>
-      <input type="range" id="linea" min="0" max="1000" value="1000" aria-label={t('grafo.play')} />
-      <span id="fecha-t" class="mono"></span>
-    </div>
-    <p class="ayuda">{t('grafo.ayuda')}</p>
 
-    <section id="info" class="info oculto" aria-live="polite"></section>
+      <div class="capa-arriba">
+        <nav class="ruta solo-red" id="ruta-red" aria-label="ruta"></nav>
+        <p class="conteo solo-mapa oculto" id="conteo"></p>
+        <div class="arriba-der">
+          <div class="vistas" role="tablist">
+            <button type="button" class="vista activo" data-vista="red" role="tab">{t('vista.red')}</button>
+            <button type="button" class="vista" data-vista="mapa" role="tab">{t('vista.mapa')}</button>
+          </div>
+          <button type="button" class="ico-btn" id="btn-filtros" aria-expanded="false" aria-label={t('grafo.filtros')} title={t('grafo.filtros')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg></button>
+          <button type="button" class="ico-btn" id="btn-ayuda" aria-expanded="false" aria-label={t('grafo.leyenda')} title={t('grafo.leyenda')}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button>
+        </div>
+      </div>
 
-    <ul class="leyenda">
-      <li><i class="p v"></i>{t('ring.favor')}</li>
-      <li><i class="p r"></i>{t('ring.contra')}</li>
-      <li><i class="p g"></i>{t('ring.sin')}</li>
-      <li><i class="l l1"></i>{t('grafo.l.historia')}</li>
-      <li><i class="l l2"></i>{t('grafo.l.persona')}</li>
-      <li><i class="l l3"></i>{t('grafo.l.fuente')}</li>
-      <li>{t('grafo.tam')}</li>
-      <li>{t('grafo.estela')}</li>
-    </ul>
+      <div class="panel oculto" id="panel-filtros">
+        <div class="fila solo-mapa oculto" data-filtro="sello">
+          <button type="button" class="chip activo" data-v="">{t('grafo.todas')}</button>
+          {sellosUsados.map(k => <button type="button" class="chip" data-v={k}>{t(`sello.${k}`)}</button>)}
+        </div>
+        <div class="fila solo-mapa oculto" data-filtro="dias">
+          <button type="button" class="chip activo" data-v="">{t('grafo.todas')}</button>
+          <button type="button" class="chip" data-v="7">{t('grafo.dias7')}</button>
+          <button type="button" class="chip" data-v="30">{t('grafo.dias30')}</button>
+        </div>
+        <div class="selects">
+          {idiomas.length > 1 && <label class="solo-mapa oculto">{t('grafo.idioma')} <select id="f-idioma"><option value="">{t('grafo.todas')}</option>{idiomas.map(i => <option value={i}>{i.toUpperCase()}</option>)}</select></label>}
+          {personas.length > 0 && <label>{t('grafo.persona')} <select id="f-persona"><option value="">{t('grafo.todas')}</option>{personas.map(p => <option value={p}>{p}</option>)}</select></label>}
+        </div>
+      </div>
+
+      <div class="panel oculto" id="panel-ayuda">
+        <p class="solo-red">{t('red.intro')}</p>
+        <ul class="leyenda solo-red">
+          <li><i class="f-h"></i>{t('red.l.historia')}</li>
+          <li><i class="p v"></i><i class="p r"></i><i class="p g"></i>{t('red.l.nota')}</li>
+          <li><i class="f-p"></i>{t('red.l.persona')}</li>
+          <li><i class="f-f"></i>{t('red.l.fuente')}</li>
+        </ul>
+        <p class="solo-mapa oculto">{t('grafo.intro')} {t('grafo.ayuda')}</p>
+        <ul class="leyenda solo-mapa oculto">
+          <li><i class="p v"></i>{t('ring.favor')}</li>
+          <li><i class="p r"></i>{t('ring.contra')}</li>
+          <li><i class="p g"></i>{t('ring.sin')}</li>
+          <li><i class="l l1"></i>{t('grafo.l.historia')}</li>
+          <li><i class="l l2"></i>{t('grafo.l.persona')}</li>
+          <li><i class="l l3"></i>{t('grafo.l.fuente')}</li>
+          <li>{t('grafo.tam')}</li>
+          <li>{t('grafo.estela')}</li>
+        </ul>
+      </div>
+
+      <p class="pista solo-red" id="pista">{t('red.ayuda')}</p>
+      <section id="info-red" class="hoja vacia solo-red" aria-live="polite"></section>
+      <section id="info" class="hoja vacia solo-mapa oculto" aria-live="polite"></section>
+      <div class="tiempo solo-mapa oculto">
+        <button type="button" id="play">{t('grafo.play')}</button>
+        <input type="range" id="linea" min="0" max="1000" value="1000" aria-label={t('grafo.play')} />
+        <span id="fecha-t" class="mono"></span>
+      </div>
     </div>
   </main>
 
@@ -114,13 +117,13 @@ const ctx = { nodos, red, dict, base: localePath(lang, '').replace(/\/+$/, ''), 
       && (!filtros.persona || n.p.includes(filtros.persona))
       && +new Date(n.fecha) <= tActual;
     const estadoEn = (n: Nodo) => { let e = n.v[0]; for (const v of n.v) if (+new Date(v[3]) <= tActual) e = v; return e; };
-    const medir = () => { dpr = Math.min(2, window.devicePixelRatio || 1); W = lienzo.clientWidth; H = Math.round(Math.min(W, 640) * 0.78); lienzo.style.height = H + 'px'; lienzo.width = W * dpr; lienzo.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); };
+    const medir = () => { dpr = Math.min(2, window.devicePixelRatio || 1); W = lienzo.clientWidth; H = lienzo.clientHeight; lienzo.width = W * dpr; lienzo.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); };
     const P = (x: number, y: number, z: number): [number, number, number] => {
       const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
       const x1 = x * cy - z * sy, z1 = x * sy + z * cy;
       const y1 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
-      const esc2 = Math.min(W * 0.32, H * 0.42) * zoom, d = 3.4, k = d / (d - z2);
-      return [W / 2 + x1 * esc2 * k, H * 0.74 - y1 * esc2 * k, z2];
+      const base = Math.min(W * 0.43, H * 0.36), esc2 = base * zoom, d = 3.4, k = d / (d - z2);
+      return [W / 2 + x1 * esc2 * k, H * 0.5 + base * 0.38 - y1 * esc2 * k, z2];
     };
     const linea = (pts: [number, number, number][], color: string, ancho: number, guion: number[] = [], alfa = 1) => { g.globalAlpha = alfa; g.strokeStyle = color; g.lineWidth = ancho; g.setLineDash(guion); g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; };
     const arco = (fn: (a: number) => [number, number, number], color: string, ancho: number, guion: number[] = []) => { const pts: [number, number, number][] = []; for (let k = 0; k <= 32; k++) { const q = fn((k / 32) * Math.PI / 2); pts.push(P(q[0], q[1], q[2])); } linea(pts, color, ancho, guion); };
@@ -185,24 +188,31 @@ const ctx = { nodos, red, dict, base: localePath(lang, '').replace(/\/+$/, ''), 
       if (sel && pos.has(sel.id) && !top.includes(sel)) top.push(sel);
       const ocupados: number[][] = [];
       for (const n of top.reverse()) {
-        const p = pos.get(n.id)!, corto = n.t.length > 34 ? n.t.slice(0, 32) + '…' : n.t;
-        g.font = '500 11px Inter, system-ui, sans-serif';
-        const w = g.measureText(corto).width, derecha = p[0] + w + 16 < W;
-        const x0 = derecha ? p[0] + radio(n) + 3 : p[0] - radio(n) - w - 7, caja = [x0, p[1] - 9, x0 + w + 4, p[1] + 5];
-        if (n !== sel && ocupados.some(o => !(caja[2] < o[0] || caja[0] > o[2] || caja[3] < o[1] || caja[1] > o[3]))) continue;
-        ocupados.push(caja);
-        g.fillStyle = 'rgba(255,255,255,0.85)'; g.fillRect(x0, p[1] - 9, w + 4, 14);
-        texto(p, corto, '#222', 11, 500, derecha ? 'left' : 'right', derecha ? radio(n) + 5 : -radio(n) - 5, 2);
+        const p = pos.get(n.id)!;
+        g.font = `${n === sel ? 500 : 400} 11px Inter, system-ui, sans-serif`;
+        const palabras = n.t.split(/\s+/), lineas: string[] = []; let act = '';
+        for (const w of palabras) { const pr = act ? act + ' ' + w : w; if (g.measureText(pr).width <= 150 || !act) act = pr; else { lineas.push(act); act = w; } }
+        if (act) lineas.push(act);
+        const ancho = Math.max(...lineas.map(l => g.measureText(l).width)), alto = lineas.length * 13.5;
+        const derecha = p[0] + radio(n) + 6 + ancho < W - 4;
+        let x0 = derecha ? p[0] + radio(n) + 5 : p[0] - radio(n) - 5 - ancho; x0 = Math.max(4, Math.min(W - ancho - 4, x0));
+        const y0 = Math.max(52, Math.min(H - 60 - alto, p[1] - alto / 2));
+        const cj = [x0 - 2, y0 - 2, x0 + ancho + 2, y0 + alto + 2];
+        if (n !== sel && ocupados.some(o => !(cj[2] < o[0] || cj[0] > o[2] || cj[3] < o[1] || cj[1] > o[3]))) continue;
+        ocupados.push(cj);
+        g.fillStyle = n === sel ? '#111' : '#333'; g.textAlign = 'left';
+        lineas.forEach((l, k) => g.fillText(l, x0, y0 + 10.5 + k * 13.5));
       }
       document.getElementById('fecha-t')!.textContent = new Date(tActual).toLocaleDateString(document.documentElement.lang || undefined, { dateStyle: 'medium' });
     };
 
     const mostrarInfo = (n: Nodo | null) => {
       const caja = document.getElementById('info')!;
-      if (!n) { caja.classList.add('oculto'); caja.innerHTML = ''; return; }
+      if (!n) { caja.classList.add('vacia'); caja.innerHTML = ''; return; }
       const sellos = n.sellos.map(k => `<span class="sello${k === 'falta' ? ' rojo' : ''}">${esc(dict[`sello.${k}`])}</span>`).join('');
       caja.innerHTML = `<h2><a href="${ctx.base}/nota/${encodeURIComponent(n.id)}">${esc(n.t)}</a></h2><div class="sellos">${sellos}</div><p class="cifras"><b style="color:${TX.favor}">${n.f}</b> ${esc(dict['ring.favor'])} · <b style="color:${TX.contra}">${n.c}</b> ${esc(dict['ring.contra'])} · <b style="color:${TX.sin}">${n.s}</b> ${esc(dict['ring.sin'])} · <b>${n.ind}</b> ${esc(dict['grafo.ind'])}</p><a class="ver" href="${ctx.base}/nota/${encodeURIComponent(n.id)}">${esc(dict['grafo.ver'])} →</a>`;
-      caja.classList.remove('oculto');
+      caja.innerHTML = `<button type="button" class="cerrar-hoja" data-cerrar aria-label="×"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>` + caja.innerHTML;
+      caja.classList.remove('vacia');
     };
 
     const elegir = (x: number, y: number) => {
@@ -262,58 +272,78 @@ const ctx = { nodos, red, dict, base: localePath(lang, '').replace(/\/+$/, ''), 
     };
     document.querySelectorAll<HTMLElement>('.vista').forEach(b => b.addEventListener('click', () => ponerVista(b.dataset.vista!)));
     (document.getElementById('f-persona') as HTMLSelectElement | null)?.addEventListener('change', e => vistaRed.persona((e.target as HTMLSelectElement).value));
+    document.getElementById('info')!.addEventListener('click', e => { if ((e.target as HTMLElement).closest('[data-cerrar]')) { sel = null; mostrarInfo(null); dibujar(); } });
+    const altoHeader = () => document.documentElement.style.setProperty('--alto-header', (document.querySelector('header.faro-header') as HTMLElement | null)?.offsetHeight + 'px');
+    altoHeader();
+    const panelF = document.getElementById('panel-filtros')!, panelA = document.getElementById('panel-ayuda')!, bF = document.getElementById('btn-filtros')!, bA = document.getElementById('btn-ayuda')!;
+    const abrirPanel = (panel: HTMLElement, b: HTMLElement, otro: HTMLElement, bo: HTMLElement) => { const abre = panel.classList.contains('oculto'); panel.classList.toggle('oculto', !abre); b.setAttribute('aria-expanded', String(abre)); otro.classList.add('oculto'); bo.setAttribute('aria-expanded', 'false'); };
+    bF.addEventListener('click', () => abrirPanel(panelF, bF, panelA, bA));
+    bA.addEventListener('click', () => abrirPanel(panelA, bA, panelF, bF));
+    const cerrarPaneles = () => { panelF.classList.add('oculto'); panelA.classList.add('oculto'); bF.setAttribute('aria-expanded', 'false'); bA.setAttribute('aria-expanded', 'false'); };
+    document.querySelectorAll('.lienzo-total').forEach(c => c.addEventListener('pointerdown', () => { cerrarPaneles(); document.getElementById('pista')?.classList.add('oculto'); }));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarPaneles(); });
     ponerVista(location.hash === '#mapa' ? 'mapa' : 'red');
-    window.addEventListener('resize', () => { if (vista === 'red') vistaRed.redimensionar(); else { medir(); dibujar(); } });
+    setTimeout(() => document.getElementById('pista')?.classList.add('oculto'), 3500);
+    window.addEventListener('resize', () => { altoHeader(); if (vista === 'red') vistaRed.redimensionar(); else { medir(); dibujar(); } });
   </script>
 
   <style>
-    .gr { max-width: 960px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
-    h1 { font-family: var(--fuente-periodico); text-transform: uppercase; margin: 0 0 0.4rem; }
-    .intro { color: #333; max-width: 680px; margin: 0 0 1rem; font-weight: 300; }
-    .filtros { display: grid; gap: 0.5rem; margin-bottom: 0.8rem; }
+    .gr { padding: 0; margin: 0; max-width: none; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .escenario { position: relative; height: calc(100dvh - var(--alto-header, 82px)); min-height: 420px; background: #fcfcfc; overflow: hidden; }
+    .lienzo-total { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+    #red { cursor: pointer; } #grafo { cursor: grab; }
+    .capa-arriba { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 0.6rem; padding: 0.7rem 0.8rem; pointer-events: none; }
+    .capa-arriba > * { pointer-events: auto; }
+    .ruta { max-width: calc(100% - 200px); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 0.8rem; min-height: 32px; background: rgba(252,252,252,0.9); border-radius: 8px; padding: 0 2px; }
+    .ruta :global(button) { border: none; background: none; padding: 0; font: inherit; color: #555; text-decoration: underline; text-decoration-thickness: 0.5px; cursor: pointer; }
+    .ruta :global(.actual) { font-weight: 500; color: #111; }
+    .ruta :global(.sep) { color: #aaa; }
+    .conteo { font-family: var(--fuente-mono); font-size: 0.75rem; color: #666; margin: 8px 0 0; }
+    .arriba-der { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+    .vistas { display: inline-flex; border: 0.5px solid #bbb; border-radius: 999px; padding: 2px; background: #fff; }
+    .vista { border: none; background: none; border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 0.8rem; color: #444; cursor: pointer; }
+    .vista.activo { background: #111; color: #fff; }
+    .ico-btn { width: 32px; height: 32px; border: 0.5px solid #bbb; border-radius: 50%; background: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+    .ico-btn[aria-expanded="true"] { background: #111; border-color: #111; }
+    .ico-btn svg { width: 17px; height: 17px; fill: none; stroke: #111; stroke-width: 1.4; stroke-linecap: round; }
+    .ico-btn[aria-expanded="true"] svg { stroke: #fff; }
+    .panel { position: absolute; top: 52px; right: 0.8rem; width: min(340px, calc(100% - 1.6rem)); max-height: 60%; overflow: auto; background: #fff; border: 0.5px solid #ddd; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.08); padding: 0.8rem; display: grid; gap: 0.6rem; font-size: 0.82rem; color: #333; font-weight: 300; z-index: 3; }
+    .panel p { margin: 0; }
     .fila { display: flex; flex-wrap: wrap; gap: 6px; }
     .chip { border: 0.5px solid #bdbdbd; background: none; border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 0.78rem; font-weight: 300; color: #333; cursor: pointer; }
     .chip.activo { border-color: #111; background: #111; color: #fff; }
     .selects { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.8rem; color: #555; }
-    .selects select { font: inherit; border: 0.5px solid #bbb; border-radius: 6px; padding: 2px 6px; background: #fff; }
-    .conteo { font-family: var(--fuente-mono); font-size: 0.75rem; color: #666; margin: 0; }
-    .lienzo { position: relative; border: 0.5px solid #e3e3e3; border-radius: 14px; background: #fcfcfc; overflow: hidden; }
-    canvas { display: block; width: 100%; touch-action: none; cursor: grab; }
+    .selects select { font: inherit; border: 0.5px solid #bbb; border-radius: 6px; padding: 2px 6px; background: #fff; max-width: 200px; }
+    .pista { position: absolute; left: 50%; bottom: 1rem; transform: translateX(-50%); margin: 0; font-size: 0.75rem; color: #777; background: rgba(255,255,255,0.92); border: 0.5px solid #e3e3e3; border-radius: 999px; padding: 0.3rem 0.8rem; white-space: nowrap; pointer-events: none; }
+    .hoja { position: absolute; left: 0.8rem; right: 0.8rem; bottom: 0.8rem; max-width: 560px; margin: 0 auto; max-height: 45%; overflow: auto; background: #fff; border: 0.5px solid #ddd; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.1); padding: 0.9rem 2.6rem 0.9rem 1rem; z-index: 2; }
+    .hoja.vacia { display: none; }
+    .hoja :global(.cerrar-hoja) { position: absolute; top: 0.4rem; right: 0.4rem; width: 32px; height: 32px; border: none; background: none; border-radius: 50%; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    .hoja :global(.cerrar-hoja svg) { width: 18px; height: 18px; fill: none; stroke: #555; stroke-width: 1.6; stroke-linecap: round; }
+    .hoja :global(h2) { font-size: 1rem; margin: 0 0 0.4rem; line-height: 1.35; }
+    .hoja :global(.tipo) { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: #777; margin: 0 0 0.2rem; }
+    .hoja :global(p) { font-size: 0.85rem; color: #333; margin: 0 0 0.4rem; }
+    .hoja :global(.falta) { color: #c62828; }
+    .hoja :global(.sellos) { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 0.4rem; }
+    .hoja :global(.sello) { border: 0.5px solid #bdbdbd; border-radius: 5px; padding: 2px 6px; font-size: 0.7rem; font-weight: 300; color: #444; }
+    .hoja :global(.sello.rojo) { border-color: #c62828; color: #c62828; }
+    .hoja :global(.cifras) { font-size: 0.82rem; color: #444; }
+    .hoja :global(.ver) { font-size: 0.85rem; font-weight: 500; }
+    .tiempo { position: absolute; left: 0.8rem; right: 0.8rem; bottom: 0.8rem; display: flex; align-items: center; gap: 0.6rem; background: rgba(255,255,255,0.92); border: 0.5px solid #e3e3e3; border-radius: 999px; padding: 0.3rem 0.4rem 0.3rem 0.3rem; max-width: 560px; margin: 0 auto; }
+    .tiempo button { border: none; background: #111; color: #fff; border-radius: 999px; padding: 0.35rem 0.8rem; font: inherit; font-size: 0.78rem; cursor: pointer; white-space: nowrap; }
+    .tiempo input { flex: 1; accent-color: #111; min-width: 0; }
+    .mono { font-family: var(--fuente-mono); font-size: 0.72rem; color: #555; white-space: nowrap; padding-right: 0.5rem; }
     .vacio { position: absolute; inset: 0; display: grid; place-items: center; color: #777; margin: 0; }
-    .tiempo { display: flex; align-items: center; gap: 0.7rem; margin-top: 0.7rem; }
-    .tiempo button { border: 0.5px solid #111; background: #111; color: #fff; border-radius: 6px; padding: 0.35rem 0.8rem; font: inherit; font-size: 0.8rem; cursor: pointer; white-space: nowrap; }
-    .tiempo input { flex: 1; accent-color: #111; }
-    .mono { font-family: var(--fuente-mono); font-size: 0.75rem; color: #555; white-space: nowrap; }
-    .ayuda { font-size: 0.75rem; color: #888; margin: 0.4rem 0 1rem; font-weight: 300; }
-    .info { display: block; border: 0.5px solid #ddd; border-radius: 12px; padding: 0.9rem 1rem; margin-bottom: 1rem; }
-    .info :global(h2) { font-size: 1.05rem; margin: 0 0 0.4rem; line-height: 1.3; }
-    .info :global(.sellos) { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 0.4rem; }
-    .info :global(.sello) { border: 0.5px solid #bdbdbd; border-radius: 5px; padding: 2px 6px; font-size: 0.7rem; font-weight: 300; color: #444; }
-    .info :global(.sello.rojo) { border-color: #c62828; color: #c62828; }
-    .info :global(.cifras) { font-size: 0.82rem; color: #444; margin: 0 0 0.4rem; }
-    .info :global(.ver) { font-size: 0.85rem; font-weight: 500; }
-    .leyenda { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; font-size: 0.75rem; color: #555; font-weight: 300; }
+    .leyenda { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; font-size: 0.75rem; color: #555; }
     .leyenda li { display: flex; align-items: center; gap: 5px; }
     .p { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
     .p.v { background: #388e3c; } .p.r { background: #d32f2f; } .p.g { background: #e0a100; }
     .l { width: 18px; height: 0; display: inline-block; border-top: 1.4px solid #555; }
     .l2 { border-top-style: dashed; } .l3 { border-top-style: dotted; }
-    .oculto { display: none !important; }
-    .vistas { display: inline-flex; border: 0.5px solid #bbb; border-radius: 999px; padding: 2px; margin-bottom: 0.8rem; }
-    .vista { border: none; background: none; border-radius: 999px; padding: 4px 14px; font: inherit; font-size: 0.82rem; color: #444; cursor: pointer; }
-    .vista.activo { background: #111; color: #fff; }
-    .ruta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 0.8rem; margin-bottom: 0.5rem; min-height: 1.4rem; }
-    .ruta :global(button) { border: none; background: none; padding: 0; font: inherit; color: #555; text-decoration: underline; text-decoration-thickness: 0.5px; cursor: pointer; }
-    .ruta :global(.actual) { font-weight: 500; color: #111; }
-    .ruta :global(.sep) { color: #aaa; }
-    #red { display: block; width: 100%; touch-action: none; cursor: pointer; }
-    .info-red { margin-top: 0.8rem; }
-    .info-red :global(.tipo) { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: #777; margin: 0 0 0.2rem; }
-    .info-red :global(p) { font-size: 0.85rem; color: #333; margin: 0 0 0.4rem; }
-    .info-red :global(.falta) { color: #c62828; }
-    .info-red :global(.ayuda) { color: #888; font-weight: 300; margin: 0; }
     .f-h { width: 10px; height: 10px; border: 1.5px solid #111; border-radius: 50%; display: inline-block; }
     .f-p { width: 10px; height: 10px; border: 1.2px solid #777; border-radius: 50%; display: inline-block; }
     .f-f { width: 12px; height: 8px; border: 1px solid #9e9e9e; background: #f3f3f3; display: inline-block; }
+    .oculto { display: none !important; }
+    @media (max-width: 480px) { .vista { padding: 4px 9px; } .ruta { font-size: 0.74rem; } }
   </style>
 </Base>

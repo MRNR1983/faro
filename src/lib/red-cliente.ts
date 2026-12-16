@@ -2,7 +2,7 @@ type Af = { t: string; e: 'favor' | 'contra' | 'sin'; q: string; fu: string[]; f
 type NotaR = { id: string; t: string; h: string; p: string[]; a: Af[] };
 type HistR = { id: string; t: string; n: string[] };
 type Paso = { k: 'todo' } | { k: 'historia'; id: string } | { k: 'persona'; id: string } | { k: 'nota'; id: string };
-type Nodo = { id: string; k: 'h' | 'n' | 'p' | 'a' | 'f'; t: string; x: number; y: number; r: number; color: string; ref: string; idx?: number; ox?: number; oy?: number };
+type Nodo = { id: string; k: 'h' | 'n' | 'p' | 'a' | 'f'; t: string; x: number; y: number; r: number; color: string; ref: string; idx?: number; ox?: number; oy?: number; lineas?: string[]; w?: number; fijo?: boolean };
 type Arista = { a: string; b: string; fuerte?: boolean };
 
 export function iniciarRed(o: { lienzo: HTMLCanvasElement; ruta: HTMLElement; info: HTMLElement; datos: { notas: NotaR[]; historias: HistR[] }; dict: Record<string, string>; base: string; colores: Record<string, string>; texto: Record<string, string> }) {
@@ -17,9 +17,8 @@ export function iniciarRed(o: { lienzo: HTMLCanvasElement; ruta: HTMLElement; in
   const pila: Paso[] = [{ k: 'todo' }];
   let filtroPersona = '';
 
-  const medir = () => { dpr = Math.min(2, window.devicePixelRatio || 1); W = lienzo.clientWidth; H = Math.round(Math.min(W, 640) * 0.95); lienzo.style.height = H + 'px'; lienzo.width = W * dpr; lienzo.height = H * dpr; };
+  const medir = () => { dpr = Math.min(2, window.devicePixelRatio || 1); W = lienzo.clientWidth; H = lienzo.clientHeight; lienzo.width = W * dpr; lienzo.height = H * dpr; };
   const anillo = (items: Omit<Nodo, 'x' | 'y'>[], radio: number, desfase = 0) => items.map((n, i) => { const a = desfase + (i / Math.max(1, items.length)) * Math.PI * 2 - Math.PI / 2; return { ...n, x: Math.cos(a) * radio, y: Math.sin(a) * radio }; });
-  const espiral = (items: Omit<Nodo, 'x' | 'y'>[], paso: number) => items.map((n, i) => { const a = i * 2.399963, r = paso * Math.sqrt(i + 0.5); return { ...n, x: Math.cos(a) * r, y: Math.sin(a) * r }; });
   const notaNodo = (n: NotaR, r = 9): Omit<Nodo, 'x' | 'y'> => ({ id: 'n:' + n.id, k: 'n', t: n.t, r: Math.min(16, r + n.a.length * 0.8), color: C[dominante(n)], ref: n.id });
 
   const construir = () => {
@@ -35,10 +34,11 @@ export function iniciarRed(o: { lienzo: HTMLCanvasElement; ruta: HTMLElement; in
       const base1 = [...datos.historias.map(h => ({ id: 'h:' + h.id, k: 'h' as const, t: h.t, r: Math.min(20, 9 + h.n.length * 2), color: '#111', ref: h.id })), ...datos.notas.filter(n => !enHistoria.has(n.id)).map(n => notaNodo(n))]
         .filter(x => !filtroPersona || (x.k === 'h' ? datos.historias.find(h => h.id === x.ref)!.n.some(id => porId.get(id)!.p.includes(filtroPersona)) : porId.get(x.ref)!.p.includes(filtroPersona)))
         .sort((a, b) => b.r - a.r);
-      const paso1 = Math.max(16, m * 0.32 / Math.sqrt(Math.max(1, base1.length)));
-      nuevos.push(...espiral(base1, paso1));
       const ps = personasDe(datos.notas, 10);
-      nuevos.push(...anillo(ps, m * 0.45, 0.2));
+      const todos = [...base1];
+      ps.forEach((p, i) => todos.splice(Math.min(todos.length, Math.round((i + 1) * todos.length / (ps.length + 1)) + i), 0, p));
+      const maxCols = Math.max(2, Math.floor((W / 0.72 - 16) / 136)), cols = Math.max(2, Math.min(maxCols, Math.round(Math.sqrt(todos.length * (W * 74) / (Math.max(200, H - 120) * 136))))), filas = Math.ceil(todos.length / cols);
+      nuevos.push(...todos.map((n, i) => { const f = Math.floor(i / cols), c = i % cols; return { ...n, x: (c - (cols - 1) / 2) * 136 + (f % 2 ? 14 : -14), y: (f - (filas - 1) / 2) * 74 }; }));
       for (const p of ps) for (const x of base1) {
         const ns = x.k === 'h' ? datos.historias.find(h => h.id === x.ref)!.n.map(id => porId.get(id)!) : [porId.get(x.ref)!];
         if (ns.some(n => n.p.includes(p.ref))) ar.push({ a: p.id, b: x.id });
@@ -68,14 +68,58 @@ export function iniciarRed(o: { lienzo: HTMLCanvasElement; ruta: HTMLElement; in
       nuevos.push(...fs);
       fs.forEach(f => doms.get(f.ref)!.forEach(i => ar.push({ a: f.id, b: 'a:' + i })));
     }
+    pintarRuta();
+    acomodar(nuevos, pila.length > 1);
     nuevos.forEach(n => { n.ox = origen[0]; n.oy = origen[1]; });
-    nodos = nuevos; aristas = ar; sel = null; anim = 0; px = 0; py = 0; zoom = 1;
-    pintarRuta(); pintarInfo();
+    nodos = nuevos; aristas = ar; sel = null; anim = 0;
+    pintarInfo();
     const t0 = performance.now();
     const paso2 = (ts: number) => { anim = Math.min(1, (ts - t0) / 380); dibujar(); if (anim < 1) requestAnimationFrame(paso2); };
     requestAnimationFrame(paso2);
   };
 
+  const FS = 11, LH = 13.5;
+  const envolver = (t: string, maxW: number, maxL: number) => {
+    g.font = `400 ${FS}px Inter, system-ui, sans-serif`;
+    const palabras = t.split(/\s+/).filter(Boolean), lineas: string[] = [];
+    let actual = '';
+    for (const w of palabras) {
+      const prueba = actual ? actual + ' ' + w : w;
+      if (g.measureText(prueba).width <= maxW || !actual) actual = prueba; else { lineas.push(actual); actual = w; }
+    }
+    if (actual) lineas.push(actual);
+    if (lineas.length > maxL) { const resto = lineas.slice(maxL - 1).join(' '); lineas.length = maxL - 1; let u = resto; while (u.length > 1 && g.measureText(u + '…').width > maxW) u = u.slice(0, -1); lineas.push(u.trimEnd() + '…'); }
+    return lineas;
+  };
+  const caja = (n: Nodo) => { const w = n.w ?? n.r * 2, h = (n.lineas?.length ?? 0) * LH; return [n.x - w / 2 - 5, n.y - n.r - 3, n.x + w / 2 + 5, n.y + n.r + 6 + h]; };
+  const acomodar = (lista: Nodo[], conCentro: boolean) => {
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    for (const n of lista) {
+      n.lineas = envolver(n.t, n.k === 'a' ? 150 : n.k === 'f' ? 120 : pila.length === 1 ? 116 : 132, n.k === 'a' ? 6 : 5);
+      g.font = `400 ${FS}px Inter, system-ui, sans-serif`;
+      n.w = Math.max(n.r * 2, ...n.lineas.map(l => g.measureText(l).width));
+      n.fijo = conCentro && n.x === 0 && n.y === 0;
+    }
+    for (let it = 0; it < 500; it++) {
+      let movio = false;
+      for (let i = 0; i < lista.length; i++) for (let j = i + 1; j < lista.length; j++) {
+        const a = lista[i], b = lista[j], A = caja(a), B = caja(b);
+        const ox = Math.min(A[2], B[2]) - Math.max(A[0], B[0]), oy = Math.min(A[3], B[3]) - Math.max(A[1], B[1]);
+        if (ox <= 0 || oy <= 0) continue;
+        movio = true;
+        const cxA = (A[0] + A[2]) / 2, cxB = (B[0] + B[2]) / 2, cyA = (A[1] + A[3]) / 2, cyB = (B[1] + B[3]) / 2;
+        let dx = 0, dy = 0;
+        if (ox < oy) dx = (ox / 2 + 0.5) * (cxA >= cxB ? 1 : -1); else dy = (oy / 2 + 0.5) * (cyA >= cyB ? 1 : -1);
+        if (a.fijo) { b.x -= dx * 2; b.y -= dy * 2; } else if (b.fijo) { a.x += dx * 2; a.y += dy * 2; } else { a.x += dx; a.y += dy; b.x -= dx; b.y -= dy; }
+      }
+      if (!movio) break;
+    }
+    const cs = lista.map(caja);
+    const x0 = Math.min(...cs.map(c => c[0])), x1 = Math.max(...cs.map(c => c[2])), y0 = Math.min(...cs.map(c => c[1])), y1 = Math.max(...cs.map(c => c[3]));
+    const arriba = 64 + Math.max(0, ruta.offsetHeight - 32), abajo = pila.length === 1 ? 52 : 18;
+    zoom = Math.max(0.7, Math.min(1.25, (W - 20) / (x1 - x0), (H - arriba - abajo) / (y1 - y0)));
+    px = -(x0 + x1) / 2; py = -(y0 + y1) / 2 + (arriba - abajo) / 2 / zoom;
+  };
   const pos = (n: Nodo): [number, number] => {
     const e = 1 - Math.pow(1 - anim, 3);
     const x = (n.ox ?? 0) + (n.x - (n.ox ?? 0)) * e, y = (n.oy ?? 0) + (n.y - (n.oy ?? 0)) * e;
@@ -98,7 +142,7 @@ export function iniciarRed(o: { lienzo: HTMLCanvasElement; ruta: HTMLElement; in
     }
     g.globalAlpha = 1;
     for (const n of nodos) {
-      const [x, y] = pos(n), r = n.r * Math.min(1.4, zoom);
+      const [x, y] = pos(n), r = n.r * zoom;
       const tenue = vs && !vs.has(n.id) && n !== sel;
       g.globalAlpha = (tenue ? 0.25 : 1) * (0.3 + 0.7 * anim);
       if (pila.length === 1) { g.fillStyle = n.k === 'h' ? '#555' : n.k === 'p' ? '#b5b5b5' : '#8c8c8c'; g.beginPath(); g.arc(x, y, r * (n.k === 'h' ? 0.8 : 0.65), 0, Math.PI * 2); g.fill(); }
@@ -109,24 +153,24 @@ export function iniciarRed(o: { lienzo: HTMLCanvasElement; ruta: HTMLElement; in
       if (n === sel) { g.strokeStyle = '#111'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, r + 4, 0, Math.PI * 2); g.stroke(); }
     }
     g.globalAlpha = 1;
-    const etiquetar = nodos.length <= 14 ? nodos : nodos.filter(n => n === sel || n.k === 'h' || (vs && vs.has(n.id)) || (n.x === 0 && n.y === 0)).concat(nodos.filter(n => n.k !== 'h').sort((a, b) => b.r - a.r).slice(0, 4));
-    const ocupados: number[][] = [];
-    for (const n of [...new Set(etiquetar)].sort((a, b) => (b === sel ? 1 : 0) - (a === sel ? 1 : 0))) {
-      if (anim < 0.6) break;
-      const [x, y] = pos(n), lim = n.k === 'a' ? 30 : 26, txt = n.t.length > lim ? n.t.slice(0, lim - 1) + '…' : n.t;
-      g.font = `${(n.x === 0 && n.y === 0) || n === sel ? 500 : 400} ${pila.length === 1 ? 10.5 : 11}px Inter, system-ui, sans-serif`;
-      const w = g.measureText(txt).width, abajo = y < H - 30, x0 = Math.max(4, Math.min(W - w - 8, x - w / 2 - 2)), y0 = abajo ? y + n.r + 4 : y - n.r - 18;
-      const caja = [x0, y0, x0 + w + 4, y0 + 14];
-      if (n !== sel && ocupados.some(o => !(caja[2] < o[0] || caja[0] > o[2] || caja[3] < o[1] || caja[1] > o[3]))) continue;
-      ocupados.push(caja);
-      g.fillStyle = pila.length === 1 ? (n === sel ? '#111' : '#666') : n.k === 'a' ? TX[datos.notas.find(z => z.id === n.ref)?.a[n.idx ?? 0]?.e ?? 'sin'] : '#333';
-      g.textAlign = 'left'; g.fillText(txt, x0 + 2, y0 + 11);
+    if (anim > 0.5) {
+      g.globalAlpha = Math.min(1, (anim - 0.5) * 2);
+      g.textAlign = 'center';
+      for (const n of nodos) {
+        const [x, y] = pos(n), tenue = vs && !vs.has(n.id) && n !== sel;
+        const central = n.fijo || n === sel;
+        g.font = `${central ? 500 : 400} ${FS * zoom}px Inter, system-ui, sans-serif`;
+        g.fillStyle = tenue ? '#c4c4c4' : pila.length === 1 ? (n === sel ? '#111' : '#555') : n.k === 'a' ? TX[datos.notas.find(z => z.id === n.ref)?.a[n.idx ?? 0]?.e ?? 'sin'] : '#333';
+        (n.lineas ?? []).forEach((l, k) => g.fillText(l, x, y + (n.r + 4 + LH * (k + 0.78)) * zoom));
+      }
+      g.globalAlpha = 1;
     }
   };
 
   const etiquetaPaso = (p: Paso) => p.k === 'todo' ? dict['red.todo'] : p.k === 'historia' ? datos.historias.find(h => h.id === p.id)?.t ?? '' : p.k === 'persona' ? p.id : porId.get(p.id)?.t ?? '';
   const pintarRuta = () => {
-    ruta.innerHTML = pila.map((p, i) => i === pila.length - 1 ? `<span class="actual">${esc(etiquetaPaso(p).slice(0, 40))}</span>` : `<button type="button" data-i="${i}">${esc(etiquetaPaso(p).slice(0, 28))}</button>`).join('<span class="sep">›</span>');
+    const corto = (t: string, n: number) => { if (t.length <= n) return t; const c = t.slice(0, n); const e = c.lastIndexOf(' '); return (e > n * 0.6 ? c.slice(0, e) : c).trimEnd() + '…'; };
+    ruta.innerHTML = pila.map((p, i) => i === pila.length - 1 ? `<span class="actual">${esc(corto(etiquetaPaso(p), 34))}</span>` : `<button type="button" data-i="${i}">${esc(corto(etiquetaPaso(p), 18))}</button>`).join('<span class="sep">›</span>');
   };
   const pintarInfo = () => {
     const paso = pila[pila.length - 1];
@@ -136,11 +180,14 @@ export function iniciarRed(o: { lienzo: HTMLCanvasElement; ruta: HTMLElement; in
       html = `<p class="tipo" style="color:${TX[a.e]}">${esc(dict[`ring.${a.e}`])}</p><h2>“${esc(a.t)}”</h2>${a.q ? `<p>${esc(a.q)}</p>` : ''}${a.fa.length ? `<p class="falta"><b>${esc(dict['red.falta'])}:</b> ${a.fa.map(esc).join(' · ')}</p>` : ''}${a.fu.length ? `<p class="fu">${a.fu.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(dominio(u))}</a>`).join(' · ')}</p>` : ''}<a class="ver" href="${base}/nota/${encodeURIComponent(n.id)}#a-${sel.idx}">${esc(dict['red.verAf'])} →</a>`;
     } else if (sel?.k === 'f') {
       html = `<p class="tipo">${esc(dict['red.fuente'])}</p><h2>${esc(sel.t)}</h2><a class="ver" href="${base}/fuente/${encodeURIComponent(sel.ref)}">${esc(dict['red.verFuente'])} →</a>`;
-    } else if (paso.k === 'nota') {
+    } else if (sel && paso.k === 'nota' && sel.fijo) {
       const n = porId.get(paso.id)!;
       html = `<p class="tipo">${esc(dict['red.nota'])}</p><h2>${esc(n.t)}</h2><p>${esc(dict['red.afs'].replace('{n}', String(n.a.length)))}</p><a class="ver" href="${base}/nota/${encodeURIComponent(n.id)}">${esc(dict['red.verNota'])} →</a>`;
-    } else html = `<p class="ayuda">${esc(dict['red.ayuda'])}</p>`;
-    info.innerHTML = html;
+    } else if (sel && (sel.k === 'h' || sel.k === 'p' || sel.k === 'n')) {
+      html = `<h2>${esc(sel.t)}</h2><p class="ayuda">${esc(dict['red.ayuda'])}</p>`;
+    }
+    info.innerHTML = html ? `<button type="button" class="cerrar-hoja" data-cerrar aria-label="×"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>` + html : '';
+    info.classList.toggle('vacia', !html);
   };
 
   const entrar = (n: Nodo) => {
@@ -152,13 +199,18 @@ export function iniciarRed(o: { lienzo: HTMLCanvasElement; ruta: HTMLElement; in
   };
   const tocar = (x: number, y: number) => {
     let mejor: Nodo | null = null, d = 24;
-    for (const n of nodos) { const p = pos(n); const dd = Math.hypot(p[0] - x, p[1] - y) - n.r; if (dd < d) { d = dd; mejor = n; } }
+    for (const n of nodos) {
+      const p = pos(n), c = caja(n), dentro = x >= W / 2 + (c[0] + px) * zoom && x <= W / 2 + (c[2] + px) * zoom && y >= H / 2 + (c[1] + py) * zoom && y <= H / 2 + (c[3] + py) * zoom;
+      const dd = dentro ? 0 : Math.hypot(p[0] - x, p[1] - y) - n.r * zoom;
+      if (dd < d) { d = dd; mejor = n; }
+    }
     if (!mejor) { sel = null; pintarInfo(); dibujar(); return; }
-    const esCentro = mejor.x === 0 && mejor.y === 0 && pila.length > 1;
+    const esCentro = !!mejor.fijo;
     if (mejor.k === 'a' || mejor.k === 'f' || esCentro) { sel = sel === mejor ? null : mejor; pintarInfo(); dibujar(); return; }
     if (sel === mejor || nodos.length <= 30) entrar(mejor); else { sel = mejor; pintarInfo(); dibujar(); }
   };
 
+  info.addEventListener('click', e => { if ((e.target as HTMLElement).closest('[data-cerrar]')) { sel = null; pintarInfo(); dibujar(); } });
   ruta.addEventListener('click', e => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-i]'); if (!b) return;
     pila.length = Number(b.dataset.i) + 1; origen = [0, 0]; construir();
@@ -177,7 +229,7 @@ export function iniciarRed(o: { lienzo: HTMLCanvasElement; ruta: HTMLElement; in
   lienzo.addEventListener('pointerup', soltar); lienzo.addEventListener('pointercancel', soltar);
   lienzo.addEventListener('wheel', e => { e.preventDefault(); zoom = Math.max(0.5, Math.min(3, zoom * (e.deltaY < 0 ? 1.1 : 0.9))); dibujar(); }, { passive: false });
 
-  Object.defineProperty(lienzo, 'puntos', { value: () => nodos.map(n => ({ id: n.id, k: n.k, xy: pos(n) })), configurable: true });
+  Object.defineProperty(lienzo, 'puntos', { value: () => nodos.map(n => { const c = caja(n); return { id: n.id, k: n.k, xy: pos(n), caja: [W / 2 + (c[0] + px) * zoom, H / 2 + (c[1] + py) * zoom, W / 2 + (c[2] + px) * zoom, H / 2 + (c[3] + py) * zoom], W, H, zoom }; }), configurable: true });
   return {
     mostrar: () => { medir(); construir(); },
     redimensionar: () => { medir(); construir(); },

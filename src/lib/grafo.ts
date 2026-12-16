@@ -53,13 +53,13 @@ export function datosRed(notas: NotaFaro[], lang: string): { notas: NotaRed[]; h
     const titulo = enIdioma(n.analisis.traduccion?.tema, lang, n.tema_principal || n.resumen || n.id);
     return {
       id: n.id,
-      t: titulo.length > 90 ? titulo.slice(0, 87).trimEnd() + '…' : titulo,
+      t: titulo.length > 150 ? titulo.slice(0, 147).trimEnd() + '…' : titulo,
       h: n.analisis.historia?.id ?? '',
       p: (n.analisis.entidades ?? []).filter(e => e.tipo !== 'institucion').map(e => e.nombre).slice(0, 4),
       a: n.ideas.map(i => {
         const txt = String(i.enunciado ?? i.idea_es ?? '');
         return {
-          t: txt.length > 160 ? txt.slice(0, 157).trimEnd() + '…' : txt,
+          t: txt.length > 220 ? txt.slice(0, 217).trimEnd() + '…' : txt,
           e: estado(i.estado_evidencia),
           q: String(i.porque ?? '').slice(0, 120),
           fu: [...new Set((i.fuentes ?? []).filter(u => /^https?:/.test(u)))].slice(0, 6),
