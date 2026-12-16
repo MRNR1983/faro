@@ -52,6 +52,7 @@ const icono = {
             <span id="grabando" class="grabando oculto" aria-live="polite"><i></i><span></span></span>
           </div>
           <button class="enviar" id="btn-verificar" type="button" aria-label={t('home.verify')}><span>{t('home.verify')}</span><Fragment set:html={icono.enviar} /></button>
+          <button id="btn-cancelar" type="button" class="enviar parar oculto">{t('proc.cancel')}</button>
         </div>
       </div>
       <p id="contador" class="contador" aria-live="polite"></p>
@@ -66,7 +67,6 @@ const icono = {
       </div>
       <p id="aviso-video" class="aviso-video oculto" role="status">{t('home.video.soon.text')} <a href={localePath(lang, '/contacto') + '?tema=video'}>{t('home.video.soon.cta')} →</a></p>
       <p id="estado" class="estado" aria-live="polite"></p>
-      <button id="btn-cancelar" type="button" class="cancelar oculto">{t('proc.cancel')}</button>
       <p class="confianza">{t('home.trust')}</p>
       <a class="al-archivo" href={localePath(lang, '/archivo')}>{t('home.archive.link')} →</a>
     </div>
@@ -109,6 +109,7 @@ const icono = {
       composer.classList.toggle('ocupado', si);
       progreso.classList.toggle('oculto', !si);
       botonCancelar.classList.toggle('oculto', !si);
+      botonVerificar.classList.toggle('oculto', si);
       if (!si) detener = null;
       if (!si) { progreso.classList.remove('indefinido'); (progreso.firstElementChild as HTMLElement).style.width = '0%'; }
     };
@@ -259,6 +260,7 @@ const icono = {
     };
 
     const procesarArchivo = async (f: File) => {
+      if (rec) rec.stop();
       if (f.type.startsWith('image/')) return procesarImagen(f);
       if (f.type.startsWith('video/') && !ctx.video) { estado.textContent = dict['home.video.off']; return; }
       if (f.type.startsWith('audio/') || f.type.startsWith('video/')) return procesarAudio(f);
@@ -388,8 +390,9 @@ const icono = {
     .ej:hover, .ej.activo { border-color: #111; color: #111; }
     .ico.resalta { animation: resalta 1.2s ease-in-out 2; }
     @keyframes resalta { 50% { background: #111; color: #fff; } }
-    .cancelar { margin: 0.5rem 0 0; background: none; border: 1px solid #bbb; border-radius: 999px; color: #444; font-family: var(--fuente-mono); font-size: 0.8rem; text-transform: uppercase; padding: 0.4rem 1.1rem; cursor: pointer; }
-    .cancelar:hover { border-color: #111; color: #111; }
+    .enviar.parar { background: #fff; color: #111; border: 1.5px solid #111; padding: 0 1.1rem; }
+    .enviar.parar:hover { background: #f2f2f2; }
+    @media (max-width: 420px) { .enviar.parar { width: auto; padding: 0 0.9rem; font-size: 0.8rem; } }
     .confianza { margin: 0.4rem 0 0; font-family: var(--fuente-mono); font-size: 0.78rem; color: #555; }
     .al-archivo { display: inline-block; margin-top: 2.2rem; font-family: var(--fuente-mono); font-size: 0.85rem; font-weight: 700; text-transform: uppercase; border-bottom: 1px solid #111; }
     .soltar { position: fixed; inset: 0; z-index: 50; background: rgba(255,255,255,.92); display: flex; align-items: center; justify-content: center; padding: 1.5rem; }
