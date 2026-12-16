@@ -12,7 +12,8 @@
     "obsidian": "tsx scripts/obsidian.ts",
     "reanalizar": "tsx scripts/reanalizar.ts",
     "test": "tsx --test tests/*.test.ts",
-    "iconos": "tsx scripts/iconos.mjs"
+    "iconos": "tsx scripts/iconos.mjs",
+    "categorizar": "tsx scripts/categorizar.ts"
   },
   "dependencies": {
     "@astrojs/vercel": "^8.2.11",

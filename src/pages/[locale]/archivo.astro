@@ -1,4 +1,5 @@
 ---
+import { CATEGORIAS } from '../../lib/categorias';
 import { MARCA } from '../../lib/marca';
 import Base from '../../layouts/Base.astro';
 import Header from '../../components/Header.astro';
@@ -48,11 +49,13 @@ const tarjetas: Tarjeta[] = notas.map(n => {
     pais: info && info.pais !== 'sin_dato' ? info.pais : '',
     personas: (n.analisis.entidades ?? []).filter(e => e.tipo !== 'institucion').map(e => e.nombre).slice(0, 3),
     conteo: contar(n.ideas),
+    categoria: n.analisis.categoria ?? '',
   };
 });
 const paises = [...new Set(tarjetas.map(x => x.pais).filter(Boolean))].map(c => ({ c, n: nombrePais(c), k: tarjetas.filter(x => x.pais === c).length })).sort((a, b) => b.k - a.k);
 const personas = [...tarjetas.flatMap(x => x.personas).reduce((m, p) => m.set(p, (m.get(p) ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1]).slice(0, 40).map(([p]) => p);
 const idiomas = [...new Set(tarjetas.map(x => x.idioma))];
+const categorias = CATEGORIAS.filter(c => tarjetas.some(x => x.categoria === c));
 const fechaServ = (iso: string) => new Date(iso).toLocaleString(dateLocale[lang], { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC';
 const etiquetas = { favor: t('ring.favor'), contra: t('ring.contra'), sin: t('ring.sin') };
 const textosBalance = { empate: t('bal.empate'), favor: t('bal.favor'), contra: t('bal.contra'), de: t('bal.de'), etqFavor: t('ring.favor'), etqContra: t('ring.contra') };
@@ -96,6 +99,13 @@ const ctx = { lang, base: `/${lang}`, dateLoc: dateLocale[lang], dict, bal: text
         <button type="button" class="chip" data-valor="7">{t('arch.d.week')}</button>
         <button type="button" class="chip" data-valor="30">{t('arch.d.month')}</button>
       </div>
+      {categorias.length > 0 && (
+        <div class="fila" data-grupo="categoria">
+          <span class="etq">{t('arch.f.cat')}</span>
+          <button type="button" class="chip activo" data-valor="">{t('arch.d.all')}</button>
+          {categorias.map(c => <button type="button" class="chip" data-valor={c}>{t(`cat.${c}` as any)}</button>)}
+        </div>
+      )}
       {idiomas.length > 1 && (
         <div class="fila" data-grupo="idioma">
           <span class="etq">{t('arch.f.lang')}</span>
@@ -124,10 +134,11 @@ const ctx = { lang, base: `/${lang}`, dateLoc: dateLocale[lang], dict, bal: text
 
     <div id="grid" class="grid">
       {tarjetas.map(x => (
-        <article class="tarjeta" data-id={x.id} data-fecha={x.fecha} data-idioma={x.idioma} data-pais={x.pais} data-personas={x.personas.join('|')} data-sellos={x.sellos.map(s => s.clave).join('|')} data-buscar={`${x.titulo} ${x.resumen} ${x.dominio} ${x.personas.join(' ')}`.toLowerCase()}>
+        <article class="tarjeta" data-id={x.id} data-categoria={x.categoria} data-fecha={x.fecha} data-idioma={x.idioma} data-pais={x.pais} data-personas={x.personas.join('|')} data-sellos={x.sellos.map(s => s.clave).join('|')} data-buscar={`${x.titulo} ${x.resumen} ${x.dominio} ${x.personas.join(' ')}`.toLowerCase()}>
           <div class="t-cab">
             <time datetime={x.fecha} class="t-fecha">{fechaServ(x.fecha)}</time>
             <span class="t-idioma">{x.idioma.toUpperCase()}</span>
+            {x.categoria && <span class="t-idioma">{t(`cat.${x.categoria}` as any)}</span>}
           </div>
           <div class="t-cuerpo">
             <div class="t-texto">
@@ -174,7 +185,7 @@ const ctx = { lang, base: `/${lang}`, dateLoc: dateLocale[lang], dict, bal: text
     const fechaTxt = (iso: string) => { const d = new Date(iso); return isNaN(+d) ? '' : d.toLocaleString(dateLoc, { dateStyle: 'medium', timeStyle: 'short' }); };
     document.querySelectorAll<HTMLTimeElement>('time[datetime]').forEach(el => { const f = fechaTxt(el.dateTime); if (f) el.textContent = f; });
 
-    const filtros: Record<string, string> = { fecha: '', idioma: '', pais: '', persona: '', sello: '' };
+    const filtros: Record<string, string> = { fecha: '', categoria: '', idioma: '', pais: '', persona: '', sello: '' };
     const buscador = document.getElementById('buscador') as HTMLInputElement;
     const tarjetas = [...document.querySelectorAll<HTMLElement>('#grid .tarjeta')];
     const aplicar = () => {
@@ -185,6 +196,7 @@ const ctx = { lang, base: `/${lang}`, dateLoc: dateLocale[lang], dict, bal: text
         const d = tj.dataset;
         const ok = (!q || (d.buscar ?? '').includes(q))
           && (!limite || new Date(d.fecha ?? '').getTime() >= limite)
+          && (!filtros.categoria || d.categoria === filtros.categoria)
           && (!filtros.idioma || d.idioma === filtros.idioma)
           && (!filtros.pais || d.pais === filtros.pais)
           && (!filtros.persona || (d.personas ?? '').split('|').includes(filtros.persona))
@@ -220,6 +232,8 @@ const ctx = { lang, base: `/${lang}`, dateLoc: dateLocale[lang], dict, bal: text
       });
     });
     buscador.addEventListener('input', aplicar);
+    const catInicial = new URLSearchParams(location.search).get('categoria');
+    if (catInicial) document.querySelector<HTMLButtonElement>(`.fila[data-grupo="categoria"] .chip[data-valor="${CSS.escape(catInicial)}"]`)?.click();
     document.getElementById('limpiar')!.addEventListener('click', () => {
       buscador.value = '';
       Object.keys(filtros).forEach(k => { filtros[k] = ''; });

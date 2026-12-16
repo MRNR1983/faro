@@ -1,5 +1,6 @@
 import { pedirJSON } from './ia';
 import { pedirConLimite, ErrorFaro, ESPERAS, plazo } from './red';
+import { CATEGORIAS, normalizarCategoria } from './categorias';
 import { parecido } from './parecido';
 import { huella, sha256 } from './huella';
 import { calcularEco, agenciasEnTexto } from './fuentes';
@@ -113,8 +114,9 @@ titular: the headline of the article copied word for word from the text, or an e
 titular_nivel: exactly one of bajo, medio, alto: how much the headline exaggerates, uses clickbait or promises more than the text delivers.
 resumen: neutral summary, 2 to 4 sentences.
 tema_principal: short topic title.
+categoria: exactly one of ${CATEGORIAS.join(', ')} (politica = government, elections, laws; sociedad = communities, security, health, education, everyday life; economia = money, business, prices, jobs; ciencia = science, environment, discoveries; tecnologia = technology, internet, AI; cultura = museums, art, history, books, heritage pieces; espectaculos = music, festivals, film, TV, celebrities, pop culture; deportes = sports).
 figuras: array of up to 6 objects {nombre, tipo} for people, institutions and experts named in the story itself (never people from chat lists, senders, contacts or other interface text; never websites, watermarks, logos or image credits); tipo is exactly one of: persona, institucion, experto (experto = analyst, academic or specialist quoted for their expertise).
-afirmaciones: array of strings. Each claim must be stated in the text itself; never add claims the text does not make, even to refute them.
+afirmaciones: array of strings. If the text is a poster, flyer or announcement (a festival lineup, a concert, an event, a launch), turn its key details into claims: who appears, what, where and when. Each claim must be stated in the text itself; never add claims the text does not make, even to refute them.
 frases_origen: array with the same length as afirmaciones: for each claim, the sentence of the text it comes from, copied word for word.
 tipos_afirmacion: array with the same length as afirmaciones; each item is exactly one of: hecho, opinion, acusacion, prediccion (hecho = verifiable fact; opinion = value judgment; acusacion = accusation of wrongdoing against someone; prediccion = statement about the future).
 citas: array of up to 6 objects {quien, cita}: direct quotes that the text attributes to a named person or institution. cita MUST be copied word for word from the text (max 40 words); quien is the full name as written in the text. If there are no direct quotes, return an empty array.
@@ -124,6 +126,7 @@ lenguaje: {nivel, marcas}. nivel is exactly one of: bajo, medio, alto, measuring
 
   resultado.resumen = resultado.resumen ?? resultado.resumo ?? resultado.summary ?? '';
   resultado.tema_principal = resultado.tema_principal ?? resultado.tema ?? resultado.main_topic ?? '';
+  resultado.categoria = normalizarCategoria(resultado.categoria ?? resultado.category);
   const entidades = normalizarEntidades(resultado.figuras ?? resultado.entidades ?? []);
   resultado.entidades = entidades;
   resultado.figuras = entidades.map(e => e.nombre);
@@ -235,6 +238,7 @@ export type EntradaVerificar = {
   tipos_afirmacion?: string[];
   agencias_nota?: string[];
   todas_afirmaciones?: string[];
+  categoria?: string;
 };
 
 export async function verificarNota(e: EntradaVerificar) {
@@ -264,7 +268,7 @@ export async function verificarNota(e: EntradaVerificar) {
   const crudo = await pedirJSON([
     { role: 'system', content: `You are a fact checker. Evaluate these claims against the external evidence: ${JSON.stringify(afirmaciones)}. Write every text value in the SAME language as the claims (never translate them)${nombreIdioma ? `, that is, in ${nombreIdioma}, even when the evidence is in another language` : ''}. Return a JSON object with exactly these untranslated keys:
 ideas: array of objects {enunciado, estado_evidencia, explicacion, fuentes, confianza, matiz, fuente_interesada, falta}. falta: array of up to 2 objects {dato, fuente}: concrete facts from the evidence that this claim leaves out and that change how it should be read (figures, dates, who said it, what happened next); fuente MUST be one of the evidence URLs; empty array if none. porque: one plain line of at most 90 characters saying why the claim got its estado, written to stand alone on a social card. matiz: one short sentence when the evidence only partly supports or contradicts the claim (for example the figures differ, the date or place does not match, or only part is confirmed); an empty string otherwise. fuente_interesada: true when the main evidence comes from a party with an interest in the claim (for example a government about its own results, a company about itself); false otherwise. estado_evidencia is exactly one of these codes, untranslated: CON EVIDENCIA A FAVOR, EN CONTRA, SIN EVIDENCIA. fuentes is an array of URLs taken only from the evidence. confianza is a number from 0 to 1: how clearly the evidence supports the estado you chose (below 0.6 when sources are few, indirect, old or contradict each other).
-Weigh the balance of the evidence for every claim, including indirect evidence: if reliable sources contradict what the claim states or implies (for example, official data and independent analysts agree with figures the claim calls false or manipulated), mark EN CONTRA; if they confirm it, CON EVIDENCIA A FAVOR. Use SIN EVIDENCIA only when the evidence says nothing either way. Start explicacion with one short sentence that states that balance and why.
+Weigh the balance of the evidence for every claim, including indirect evidence: if reliable sources contradict what the claim states or implies (for example, official data and independent analysts agree with figures the claim calls false or manipulated), mark EN CONTRA; if they confirm it, CON EVIDENCIA A FAVOR. Use SIN EVIDENCIA only when the evidence says nothing either way. For claims from a poster or lineup (festival, concert, event): if the official organizer has not published it yet, mark SIN EVIDENCIA and say the official announcement is not out yet; if the official version differs (other names, dates or places), mark EN CONTRA and say exactly what differs. Start explicacion with one short sentence that states that balance and why.
 Judge each source by its fit for the topic, not by a fixed ranking: an official site is reliable for its own statistics but may be partial on political matters about its own government; a specialized outlet can be reliable within its field. Prefer independent sources and say so in explicacion when the evidence comes from an interested party.
 resumen_final: neutral summary in 2 to 4 sentences of what the story says and what the evidence found, consistent with the estado of every claim; never say the information is unverifiable when claims have evidence.
 entidades_evidencia: array of up to 6 objects {nombre, tipo} for people and institutions named in the evidence that matter for these claims; tipo is exactly one of persona, institucion, experto; never websites or brands.
@@ -330,8 +334,10 @@ contexto_faltante: array of up to 5 objects {dato, fuente}: relevant context tha
     ...(texto ? { texto } : {}),
     ...(cambio && cambio.similitud < 0.9 ? { cambio } : {}),
   };
+  const categoria = normalizarCategoria(e.categoria) ?? existente?.analisis.categoria;
   const analisis: Analisis = {
     motor: MOTOR,
+    ...(categoria ? { categoria } : {}),
     entidades: entidadesNota,
     ...(entidadesEvidencia.length ? { entidades_evidencia: entidadesEvidencia } : {}),
     ...(resumenFinal !== (resumen ?? '') ? { resumen_original: resumen ?? '' } : {}),

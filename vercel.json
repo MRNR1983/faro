@@ -6,6 +6,10 @@
     {
       "path": "/api/rastreo",
       "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/categorizar",
+      "schedule": "30 12 * * *"
     }
   ],
   "headers": [

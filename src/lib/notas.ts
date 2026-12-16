@@ -30,7 +30,10 @@ export type Cita = { quien: string; cita: string; confirmada_en: string[] };
 export type CambioTexto = { similitud: number; agregadas: string[]; quitadas: string[] };
 export type Memoria = { texto_huella?: string; copia?: { url: string; fecha: string }; palabras?: number };
 
+import type { Categoria } from './categorias';
+
 export type Analisis = {
+  categoria?: Categoria;
   entidades?: Entidad[];
   lenguaje?: { nivel: Nivel; marcas: MarcaLenguaje[]; titular?: { texto: string; nivel: Nivel } };
   faltante?: Faltante[];

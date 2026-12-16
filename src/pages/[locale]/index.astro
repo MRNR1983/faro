@@ -11,6 +11,7 @@ const lang = locale;
 const t = useTranslations(lang);
 const notas = await obtenerNotas();
 const dict = clientDict(lang, ['home.alert.url', 'home.alert.duplicate', 'home.alert.empty', 'home.upload.start', 'home.upload.progress', 'home.upload.short', 'home.ocr.fail', 'home.audio.fail', 'home.recording', 'home.dictate', 'home.dictate.stop', 'home.dictate.unsupported', 'home.drop.unsupported', 'home.video.off', 'home.min.palabras', 'home.min.palabra', 'home.min.letras', 'home.min.ok', 'proc.canceled', 'proc.slow']);
+const ejemplos = [['captura', true], ['cartel', true], ['ciencia', false], ['politica', false], ['espectaculos', false], ['museo', true]] as const;
 const videoAbierto = import.meta.env.DEV || String(import.meta.env.PUBLIC_VIDEO ?? '') === '1';
 const ctx = { lang, base: `/${lang}`, dict, video: videoAbierto, urls: notas.map(n => n.url).filter(u => /^https?:/.test(u)) };
 const icono = {
@@ -46,6 +47,9 @@ const icono = {
         </div>
       </div>
       <p id="contador" class="contador" aria-live="polite"></p>
+      <div class="ejemplos" role="group" aria-label={t('ej.label')}>
+        {ejemplos.map(([k, imagen]) => <button type="button" class="ej" data-pista={t(`ej.${k}.pista` as any)} data-imagen={imagen ? '1' : ''}>{t(`ej.${k}` as any)}</button>)}
+      </div>
       <p id="estado" class="estado" aria-live="polite"></p>
       <button id="btn-cancelar" type="button" class="cancelar oculto">{t('proc.cancel')}</button>
       <p class="confianza">{t('home.trust')}</p>
@@ -118,6 +122,13 @@ const icono = {
       estado.textContent = /^https?:/.test(valor) ? dict['home.alert.url'] : dict['home.alert.empty'];
     };
     botonVerificar.addEventListener('click', verificar);
+    const iconoImagen = document.querySelector<HTMLElement>('label.ico');
+    document.querySelectorAll<HTMLButtonElement>('.ej').forEach(b => b.addEventListener('click', () => {
+      area.placeholder = b.dataset.pista ?? area.placeholder;
+      area.focus();
+      document.querySelectorAll('.ej').forEach(x => x.classList.toggle('activo', x === b));
+      if (b.dataset.imagen && iconoImagen) { iconoImagen.classList.remove('resalta'); void iconoImagen.offsetWidth; iconoImagen.classList.add('resalta'); }
+    }));
     botonCancelar.addEventListener('click', () => {
       turno++;
       detener?.();
@@ -341,6 +352,11 @@ const icono = {
     .progreso.indefinido i { width: 35% !important; animation: vaiven 1.3s ease-in-out infinite; }
     @keyframes vaiven { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
     .estado { font-family: var(--fuente-mono); font-size: 0.85rem; color: #333; margin: 0.9rem 0 0; min-height: 1.3em; }
+    .ejemplos { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.45rem; margin: 1rem auto 0; max-width: 640px; }
+    .ej { background: #fff; border: 1px solid #ddd; border-radius: 999px; padding: 0.4rem 0.9rem; font-family: var(--fuente-sans); font-size: 0.85rem; color: #333; cursor: pointer; }
+    .ej:hover, .ej.activo { border-color: #111; color: #111; }
+    .ico.resalta { animation: resalta 1.2s ease-in-out 2; }
+    @keyframes resalta { 50% { background: #111; color: #fff; } }
     .cancelar { margin: 0.5rem 0 0; background: none; border: 1px solid #bbb; border-radius: 999px; color: #444; font-family: var(--fuente-mono); font-size: 0.8rem; text-transform: uppercase; padding: 0.4rem 1.1rem; cursor: pointer; }
     .cancelar:hover { border-color: #111; color: #111; }
     .confianza { margin: 0.4rem 0 0; font-family: var(--fuente-mono); font-size: 0.78rem; color: #555; }

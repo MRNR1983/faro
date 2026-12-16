@@ -86,7 +86,7 @@ const ctx = { id, nota, noteUrl, dict, imagenes, independientes, totalCitas: url
     </div>
     <p id="aviso-local" class="aviso-suave oculto">{t('card.localOnly')}</p>
     {motorViejo && <p class="aviso-suave">{t('motor.viejo')}</p>}
-    <div class="meta"><span id="tema"></span></div>
+    <div class="meta">{nota?.analisis.categoria && <a class="cat" href={`${localePath(lang, '/archivo')}?categoria=${nota.analisis.categoria}`}>{t(`cat.${nota.analisis.categoria}` as any)}</a>}<span id="tema"></span></div>
     <h1 id="titulo">{tituloMostrado}</h1>
     {nota && <Sellos sellos={calcularSellos(nota, lang)} lang={lang} />}
     {nota && <p class="frase-res">{fraseResumen} <Info texto={[t('como.1'), t('como.2'), t('como.3'), t('como.4')].join(' ')} /></p>}
@@ -209,7 +209,7 @@ const ctx = { id, nota, noteUrl, dict, imagenes, independientes, totalCitas: url
     </details>
 
     <div class="fila-compartir">
-      <button id="abrir-compartir" type="button" class="btn">{t('card.share')}</button>
+      <button id="abrir-compartir" type="button" class="btn">{t('card.open')}</button>
     </div>
     <dialog id="dlg-compartir" class="dlg-compartir" aria-labelledby="h-compartir">
       <div class="dlg-cab"><h2 id="h-compartir">{t('card.title')}</h2><button type="button" class="dlg-cerrar" id="cerrar-compartir" aria-label={t('install.close')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -504,7 +504,8 @@ const ctx = { id, nota, noteUrl, dict, imagenes, independientes, totalCitas: url
     .aviso { font-family: var(--fuente-mono); color: #666; border: 1px dashed #ccc; padding: 1rem; }
     .tiempos { display: flex; gap: 1.5rem; flex-wrap: wrap; font-family: var(--fuente-mono); font-size: 0.8rem; color: #666; margin-bottom: 0.4rem; }
     .tiempos b { color: #111; }
-    .meta { font-family: var(--fuente-mono); font-size: 0.8rem; color: #666; text-transform: uppercase; margin-bottom: 1rem; }
+    .meta { font-family: var(--fuente-mono); font-size: 0.8rem; color: #666; text-transform: uppercase; margin-bottom: 1rem; display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+    .meta .cat { border: 1px solid #111; color: #111; border-radius: 999px; padding: 0.05rem 0.6rem; }
     h1 { font-family: var(--fuente-periodico); font-size: clamp(1.8rem, 4.5vw, 2.7rem); margin: 0 0 1rem; font-weight: 900; line-height: 1.1; text-transform: uppercase; }
     .resumen { border-left: 2px solid #111; background: #fafafa; padding: 1rem 1.5rem; margin-bottom: 1.5rem; }
     .resumen p { margin: 0; font-size: 1.1rem; line-height: 1.7; color: #222; }
