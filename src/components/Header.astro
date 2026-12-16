@@ -7,18 +7,22 @@ interface Props { back?: boolean; }
 Astro.props;
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
+const ruta = Astro.url.pathname.replace(/\/$/, '');
+const actual = (p: string) => ruta === localePath(lang, p).replace(/\/$/, '');
 ---
 <header class="faro-header">
   <div class="fh-inner">
     <div class="fh-izq"><LogoFaro /></div>
     <nav class="fh-nav" aria-label="menu">
-      <a href={localePath(lang, '/archivo')} class="fh-link fh-principal">{t('nav.archive')}</a>
+      <a href={localePath(lang, '/')} class="fh-link fh-principal" aria-current={actual('/') ? 'page' : undefined}>{t('nav.home')}</a>
+      <a href={localePath(lang, '/archivo')} class="fh-link fh-principal" aria-current={actual('/archivo') ? 'page' : undefined}>{t('nav.archive')}</a>
       <a href={localePath(lang, '/metodologia')} class="fh-link fh-extra">{t('nav.methodology')}</a>
       <a href={localePath(lang, '/manifiesto')} class="fh-link fh-extra">{t('nav.manifesto')}</a>
       <a href={localePath(lang, '/contacto')} class="fh-link fh-extra">{t('nav.contacto')}</a>
       <details class="fh-mas">
         <summary aria-label={t('nav.mas')} title={t('nav.mas')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary>
         <div class="fh-menu">
+          <a href={localePath(lang, '/')} class="fh-solo-movil">{t('nav.home')}</a>
           <a href={localePath(lang, '/archivo')} class="fh-solo-movil">{t('nav.archive')}</a>
           <a href={localePath(lang, '/metodologia')}>{t('nav.methodology')}</a>
           <a href={localePath(lang, '/manifiesto')}>{t('nav.manifesto')}</a>
@@ -38,6 +42,7 @@ const t = useTranslations(lang);
   .fh-nav { display: flex; align-items: center; gap: 1.1rem; justify-self: center; }
   .fh-der { justify-self: end; }
   .fh-link { font-family: var(--fuente-mono); font-size: 0.85rem; font-weight: 700; text-transform: uppercase; }
+  .fh-link[aria-current='page'] { box-shadow: 0 5px 0 -4px #111; }
   .fh-mas { display: none; position: relative; }
   .fh-mas summary { list-style: none; cursor: pointer; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; }
   .fh-mas summary::-webkit-details-marker { display: none; }

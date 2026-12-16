@@ -13,7 +13,7 @@ export const dateLocale: Record<Lang, string> = { es: 'es-MX', en: 'en-US', pt: 
 const es = {
   'meta.title': '{marca} // Centro de Inteligencia',
   'meta.description': 'Verificador de hechos que muestra la evidencia detrás de cada noticia.',
-  'nav.home': 'Primera plana',
+  'nav.home': 'Inicio',
   'nav.back': '← Primera plana',
   'nav.manifesto': 'Manifiesto',
   'nav.methodology': 'Metodología',
@@ -614,7 +614,7 @@ type Dict = Record<keyof typeof es, string>;
 const en: Dict = {
   'meta.title': '{marca} // Intelligence Center',
   'meta.description': 'A fact checker that shows the evidence behind every news story.',
-  'nav.home': 'Front page',
+  'nav.home': 'Home',
   'nav.back': '← Front page',
   'nav.manifesto': 'Manifesto',
   'nav.methodology': 'Methodology',
@@ -1213,7 +1213,7 @@ const en: Dict = {
 const pt: Dict = {
   'meta.title': '{marca} // Centro de Inteligência',
   'meta.description': 'Verificador de fatos que mostra a evidência por trás de cada notícia.',
-  'nav.home': 'Primeira página',
+  'nav.home': 'Início',
   'nav.back': '← Primeira página',
   'nav.manifesto': 'Manifesto',
   'nav.methodology': 'Metodologia',
