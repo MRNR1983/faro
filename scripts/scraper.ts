@@ -51,7 +51,7 @@ export async function extraerTextoDeUrl(url: string): Promise<{ texto: string, m
       const articulos = document.querySelectorAll('article p, main p, .article-body p, p');
       let contenido = '';
       articulos.forEach(p => {
-        const t = p.innerText.trim();
+        const t = (p as HTMLElement).innerText.trim();
         if (t.length > 20) contenido += t + '\n';
       });
       return contenido;

@@ -12,7 +12,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt
 export const GET: APIRoute = async ({ url, request }) => {
   let notas: { id: string; fecha: string }[] = [];
   try { notas = (await obtenerNotas()).filter(n => n.origen === 'servidor').map(n => ({ id: n.id, fecha: n.versiones?.at(-1)?.fecha ?? n.fecha })); } catch { notas = []; }
-  const entradas = [
+  const entradas: { loc: string; lastmod?: string }[] = [
     ...FIJAS.flatMap(p => locales.map(l => ({ loc: new URL(localePath(l, p), origenPublico(request, url)).href }))),
     ...notas.flatMap(n => locales.map(l => ({ loc: new URL(localePath(l, `/nota/${encodeURIComponent(n.id)}`), origenPublico(request, url)).href, lastmod: n.fecha }))),
   ];

@@ -30,7 +30,7 @@ export async function procesarNotaCompleta(texto: string, urlReal: string) {
 
   console.log('2️⃣ Extrayendo ideas para búsqueda...');
   const preRaw = await procesarConDeepSeekWeb(`Extrae las 2 afirmaciones principales de este texto en JSON: {"ideas": [{"texto": "..."}]} \n\nTexto: ${texto.slice(0, 5000)}`);
-  let preParsed = { ideas: [] };
+  let preParsed: { ideas: { texto: string }[] } = { ideas: [] };
   try { preParsed = JSON.parse(jsonrepair(preRaw)); } catch (e) {}
 
   console.log('3️⃣ Buscando evidencia A FAVOR y EN CONTRA (Tavily)...');

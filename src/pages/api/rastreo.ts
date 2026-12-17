@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { extraerNota, verificarNota, MOTOR } from '../../lib/analisis';
+import type { EntradaVerificar } from '../../lib/analisis';
 import { obtenerNotas } from '../../lib/notas';
 
 export const prerender = false;
@@ -24,7 +25,7 @@ export const GET: APIRoute = async ({ request, url }) => {
 
   try {
     const extraida = await extraerNota({ url: nota.url });
-    const r = await verificarNota({ ...extraida, url: nota.url });
+    const r = await verificarNota({ ...(extraida as Omit<EntradaVerificar, 'url'>), url: nota.url });
     const v = r.data.versiones.at(-1);
     return json({ success: true, revisada: nota.id, guardado: r.guardado, version: r.data.versiones.length, cambio_texto: v?.cambio ?? null, pendientes: candidatas.length - 1 });
   } catch (error: any) {

@@ -97,7 +97,7 @@ export const GET: APIRoute = async ({ params, url, request }) => {
       let x = 0, fila = 0, i = 0;
       for (; i < lista.length; i++) {
         const sl = lista[i];
-        const num = numeroSello(sl, t);
+        const num = numeroSello(sl, t as Parameters<typeof numeroSello>[1]);
         const etiqueta = `${t(`sello.${sl.clave}`)}${num ? ' ' + num : ''}`;
         const ancho = medir(etiqueta);
         if (x + ancho > anchoSellos) { if (fila + 1 >= filasMax) break; fila++; x = 0; }
@@ -181,5 +181,5 @@ export const GET: APIRoute = async ({ params, url, request }) => {
 
   const svg = `<svg width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#ffffff"/><rect x="0" y="0" width="${w}" height="14" fill="#111"/>${cuerpo}</svg>`;
   const png = new Resvg(svg, { fitTo: { mode: 'width', value: w }, font: { fontFiles: FUENTES, loadSystemFonts: FUENTES.length === 0, defaultFontFamily: 'DejaVu Sans' } }).render().asPng();
-  return new Response(png, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=600, s-maxage=600' } });
+  return new Response(new Uint8Array(png), { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=600, s-maxage=600' } });
 };
